@@ -26,6 +26,7 @@ public sealed class PanelScenarios : IDisposable
     [
         (HttpMethod.Get, "/tray/flyout"),
         (HttpMethod.Get, "/tray/panel"),
+        (HttpMethod.Get, "/tray/about"),
         (HttpMethod.Post, "/tray/flyout/shown"),
         (HttpMethod.Post, "/tray/flyout/later"),
         (HttpMethod.Post, "/tray/flyout/dismissed"),
@@ -390,6 +391,20 @@ public sealed class PanelScenarios : IDisposable
         Assert.Contains("already answered", await fromTheFlyout.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
         var plan = (await mcp.CallAsync("list_plans")).EnumerateArray().Single();
         Assert.Equal("dropped", plan.GetProperty("steps")[0].GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public async Task The_page_reads_the_version_of_the_loom_that_answers_and_when_it_started()
+    {
+        using var daemon = new DaemonFactory(_root.Path);
+        using var panel = await SignedInAsync(daemon);
+
+        using var response = await panel.GetAsync(new Uri("/tray/about", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var about = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(typeof(Loom.Host.DaemonInfo).Assembly.GetName().Version!.ToString(3), about.RootElement.GetProperty("version").GetString());
+        Assert.Equal(JsonValueKind.String, about.RootElement.GetProperty("startedAt").ValueKind);
     }
 
     [Fact]

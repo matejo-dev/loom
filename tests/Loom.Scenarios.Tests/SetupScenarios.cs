@@ -375,6 +375,75 @@ public sealed class SetupScenarios : IDisposable
     }
 
     [Fact]
+    public async Task A_first_setup_with_no_switch_sets_up_the_start_at_login()
+    {
+        CreateTray();
+        var system = new FakeSystem(Home, ProgramFolder) { Windows = true };
+
+        var run = await RunAsync(system, Arguments(name: "Dario Conti", provider: "ClaudeSubscription", autostart: null));
+
+        Assert.Equal(0, run.Exit);
+        Assert.Contains("Start at login: the tray starts when you log in", run.Output, StringComparison.Ordinal);
+        Assert.Equal("reg", Assert.Single(system.Runs).Program);
+    }
+
+    [Fact]
+    public async Task On_windows_a_later_setup_with_no_switch_leaves_the_start_at_login_as_the_user_has_it()
+    {
+        await SetUpAsync();
+        CreateTray();
+        var system = new FakeSystem(Home, ProgramFolder) { Windows = true };
+
+        var run = await RunAsync(system, Arguments(autostart: null, start: true));
+
+        Assert.Equal(0, run.Exit);
+        Assert.Contains("Start at login: left as it is; setup --autostart", run.Output, StringComparison.Ordinal);
+        Assert.Empty(system.Runs);
+        Assert.Equal([Tray], system.Launched);
+    }
+
+    [Fact]
+    public async Task On_linux_a_later_setup_with_no_switch_gives_an_installed_service_this_packages_unit_without_enabling_it_and_restarts_it()
+    {
+        await SetUpAsync();
+        await CreateLinuxPackageAsync();
+        var unitPath = Path.Combine(Home, ".config", "systemd", "user", "loom.service");
+        Directory.CreateDirectory(Path.GetDirectoryName(unitPath)!);
+        await File.WriteAllTextAsync(unitPath, "[Service]\nExecStart=\"/an/older/loom/Loom.Host\"\n", Encoding.UTF8, Ct);
+        var system = new FakeSystem(Home, ProgramFolder);
+
+        var run = await RunAsync(system, Arguments(autostart: null, start: true));
+
+        Assert.Equal(0, run.Exit);
+        Assert.Single(system.Links);
+        Assert.Contains($"ExecStart=\"{Path.Combine(ProgramFolder, "Loom.Host")}\"", await File.ReadAllTextAsync(unitPath, Ct), StringComparison.Ordinal);
+        Assert.Equal(
+            ["systemctl --user daemon-reload", "systemctl --user restart loom"],
+            system.Runs.Select(r => $"{r.Program} {string.Join(' ', r.Arguments)}"));
+        Assert.Contains("whether it starts when you log in is left as it is", run.Output, StringComparison.Ordinal);
+        Assert.Contains("Start: loom is started as the service loom.", run.Output, StringComparison.Ordinal);
+        // No entry among the applications was there, and none is added.
+        Assert.False(File.Exists(Path.Combine(Home, ".local", "share", "applications", "loom.desktop")), "an entry was added");
+    }
+
+    [Fact]
+    public async Task On_linux_a_later_setup_with_no_switch_and_no_service_installs_none_and_starts_nothing()
+    {
+        await SetUpAsync();
+        await CreateLinuxPackageAsync();
+        var system = new FakeSystem(Home, ProgramFolder);
+
+        var run = await RunAsync(system, Arguments(autostart: null, start: true));
+
+        Assert.Equal(0, run.Exit);
+        Assert.Single(system.Links);
+        Assert.False(File.Exists(Path.Combine(Home, ".config", "systemd", "user", "loom.service")), "a service was installed");
+        Assert.Empty(system.Runs);
+        Assert.Contains("left as it is, with no service: setup --autostart installs it", run.Output, StringComparison.Ordinal);
+        Assert.Contains("Start: skipped, there is no service to start.", run.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_shipped_unit_is_kept_as_it_is_when_the_program_is_where_it_says()
     {
         var setup = new LoomSetup(new FakeSystem(Home, ProgramFolder), TimeProvider.System);
@@ -473,7 +542,19 @@ public sealed class SetupScenarios : IDisposable
 
         Assert.NotNull(arguments);
         Assert.Equal((name, provider), (arguments.Name, arguments.Provider));
-        Assert.True(arguments.Autostart && arguments.Claude && arguments.Start, "a step was left out with no switch");
+        Assert.True(arguments.Claude && arguments.Start, "a step was left out with no switch");
+        Assert.Null(arguments.Autostart);
+    }
+
+    [Fact]
+    public void The_autostart_switch_asks_for_the_start_at_login_whatever_was_set_before()
+    {
+        using var error = new StringWriter();
+
+        var arguments = SetupArguments.Parse(["--autostart"], error);
+
+        Assert.NotNull(arguments);
+        Assert.True(arguments.Autostart);
     }
 
     [Fact]
@@ -484,7 +565,8 @@ public sealed class SetupScenarios : IDisposable
         var arguments = SetupArguments.Parse(["--no-autostart", "--Port=47900", "--no-claude", "--no-start", "--LOOM_CONFIG_DIR=/tmp/c"], error);
 
         Assert.NotNull(arguments);
-        Assert.False(arguments.Autostart || arguments.Claude || arguments.Start, "a switch did not turn its step off");
+        Assert.False(arguments.Autostart);
+        Assert.False(arguments.Claude || arguments.Start, "a switch did not turn its step off");
         Assert.Equal(["--Port=47900", "--LOOM_CONFIG_DIR=/tmp/c"], arguments.Settings);
     }
 
@@ -534,8 +616,9 @@ public sealed class SetupScenarios : IDisposable
         await File.WriteAllBytesAsync(Path.Combine(ProgramFolder, "loom.png"), [0x89, 0x50, 0x4E, 0x47], Ct);
     }
 
+    // Every step off unless named; autostart null is setup with neither --autostart nor --no-autostart.
     private SetupArguments Arguments(
-        string? name = null, string? provider = null, bool autostart = false, bool claude = false, bool start = false, string[]? settings = null) =>
+        string? name = null, string? provider = null, bool? autostart = false, bool claude = false, bool start = false, string[]? settings = null) =>
         new(name, provider, autostart, claude, start, [.. Configuration, .. settings ?? []]);
 
     private static async Task<(int Exit, string Output, string Error)> RunAsync(FakeSystem system, SetupArguments arguments, string input = "")

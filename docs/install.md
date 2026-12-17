@@ -14,10 +14,10 @@ You need:
 
 Download the package for your system and `SHA256SUMS` from the
 [Releases page](https://github.com/matejo-dev/loom/releases), into the same folder. The commands below are for version
-0.1.0: write yours instead.
+0.2.1: write yours instead.
 
 The checksum below shows that the download is whole. To check also that the package was built by this repository's
-release workflow, and not changed since, use the GitHub CLI: `gh attestation verify loom-0.1.0-linux-x64.tar.gz --repo
+release workflow, and not changed since, use the GitHub CLI: `gh attestation verify loom-0.2.1-linux-x64.tar.gz --repo
 matejo-dev/loom` (or the `.zip` on Windows) must succeed.
 
 ## Windows
@@ -27,14 +27,14 @@ Run these in PowerShell, in the folder of the download.
 1. Check the download. This must print `True`:
 
    ```powershell
-   (Get-FileHash .\loom-0.1.0-win-x64.zip).Hash -eq (Select-String 'win-x64' .\SHA256SUMS).Line.Split(' ')[0]
+   (Get-FileHash .\loom-0.2.1-win-x64.zip).Hash -eq (Select-String 'win-x64' .\SHA256SUMS).Line.Split(' ')[0]
    ```
 
 2. Unpack it. It makes two folders, `loom` (the daemon) and `loom-tray` (the icon in the notification area), which must
    stay side by side:
 
    ```powershell
-   Expand-Archive .\loom-0.1.0-win-x64.zip "$env:LOCALAPPDATA\Programs"
+   Expand-Archive .\loom-0.2.1-win-x64.zip "$env:LOCALAPPDATA\Programs"
    ```
 
 3. Set it up:
@@ -59,7 +59,7 @@ choice, and loom can then only be built from source.
 
    ```sh
    mkdir -p ~/.local/lib
-   tar -xzf loom-0.1.0-linux-x64.tar.gz -C ~/.local/lib
+   tar -xzf loom-0.2.1-linux-x64.tar.gz -C ~/.local/lib
    ```
 
 3. Set it up:
@@ -76,8 +76,10 @@ choice, and loom can then only be built from source.
 subscription, which needs Claude Code installed and logged in; the others need a key, see the README, under
 "Configuration"). Then it:
 
-- makes loom start when you log in: on Windows the tray, in your `Run` key; on Linux the link `~/.local/bin/loom`, the
-  systemd user service `loom` and the entry among your applications;
+- on the first setup, makes loom start when you log in: on Windows the tray, in your `Run` key; on Linux the link
+  `~/.local/bin/loom`, the systemd user service `loom` and the entry among your applications. A later run, an update
+  included, leaves that as you have it: if you turned it off, it stays off. On Linux it still points the link and an
+  installed service at the new program, without enabling or disabling the service;
 - registers loom in Claude Code for your user (`claude mcp add --scope user`), with the token of `secrets.json`, which
   it never prints;
 - starts loom and opens the panel.
@@ -88,7 +90,8 @@ later by running setup again. Running it again is safe: it asks only for what is
 loom that is running to the panel's *Settings* tab.
 
 Without a terminal to ask in, pass what it would ask: `setup --name "Dario Conti" --provider ClaudeSubscription`.
-`--no-autostart`, `--no-claude` and `--no-start` leave their step out.
+`--autostart` makes loom start when you log in on a later run too. `--no-autostart`, `--no-claude` and `--no-start`
+leave their step out.
 
 On Linux the service finds Claude Code in `~/.local/bin`, `/usr/local/bin` or `/usr/bin`. If `command -v claude` names
 another folder, run `systemctl --user edit loom`, add these two lines with that folder in front, and restart the
@@ -112,8 +115,14 @@ Neither is inside the program's folders, so updating and removing the program le
 
 ## Update
 
-Stop loom, replace the program's folders with the new ones, start it again. Remove the old folders rather than unpacking
-over them, so that no old file stays behind.
+Stop loom, copy your data, replace the program's folders with the new ones, start it again. Remove the old folders
+rather than unpacking over them, so that no old file stays behind.
+
+The copy is your way back: an older loom refuses to open a database that a newer one has changed. The blocks below make
+it once loom has stopped, so that the database is copied whole, into a folder `loom-backup-` with the date and time, in
+your home folder: `settings` holds the folder of settings and secrets, `data` the folder of the database, images and
+logs (see "Where your data is"). It holds your secrets as the originals do: keep it as private, and delete it once you
+no longer need it.
 
 Windows: choose *Quit loom* in the tray's menu, then paste this whole block. It waits until loom has stopped, and
 ends at the first error:
@@ -121,28 +130,34 @@ ends at the first error:
 ```powershell
 & {
     $ErrorActionPreference = "Stop"
-    $package = Resolve-Path .\loom-0.1.0-win-x64.zip
+    $package = Resolve-Path .\loom-0.2.1-win-x64.zip
     Get-Process Loom.Host, loom-tray -ErrorAction SilentlyContinue | Wait-Process -Timeout 60
+    $backup = "$HOME\loom-backup-$(Get-Date -Format yyyyMMdd-HHmmss)"
+    New-Item -ItemType Directory $backup | Out-Null
+    Copy-Item -Recurse "$env:APPDATA\loom" "$backup\settings"
+    Copy-Item -Recurse "$env:LOCALAPPDATA\loom" "$backup\data"
     Remove-Item -Recurse "$env:LOCALAPPDATA\Programs\loom", "$env:LOCALAPPDATA\Programs\loom-tray"
     Expand-Archive $package "$env:LOCALAPPDATA\Programs"
     & "$env:LOCALAPPDATA\Programs\loom\Loom.Host.exe" setup
 }
 ```
 
-If it says that a process did not stop in time, nothing was changed: end `Loom.Host` in the Task Manager and paste
-it again.
+If it says that a process did not stop in time, nothing was changed: end `Loom.Host` and `loom-tray` in the Task
+Manager and paste it again.
 
-Linux:
+Linux, in the folder of the download; after the stop, each step runs only if the one before succeeded:
 
 ```sh
 systemctl --user stop loom
-rm -r ~/.local/lib/loom
-tar -xzf loom-0.1.0-linux-x64.tar.gz -C ~/.local/lib
-loom setup
+backup=~/loom-backup-$(date +%Y%m%d-%H%M%S)
+mkdir "$backup" && cp -a ~/.config/loom "$backup/settings" && cp -a ~/.local/share/loom "$backup/data" &&
+  rm -r ~/.local/lib/loom && tar -xzf loom-0.2.1-linux-x64.tar.gz -C ~/.local/lib && loom setup
 ```
 
-**Going back to an older version** works only while the newer one has not changed the database: an older loom refuses to
-open a database it does not know. Copy the data folder before an update if you may want to go back.
+`setup` starts the new loom; the panel shows, at its foot, the version of the loom that answers.
+
+**Going back to an older version**: stop loom, put the program's folders of the older package in place as above, and
+the two folders of the copy back where they came from, replacing the ones there; then start loom.
 
 ## Remove
 
@@ -169,4 +184,4 @@ systemctl --user daemon-reload
 ```
 
 `claude mcp remove --scope user loom` removes it from Claude Code. To delete your data too, delete the two folders under
-"Where your data is": it cannot be undone.
+"Where your data is" and the `loom-backup-` folders that updates left in your home folder: it cannot be undone.

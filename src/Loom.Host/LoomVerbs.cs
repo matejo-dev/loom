@@ -52,7 +52,7 @@ public static class LoomVerbs
         error.WriteLine("  Loom.Host add --preview \"<line>\"   only prints what loom reads in the line");
         error.WriteLine("  Loom.Host setup                    sets loom up after unpacking it: your name and the provider, the start at");
         error.WriteLine("                                     login, Claude Code, then starts it. Options: --name \"<your name>\",");
-        error.WriteLine("                                     --provider <provider>, --no-autostart, --no-claude, --no-start");
+        error.WriteLine("                                     --provider <provider>, --autostart, --no-autostart, --no-claude, --no-start");
         return UsageExitCode;
     }
 }

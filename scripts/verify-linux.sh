@@ -49,6 +49,8 @@ grep -qF 'Claude Code: skipped' <<< "$setup" || fail "setup did not say it skipp
 grep -qF 'Start: skipped' <<< "$setup" || fail "setup did not say it skipped the start"
 again=$(loom setup < /dev/null 2>&1) || fail "loom setup run again failed: $again"
 grep -qF 'Settings: set already' <<< "$again" || fail "setup run again did not leave the settings: $again"
+# Run again, setup keeps the start at login as it finds it: it only gives the installed unit this package's program.
+grep -qF "the service's unit is updated" <<< "$again" || fail "setup run again did not keep the start at login: $again"
 echo "ok: loom setup installs, and run again changes nothing"
 
 # The daemon with a provider that calls nothing and no source read: LOOM_ variables, which win over the settings.
