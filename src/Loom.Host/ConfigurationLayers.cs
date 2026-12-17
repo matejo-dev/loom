@@ -8,8 +8,8 @@ namespace Loom.Host;
 /// <summary>
 /// The daemon's configuration seen around the user's layer: the
 /// user's settings, from loom's store over the keys of <c>loom.json</c> that are not settings, or <c>loom.json</c> itself
-/// on the fallback; the layers read before it (the shipped <c>appsettings.json</c>, the command line, unprefixed
-/// environment variables), which it overrides, and those read after it (<c>secrets.json</c>, the <c>LOOM_</c> variables),
+/// on the fallback; the layers read before it (the shipped <c>appsettings.json</c>, the command line), which it
+/// overrides, and those read after it (<c>secrets.json</c>, the <c>LOOM_</c> variables),
 /// which override it. The configuration is read once, when the daemon starts, so it is the configuration in use.
 /// </summary>
 internal sealed class ConfigurationLayers
@@ -93,7 +93,7 @@ internal sealed class ConfigurationLayers
 
     /// <summary>
     /// As <see cref="UpToUser"/>, without the shipped <c>appsettings.json</c> files: what the user's settings and the
-    /// daemon's start (command line, unprefixed environment variables) set, never a pin or default shipped with loom.
+    /// daemon's start (the command line) set, never a pin or default shipped with loom.
     /// </summary>
     public IConfigurationRoot UpToUserWithoutShipped(JsonObject userFile) => Build(userFile, _userFile + 1, withoutShipped: true);
 

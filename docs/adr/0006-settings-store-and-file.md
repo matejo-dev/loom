@@ -16,7 +16,9 @@ cannot give them.
   other key and the previous file as `loom.json.bak`.
 - When the store's settings would stop the daemon, or the store cannot give them, the daemon starts from `loom.json`
   instead and says so in the panel, in `get_status` and in the tray.
-- `LOOM_` environment variables override both and are never copied.
+- `LOOM_` environment variables override both and are never copied. They are the only environment variables read as
+  settings: the host's default source of every unprefixed variable is taken out, since a variable named like a setting
+  (`USERNAME` on Windows, `PORT`) would otherwise set it unseen (#4).
 - Secrets (tokens, keys) live only in `secrets.json`, read once at start; on Linux it is created with mode 0600.
 
 ## Consequences
