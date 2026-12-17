@@ -20,8 +20,10 @@ Run it without `publish` first.
 4. **Verify**: `scripts/verify-linux.sh` in an Ubuntu container with no .NET and no network, and
    `scripts/verify-windows.ps1` on a Windows runner. Both install the package in a new folder, start it and ask it for the
    panel and a reading.
-5. **Publish**, only when asked: the packages and `SHA256SUMS` on a draft release of the commit that was verified, then
-   the release, which creates the tag `vX.Y.Z`. A run that fails in between leaves a draft: delete it and run again.
+5. **Publish**, only when asked, and only after a reviewer of the environment `release` approves it on the run's page:
+   the packages and `SHA256SUMS` on a draft release of the commit that was verified, then the release, which creates the
+   tag `vX.Y.Z`. Approve within two days: after that the built packages are deleted and a new run is needed. A run that
+   fails in between leaves a draft: delete it and run again.
 
 The tray's windows are not checked by any of this: look at them on Windows before publishing.
 
