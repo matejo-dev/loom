@@ -13,8 +13,9 @@ public sealed record ClaudeCodeCli(string FileName, IReadOnlyList<string> Leadin
     /// Reads the setting <c>ClaudeCode:Cli</c>. A path ending in <c>.js</c> is Claude Code's <c>cli.js</c>, started with
     /// <c>node</c>, because the npm <c>claude.cmd</c> shim on Windows mangles empty arguments and JSON; any other
     /// value is the executable itself. Empty means Claude Code on <c>PATH</c>: on Windows the first folder holding
-    /// <c>claude.exe</c>, or the npm shim, resolved as the shim resolves itself (its <c>cli.js</c>, with the <c>node.exe</c>
-    /// next to it if there is one, else <c>node</c>), since a process cannot start a <c>.cmd</c> without a shell; elsewhere,
+    /// <c>claude.exe</c>, or the npm shim, resolved as the shim resolves itself (the <c>claude.exe</c> its package ships in
+    /// <c>bin</c>, as current versions do; else its <c>cli.js</c>, with the <c>node.exe</c> next to it if there is one,
+    /// else <c>node</c>), since a process cannot start a <c>.cmd</c> without a shell; elsewhere,
     /// and when nothing is found, the name <c>claude</c>, so that a failed start names the setting.
     /// </summary>
     public static ClaudeCodeCli FromSetting(string? value) =>
@@ -25,7 +26,8 @@ public sealed record ClaudeCodeCli(string FileName, IReadOnlyList<string> Leadin
 
     /// <summary>
     /// <see cref="FromSetting"/> on the given <c>PATH</c> folders and operating system. With an empty setting on Windows,
-    /// the first folder holding <c>claude.exe</c> or the npm <c>claude.cmd</c> shim with its <c>cli.js</c> wins.
+    /// the first folder holding <c>claude.exe</c> or the npm <c>claude.cmd</c> shim with its package's <c>claude.exe</c> or
+    /// <c>cli.js</c> wins.
     /// </summary>
     internal static ClaudeCodeCli Resolve(string? value, IReadOnlyList<string> pathDirectories, bool windows)
     {
@@ -48,8 +50,22 @@ public sealed record ClaudeCodeCli(string FileName, IReadOnlyList<string> Leadin
                     return new ClaudeCodeCli(native, []);
                 }
 
-                var script = Path.Combine(folder, "node_modules", "@anthropic-ai", "claude-code", "cli.js");
-                if (File.Exists(Path.Combine(folder, "claude.cmd")) && File.Exists(script))
+                if (!File.Exists(Path.Combine(folder, "claude.cmd")))
+                {
+                    continue;
+                }
+
+                // Current versions ship the program itself in the package, and the shim starts it; older ones shipped
+                // cli.js, which the shim starts with node.
+                var package = Path.Combine(folder, "node_modules", "@anthropic-ai", "claude-code");
+                var shipped = Path.Combine(package, "bin", "claude.exe");
+                if (File.Exists(shipped))
+                {
+                    return new ClaudeCodeCli(shipped, []);
+                }
+
+                var script = Path.Combine(package, "cli.js");
+                if (File.Exists(script))
                 {
                     var node = Path.Combine(folder, "node.exe");
                     return new ClaudeCodeCli(File.Exists(node) ? node : "node", [script]);
