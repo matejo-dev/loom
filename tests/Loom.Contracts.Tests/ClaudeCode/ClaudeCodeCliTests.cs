@@ -5,8 +5,9 @@ namespace Loom.Contracts.Tests.ClaudeCode;
 
 /// <summary>
 /// How loom finds Claude Code when <c>ClaudeCode:Cli</c> is empty: on Windows an npm install puts only the
-/// <c>claude.cmd</c> shim on <c>PATH</c>, which a process cannot start without a shell, so loom does what the shim does
-/// and starts its <c>cli.js</c> with <c>node</c>. The folders are real, the operating system is a parameter, so the same
+/// <c>claude.cmd</c> shim on <c>PATH</c>, which a process cannot start without a shell, so loom does what the shim does:
+/// it starts the <c>claude.exe</c> the package ships, as current versions do, or the older ones' <c>cli.js</c> with
+/// <c>node</c>. The folders are real, the operating system is a parameter, so the same
 /// tests run on Linux.
 /// </summary>
 public sealed class ClaudeCodeCliTests : IDisposable
@@ -22,6 +23,31 @@ public sealed class ClaudeCodeCliTests : IDisposable
 
         Assert.Equal("node", cli.FileName);
         Assert.Equal([CliJs(npm)], cli.LeadingArguments);
+    }
+
+    [Fact]
+    public void On_windows_an_npm_shim_whose_package_ships_claude_exe_is_resolved_to_that_program()
+    {
+        var npm = Folder("npm");
+        Touch(Path.Combine(npm, "claude.cmd"));
+        var shipped = Path.Combine(npm, "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe");
+        Touch(shipped);
+
+        var cli = ClaudeCodeCli.Resolve(null, [Folder("empty"), npm], windows: true);
+
+        Assert.Equal(shipped, cli.FileName);
+        Assert.Empty(cli.LeadingArguments);
+    }
+
+    [Fact]
+    public void On_windows_a_package_claude_exe_without_the_shim_is_not_taken()
+    {
+        var stray = Folder("stray");
+        Touch(Path.Combine(stray, "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe"));
+
+        var cli = ClaudeCodeCli.Resolve(null, [stray], windows: true);
+
+        Assert.Equal("claude", cli.FileName);
     }
 
     [Fact]
