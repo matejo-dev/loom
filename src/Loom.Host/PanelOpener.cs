@@ -26,7 +26,7 @@ public sealed class PanelOpener(HttpClient http, Action<Uri> openBrowser)
     }
 
     /// <summary>
-    /// The configuration as the daemon reads it: <c>appsettings.json</c> beside the executable, the environment and
+    /// The configuration as the daemon reads it: <c>appsettings.json</c> beside the executable and
     /// <paramref name="args"/>, then the user's files and the <c>LOOM_</c> variables.
     /// </summary>
     public static IConfiguration Configuration(string[] args) => Manager(args);
@@ -37,7 +37,6 @@ public sealed class PanelOpener(HttpClient http, Action<Uri> openBrowser)
         var configuration = new ConfigurationManager();
         configuration
             .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"), optional: true)
-            .AddEnvironmentVariables()
             .AddCommandLine(args);
         LoomConfiguration.AddUserSources(configuration);
         return configuration;
