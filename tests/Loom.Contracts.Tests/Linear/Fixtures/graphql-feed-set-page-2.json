@@ -1,0 +1,35 @@
+{
+  "data": {
+    "viewer": {
+      "id": "0d1a0000-0000-4000-8000-0000000000d1",
+      "name": "dario@example.com",
+      "displayName": "dario"
+    },
+    "assigned": {
+      "nodes": [
+        {
+          "id": "5e6f7a8b-0000-4000-8000-000000000015",
+          "identifier": "ABC-15",
+          "title": "Archive the old exports",
+          "description": null,
+          "updatedAt": "2026-12-07T17:00:00.000Z",
+          "archivedAt": null,
+          "state": {
+            "name": "Done",
+            "type": "completed"
+          },
+          "assignee": {
+            "id": "0d1a0000-0000-4000-8000-0000000000d1"
+          },
+          "creator": {
+            "id": "0d1a0000-0000-4000-8000-0000000000d1"
+          }
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "b2Zmc2V0OjI="
+      }
+    }
+  }
+}

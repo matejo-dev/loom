@@ -1,0 +1,13 @@
+{
+  "stryker-config": {
+    "project": "Loom.Core.csproj",
+    "test-runner": "mtp",
+    "configuration": "Release",
+    "reporters": [ "dots", "cleartext", "json", "html" ],
+    "thresholds": {
+      "high": 90,
+      "low": 80,
+      "break": 80
+    }
+  }
+}

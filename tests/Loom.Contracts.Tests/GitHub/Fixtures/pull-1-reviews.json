@@ -1,0 +1,82 @@
+[
+  {
+    "id": 5900000001,
+    "node_id": "PRR_kwDOAAAAAc4AAAAC",
+    "user": {
+      "login": "example-gh",
+      "id": 1001,
+      "node_id": "U_kgDOAAAD6Q",
+      "avatar_url": "https://avatars.example.com/u/1001?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.example.com/users/example-gh",
+      "html_url": "https://github.example.com/example-gh",
+      "followers_url": "https://api.github.example.com/users/example-gh/followers",
+      "following_url": "https://api.github.example.com/users/example-gh/following{/other_user}",
+      "gists_url": "https://api.github.example.com/users/example-gh/gists{/gist_id}",
+      "starred_url": "https://api.github.example.com/users/example-gh/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.example.com/users/example-gh/subscriptions",
+      "organizations_url": "https://api.github.example.com/users/example-gh/orgs",
+      "repos_url": "https://api.github.example.com/users/example-gh/repos",
+      "events_url": "https://api.github.example.com/users/example-gh/events{/privacy}",
+      "received_events_url": "https://api.github.example.com/users/example-gh/received_events",
+      "type": "User",
+      "site_admin": false
+    },
+    "body": "",
+    "state": "COMMENTED",
+    "html_url": "https://github.example.com/example-gh/bar/pull/1#pullrequestreview-5900000001",
+    "pull_request_url": "https://api.github.example.com/repos/example-gh/bar/pulls/1",
+    "is_copilot_code_review": false,
+    "copilot_code_review_effort": null,
+    "_links": {
+      "html": {
+        "href": "https://github.example.com/example-gh/bar/pull/1#pullrequestreview-5900000001"
+      },
+      "pull_request": {
+        "href": "https://api.github.example.com/repos/example-gh/bar/pulls/1"
+      }
+    },
+    "submitted_at": "2026-11-05T10:32:00Z",
+    "commit_id": "318c084f407bf779ab3ce91d9b7147e781ad7215"
+  },
+  {
+    "id": 5900000002,
+    "node_id": "PRR_kwDOAAAAAc4AAAAD",
+    "user": {
+      "login": "example-gh",
+      "id": 1001,
+      "node_id": "U_kgDOAAAD6Q",
+      "avatar_url": "https://avatars.example.com/u/1001?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.example.com/users/example-gh",
+      "html_url": "https://github.example.com/example-gh",
+      "followers_url": "https://api.github.example.com/users/example-gh/followers",
+      "following_url": "https://api.github.example.com/users/example-gh/following{/other_user}",
+      "gists_url": "https://api.github.example.com/users/example-gh/gists{/gist_id}",
+      "starred_url": "https://api.github.example.com/users/example-gh/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.example.com/users/example-gh/subscriptions",
+      "organizations_url": "https://api.github.example.com/users/example-gh/orgs",
+      "repos_url": "https://api.github.example.com/users/example-gh/repos",
+      "events_url": "https://api.github.example.com/users/example-gh/events{/privacy}",
+      "received_events_url": "https://api.github.example.com/users/example-gh/received_events",
+      "type": "User",
+      "site_admin": false
+    },
+    "body": "Review summary: looks good. I will open a follow-up issue for the fixtures.",
+    "state": "COMMENTED",
+    "html_url": "https://github.example.com/example-gh/bar/pull/1#pullrequestreview-5900000002",
+    "pull_request_url": "https://api.github.example.com/repos/example-gh/bar/pulls/1",
+    "is_copilot_code_review": false,
+    "copilot_code_review_effort": null,
+    "_links": {
+      "html": {
+        "href": "https://github.example.com/example-gh/bar/pull/1#pullrequestreview-5900000002"
+      },
+      "pull_request": {
+        "href": "https://api.github.example.com/repos/example-gh/bar/pulls/1"
+      }
+    },
+    "submitted_at": "2026-11-05T10:56:00Z",
+    "commit_id": "318c084f407bf779ab3ce91d9b7147e781ad7215"
+  }
+]

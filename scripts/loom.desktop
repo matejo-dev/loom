@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=loom
+Comment=Open loom's panel in the browser, signed in
+Exec=loom open
+Icon=loom
+Terminal=false
+Categories=Utility;

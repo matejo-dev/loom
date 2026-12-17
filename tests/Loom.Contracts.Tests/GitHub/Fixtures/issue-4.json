@@ -1,0 +1,38 @@
+{
+  "url": "https://api.github.example.com/repos/example-gh/bar/issues/4",
+  "repository_url": "https://api.github.example.com/repos/example-gh/bar",
+  "html_url": "https://github.example.com/example-gh/bar/issues/4",
+  "id": 3100000004,
+  "number": 4,
+  "title": "Publish the ledger ADR",
+  "user": {
+    "login": "luca-moretti",
+    "id": 1003,
+    "type": "User",
+    "site_admin": false
+  },
+  "labels": [],
+  "state": "closed",
+  "locked": false,
+  "assignee": {
+    "login": "luca-moretti",
+    "id": 1003,
+    "type": "User",
+    "site_admin": false
+  },
+  "assignees": [
+    {
+      "login": "luca-moretti",
+      "id": 1003,
+      "type": "User",
+      "site_admin": false
+    }
+  ],
+  "milestone": null,
+  "comments": 1,
+  "created_at": "2026-11-02T09:00:00Z",
+  "updated_at": "2026-11-04T08:55:00Z",
+  "closed_at": "2026-11-04T08:55:00Z",
+  "body": "Publish ADR-021 on the wiki once it is merged.",
+  "state_reason": "completed"
+}

@@ -1,0 +1,11 @@
+bin/
+obj/
+out/
+*.user
+.vs/
+TestResults/
+StrykerOutput/
+
+# Agent worktrees created by Claude Code inside the repo
+.claude/worktrees/
+.claude/settings.local.json

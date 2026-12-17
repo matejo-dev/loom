@@ -1,0 +1,182 @@
+/* The tabs, the Settings tab's layout and the People tab's; the colours
+   are panel.css's. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs [role="tab"] {
+  margin-bottom: -1px;
+  padding: 6px 14px;
+  border-radius: 4px 4px 0 0;
+  border-bottom-color: var(--border);
+}
+
+.tabs [role="tab"][aria-selected="true"] {
+  font-weight: 600;
+  border-color: var(--border);
+  border-bottom-color: var(--background);
+  background: var(--background);
+}
+
+/* A tab's count is a pill after its name; the tab's text still reads "Waiting 4". An empty
+   count, a tab holding nothing, takes no room. */
+.tabs .count {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-left: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--border);
+  color: var(--text);
+  font-size: 0.75em;
+  font-weight: 600;
+  line-height: 1.6;
+  text-align: center;
+  vertical-align: 1px;
+}
+
+.tabs .count:empty {
+  display: none;
+}
+
+.tabs [role="tab"][aria-selected="true"] .count {
+  background: var(--accent);
+  color: var(--background);
+}
+
+.tabs [role="tab"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#settings .fields {
+  display: grid;
+  gap: 12px;
+}
+
+#settings .setting {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+#settings .setting label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+#settings .setting input[type="text"],
+#settings .setting select {
+  width: 100%;
+  max-width: 420px;
+}
+
+#settings .setting input:disabled,
+#settings .setting select:disabled {
+  opacity: 0.7;
+}
+
+#settings .setting p {
+  margin: 4px 0 0;
+}
+
+#settings .help,
+#settings .marks,
+#settings .detail {
+  font-size: 12px;
+}
+
+#settings .pending {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Hand edits to loom.json not used while the store is the source: said, not alarming. */
+#settings .notice {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+#settings .setting .reset {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.settings-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+#restart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+#restart p {
+  margin: 0;
+}
+
+#people-search {
+  width: 100%;
+  max-width: 420px;
+}
+
+#people-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+#people-list .person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+#people-list .person .alias {
+  font-weight: 600;
+}
+
+#people-list .person.removing {
+  opacity: 0.7;
+}
+
+#people-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+
+#people-add label,
+#people-list .person label {
+  display: grid;
+  gap: 2px;
+}
+
+/* A setting that does not apply with the settings in use: greyed, its reason below. */
+#settings .setting.inactive label,
+#settings .setting.inactive select,
+#settings .setting.inactive .detail {
+  opacity: 0.55;
+}
+

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Microsoft.Playwright" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Loom.Host\Loom.Host.csproj" />
+    <ProjectReference Include="..\Loom.Testing\Loom.Testing.csproj" />
+  </ItemGroup>
+
+  <!--
+    The daemon these tests run is the scenarios' one (the in-memory daemon with its fake clock and stubbed extraction),
+    started on Kestrel on a real loopback port so that a browser can reach it.
+  -->
+  <ItemGroup>
+    <Compile Include="..\Loom.Scenarios.Tests\DaemonFactory.cs" Link="Daemon\%(Filename)%(Extension)" />
+    <Compile Include="..\Loom.Scenarios.Tests\DaemonWaits.cs" Link="Daemon\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

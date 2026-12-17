@@ -1,0 +1,15 @@
+{
+  "count": 2,
+  "value": [
+    {
+      "id": 4512,
+      "rev": 4,
+      "fields": {
+        "System.State": "Closed",
+        "System.Rev": 4
+      },
+      "url": "https://dev.azure.com/example/_apis/wit/workItems/4512"
+    },
+    null
+  ]
+}

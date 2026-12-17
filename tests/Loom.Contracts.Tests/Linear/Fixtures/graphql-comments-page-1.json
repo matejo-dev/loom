@@ -1,0 +1,26 @@
+{
+  "data": {
+    "comments": {
+      "nodes": [
+        {
+          "id": "3c0e0000-0000-4000-8000-000000000002",
+          "body": "I will load-test it on Thursday.",
+          "createdAt": "2026-12-08T09:15:00.000Z",
+          "parentId": "3c0e0000-0000-4000-8000-000000000001",
+          "quotedText": null,
+          "issue": {
+            "id": "5e6f7a8b-0000-4000-8000-000000000012"
+          },
+          "user": {
+            "id": "0d1a0000-0000-4000-8000-0000000000d1",
+            "name": "dario@example.com"
+          }
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "b2Zmc2V0OjE="
+      }
+    }
+  }
+}

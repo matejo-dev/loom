@@ -1,0 +1,18 @@
+{
+  "data": {
+    "issue": {
+      "id": "5e6f7a8b-0000-4000-8000-000000000012",
+      "identifier": "ABC-12",
+      "title": "Split the export job",
+      "url": "https://linear.example.com/example/issue/ABC-12/split-the-export-job",
+      "archivedAt": null,
+      "team": {
+        "id": "7a1b2c3d-0000-4000-8000-00000000a001"
+      },
+      "state": {
+        "name": "In Review",
+        "type": "started"
+      }
+    }
+  }
+}

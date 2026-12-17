@@ -1,0 +1,7 @@
+[00:12] Elena Rossi: Good morning. Two points today: the retention of the export files and their format.
+[00:40] Marco Bianchi: Storage is growing fast. I propose we keep the export files for thirty days only.
+[01:15] Elena Rossi: Thirty days works for finance. So the retention of the export files is thirty days.
+[01:32] Dario Conti: Fine with me. I will update the cleanup job this week.
+[02:05] Marco Bianchi: On the format, we stay with CSV for now, the customers' tools read it.
+[02:30] Elena Rossi: Agreed, CSV it is.
+[02:48] Sara Galli: I will write the export format down in the wiki.

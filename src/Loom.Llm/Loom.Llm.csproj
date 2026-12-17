@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The provider layer's own part: the provider interface, the operations with their prompts and schemas, and the
+       process wrapper the CLI providers share. No provider lives here; each has its own Loom.Llm.<provider> project. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Loom.Core\Loom.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Prompts and schemas ship inside the assembly; explicit names keep them independent of the OS path separator. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Operations\Extract\prompt.md" LogicalName="Loom.Llm.Operations.Extract.prompt.md" />
+    <EmbeddedResource Include="Operations\Extract\schema.json" LogicalName="Loom.Llm.Operations.Extract.schema.json" />
+    <EmbeddedResource Include="Operations\Extract\decisions.json" LogicalName="Loom.Llm.Operations.Extract.decisions.json" />
+    <EmbeddedResource Include="Operations\MatchMentions\prompt.md" LogicalName="Loom.Llm.Operations.MatchMentions.prompt.md" />
+    <EmbeddedResource Include="Operations\MatchMentions\schema.json" LogicalName="Loom.Llm.Operations.MatchMentions.schema.json" />
+    <EmbeddedResource Include="Operations\AnswerRecall\prompt.md" LogicalName="Loom.Llm.Operations.AnswerRecall.prompt.md" />
+    <EmbeddedResource Include="Operations\AnswerRecall\schema.json" LogicalName="Loom.Llm.Operations.AnswerRecall.schema.json" />
+    <EmbeddedResource Include="Operations\RewriteQuestion\prompt.md" LogicalName="Loom.Llm.Operations.RewriteQuestion.prompt.md" />
+    <EmbeddedResource Include="Operations\RewriteQuestion\schema.json" LogicalName="Loom.Llm.Operations.RewriteQuestion.schema.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Loom.Contracts.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,68 @@
+{
+  "repository": {
+    "id": "fa8c4fd2-315a-5f6e-a147-bafb101ce424",
+    "name": "billing-service",
+    "url": "https://dev.azure.com/example/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8/_apis/git/repositories/fa8c4fd2-315a-5f6e-a147-bafb101ce424",
+    "project": {
+      "id": "a7d1565e-1c8d-598d-9db2-0ca60d1c45a8",
+      "name": "Billing",
+      "state": "wellFormed",
+      "visibility": "private"
+    }
+  },
+  "pullRequestId": 1450,
+  "codeReviewId": 1450,
+  "status": "active",
+  "createdBy": {
+    "displayName": "Sara Galli",
+    "url": "https://dev.azure.com/example/_apis/Identities/c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f",
+    "id": "c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f",
+    "uniqueName": "sara.galli@example.com",
+    "descriptor": "aad.0101fd474688974fa845d5e6a6b1b526e4983d7f",
+    "imageUrl": "https://dev.azure.com/example/_api/_common/identityImage?id=c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f",
+    "_links": {
+      "avatar": {
+        "href": "https://dev.azure.com/example/_apis/GraphProfile/MemberAvatars/aad.0101fd474688974fa845d5e6a6b1b526e4983d7f"
+      }
+    }
+  },
+  "creationDate": "2026-11-03T09:00:00Z",
+  "title": "Pricing engine",
+  "description": "GROUP-ONLY",
+  "sourceRefName": "refs/heads/feature/pr-1450",
+  "targetRefName": "refs/heads/main",
+  "mergeStatus": "succeeded",
+  "isDraft": false,
+  "reviewers": [
+    {
+      "reviewerUrl": "https://dev.azure.com/example/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8/_apis/git/repositories/fa8c4fd2-315a-5f6e-a147-bafb101ce424/pullRequests/1450/reviewers/8f4ac37a-c7fa-5da6-8b47-142f4404e3e1",
+      "vote": 0,
+      "hasDeclined": false,
+      "isFlagged": false,
+      "displayName": "[Billing]\\Billing Reviewers",
+      "url": "https://dev.azure.com/example/_apis/Identities/8f4ac37a-c7fa-5da6-8b47-142f4404e3e1",
+      "id": "8f4ac37a-c7fa-5da6-8b47-142f4404e3e1",
+      "uniqueName": "vstfs:///Classification/TeamProject/Billing\\Billing Reviewers",
+      "isContainer": true,
+      "descriptor": "vssgp.3889e9e784dd2266ea308cfce848e7908496723e",
+      "imageUrl": "https://dev.azure.com/example/_api/_common/identityImage?id=8f4ac37a-c7fa-5da6-8b47-142f4404e3e1",
+      "_links": {
+        "avatar": {
+          "href": "https://dev.azure.com/example/_apis/GraphProfile/MemberAvatars/vssgp.3889e9e784dd2266ea308cfce848e7908496723e"
+        }
+      }
+    }
+  ],
+  "url": "https://dev.azure.com/example/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8/_apis/git/repositories/fa8c4fd2-315a-5f6e-a147-bafb101ce424/pullRequests/1450",
+  "supportsIterations": true,
+  "artifactId": "vstfs:///Git/PullRequestId/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8%2ffa8c4fd2-315a-5f6e-a147-bafb101ce424%2f1450",
+  "lastMergeSourceCommit": {
+    "commitId": "6e545fbc4a7195782c05fecd6cdb689e02438179",
+    "url": "https://dev.azure.com/example/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8/_apis/git/repositories/fa8c4fd2-315a-5f6e-a147-bafb101ce424/commits/6e545fbc4a7195782c05fecd6cdb689e02438179"
+  },
+  "lastMergeTargetCommit": {
+    "commitId": "7242a1457507010d0e33753a73e90ee72d4c286e",
+    "url": "https://dev.azure.com/example/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8/_apis/git/repositories/fa8c4fd2-315a-5f6e-a147-bafb101ce424/commits/7242a1457507010d0e33753a73e90ee72d4c286e"
+  },
+  "mergeId": "6b1d2c3e-168d-4f5a-8b6c-9d119c3c1617"
+}

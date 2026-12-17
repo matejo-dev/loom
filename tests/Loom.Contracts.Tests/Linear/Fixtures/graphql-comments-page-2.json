@@ -1,0 +1,40 @@
+{
+  "data": {
+    "comments": {
+      "nodes": [
+        {
+          "id": "3c0e0000-0000-4000-8000-000000000003",
+          "body": "Until which date?",
+          "createdAt": "2026-12-08T08:30:00.000Z",
+          "parentId": null,
+          "quotedText": "Keep the nightly run until the queue is live.",
+          "issue": {
+            "id": "5e6f7a8b-0000-4000-8000-000000000012"
+          },
+          "user": {
+            "id": "0d1a0000-0000-4000-8000-0000000000a1",
+            "name": "anna@example.com"
+          }
+        },
+        {
+          "id": "3c0e0000-0000-4000-8000-000000000001",
+          "body": "Can the queue take the nightly volume?",
+          "createdAt": "2026-12-08T08:00:00.000Z",
+          "parentId": null,
+          "quotedText": null,
+          "issue": {
+            "id": "5e6f7a8b-0000-4000-8000-000000000012"
+          },
+          "user": {
+            "id": "0d1a0000-0000-4000-8000-0000000000a1",
+            "name": "anna@example.com"
+          }
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "b2Zmc2V0OjM="
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"steps":[{"action":"remind","trigger":"time","conditions":[],"references":[],"due_date":"2026-11-06","description":"Write the design note for splitting the export job per tenant.","owner_stated":true}],"suggestions":[],"commitments_by_others":[{"person":"Luca Moretti","text":"Update the runbook once the design note is out."}]}

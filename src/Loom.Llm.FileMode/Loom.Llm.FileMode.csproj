@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Extraction from answers recorded on disk (file mode). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Loom.Llm\Loom.Llm.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Loom.Contracts.Tests" />
+  </ItemGroup>
+
+</Project>

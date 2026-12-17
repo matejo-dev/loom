@@ -1,0 +1,535 @@
+/* The panel's layout only: every text it shows comes from the daemon, apart from the page's own few words. */
+:root {
+  --text: #1b1b1f;
+  --muted: #5f6368;
+  --background: #f6f6f8;
+  --card: #ffffff;
+  --border: #d9d9de;
+  --accent: #3b5bdb;
+  --taken: #2b8a3e;
+  --refused-text: #b3261e;
+  --refused-background: #fde7e9;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e6e6ea;
+    --muted: #a0a4ab;
+    --background: #17181b;
+    --card: #222428;
+    --border: #3a3d43;
+    --accent: #91a7ff;
+    --taken: #69db7c;
+    --refused-text: #ffb4ab;
+    --refused-background: #3b1d1d;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 760px;
+  padding: 16px;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+h2 {
+  margin: 28px 0 8px;
+  font-size: 16px;
+}
+
+h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+button {
+  font: inherit;
+  padding: 3px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--card);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+input[type="password"],
+input[type="text"] {
+  font: inherit;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--card);
+}
+
+#sign-in form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+#sign-in input {
+  min-width: 280px;
+}
+
+/* The box that writes something down: the line across the page, its reading under it, then the quick
+   times in a row. */
+#capture {
+  margin-top: 20px;
+}
+
+/* The Meetings tab: the missing transcripts, then the meetings in memory, one row each. */
+#meetings-missing,
+#meetings-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+#meetings .meeting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+#meetings .meeting .subject {
+  font-weight: 600;
+}
+
+/* The search box at the top of the Meetings tab and what it found: one card per meeting, its
+   decisions, then its passages, a passage shown as context dimmed. */
+#meetings-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+#meetings-query {
+  flex: 1;
+  min-width: 12em;
+  padding: 6px 8px;
+  font: inherit;
+}
+
+#meetings-found {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+#meetings-found .found {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+#meetings-found .found p {
+  margin: 0 0 6px;
+}
+
+#meetings-found .subject,
+#meetings-found .speaker {
+  font-weight: 600;
+}
+
+#meetings-found .decisions ul {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+#meetings-found .passages {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+#meetings-found .passage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 2px 0;
+}
+
+#meetings-found .passage.context {
+  color: var(--muted);
+}
+
+/* The form for a meeting's transcript in the Meetings tab: its labels
+   beside its fields, the transcript across the page. */
+#transcript {
+  margin-top: 8px;
+}
+
+#transcript-form,
+#transcript-file-form {
+  margin-top: 8px;
+}
+
+#transcript-form .fields,
+#transcript-file-form .fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: start;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+}
+
+#transcript-form textarea,
+#transcript-file-form textarea {
+  width: 100%;
+  font: inherit;
+}
+
+#capture-line {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 15px;
+}
+
+#capture-reading {
+  flex: 1;
+  min-height: 1.45em;
+  margin: 6px 0 0;
+}
+
+/* The reading and, beside it, the image pasted into the box with its X. */
+.capture-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+#capture-image {
+  position: relative;
+  margin-top: 6px;
+}
+
+#capture-image img {
+  display: block;
+  max-width: 120px;
+  max-height: 80px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+#capture-image button {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  line-height: 1;
+}
+
+/* A step's image on its card, the whole image a click away in a new tab. */
+.thumbnail {
+  display: block;
+  max-width: 160px;
+  max-height: 120px;
+  margin: 6px 0 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.quick button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+#token-error,
+#unreachable {
+  color: var(--refused-text);
+}
+
+.card,
+.digest {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+.digest .card {
+  margin-top: 10px;
+}
+
+.digest ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.title {
+  margin: 0;
+}
+
+.notice .title {
+  font-weight: 600;
+}
+
+.stale {
+  margin-left: 6px;
+  font-size: 12px;
+}
+
+.source {
+  margin: 0;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* When loom first saw what the card is about and how often it was pushed later. */
+.first-seen {
+  margin: 0;
+  font-size: 12px;
+}
+
+details {
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+details p {
+  white-space: pre-wrap;
+}
+
+.step {
+  margin: 10px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.action,
+.when {
+  margin: 0;
+  font-size: 12px;
+}
+
+/* Every step's options in one grid of two equal columns, the same on every step and card; postpone alone on its last row.
+   A candidate's answers in a row of equal columns that wraps. */
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.options.choices {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.option > button {
+  flex: 1 1 auto;
+}
+
+.option.postpone {
+  grid-column: 1 / -1;
+}
+
+.option.postpone > button {
+  flex: 0 0 auto;
+}
+
+.option input[type="number"] {
+  width: 4.5em;
+}
+
+input[type="number"],
+select {
+  font: inherit;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--card);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+a {
+  color: var(--accent);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-head h2 {
+  margin-bottom: 8px;
+}
+
+.pick {
+  margin: 0 6px 0 0;
+  vertical-align: middle;
+}
+
+.whose {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.send,
+.acknowledge,
+.later {
+  margin-top: 8px;
+}
+
+.later {
+  margin-left: 6px;
+}
+
+.confirmation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.confirmation .taken {
+  color: var(--taken);
+  font-weight: 600;
+}
+
+.refused {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  color: var(--refused-text);
+  background: var(--refused-background);
+}
+
+.refused strong {
+  font-weight: 600;
+}
+
+footer {
+  margin-top: 24px;
+  font-size: 12px;
+}
+
+/* The folder view of a tab of cards: the check box beside the heading, then one heading per folder with how
+   many cards it holds, which opens and closes the folder. */
+.folder-view {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.folder-view input {
+  margin: 0 4px 0 0;
+  vertical-align: middle;
+}
+
+.folder {
+  margin: 0 0 12px;
+}
+
+.folder > summary {
+  cursor: pointer;
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.folder > summary .count {
+  margin-left: 4px;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: var(--border);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* The Suggestions tab: under the cards, one line per hidden type with "Show again". */
+.hidden-types {
+  margin-top: 12px;
+}
+
+.hidden-type {
+  margin: 0 0 6px;
+  font-size: 13px;
+}

@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["covered", "findings"],
+  "properties": {
+    "covered": { "type": "boolean" },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["passage_id", "decision", "quote", "superseded"],
+        "properties": {
+          "passage_id": { "type": "string" },
+          "decision": { "type": "string" },
+          "quote": { "type": "string" },
+          "superseded": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

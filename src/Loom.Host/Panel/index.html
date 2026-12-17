@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>loom</title>
+  <link rel="stylesheet" href="/panel/panel.css">
+  <link rel="stylesheet" href="/panel/settings.css">
+  <script src="/panel/panel.js" defer></script>
+  <script src="/panel/settings.js" defer></script>
+  <script src="/panel/people.js" defer></script>
+  <script src="/panel/transcript.js" defer></script>
+  <script src="/panel/transcript-file.js" defer></script>
+  <script src="/panel/meetings.js" defer></script>
+  <script src="/panel/suggestions.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>loom</h1>
+    <div class="tools">
+      <span id="notifications" hidden>
+        <button type="button" id="allow-notifications" hidden>Allow notifications</button>
+        <span id="notifications-blocked" class="muted" hidden>Notifications are blocked in this browser.</span>
+      </span>
+      <button type="button" id="sign-out" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <section id="sign-in" hidden>
+    <form id="token-form" autocomplete="off">
+      <label for="token">Local API token</label>
+      <input id="token" name="token" type="password" spellcheck="false">
+      <button type="submit">Open</button>
+    </form>
+    <p class="muted">The token is <code>LocalApiToken</code> in loom's <code>secrets.json</code>. You enter it once: this browser then keeps a session for 30 days.</p>
+    <p id="token-error" role="alert"></p>
+  </section>
+
+  <p id="unreachable" hidden>loom does not answer. The page tries again every 30 seconds.</p>
+
+  <main id="panel" hidden>
+    <section id="capture">
+      <input id="capture-line" type="text" aria-label="Write something down" placeholder="Write something down (n)" autocomplete="off" spellcheck="false">
+      <div class="capture-preview">
+        <p id="capture-reading" class="muted" aria-live="polite"></p>
+        <div id="capture-image" hidden></div>
+      </div>
+      <div id="capture-meetings" class="quick" hidden></div>
+      <p id="capture-links" class="links" hidden></p>
+      <p id="capture-draft" class="draft" hidden></p>
+      <div id="capture-quick" class="quick"></div>
+      <p id="capture-refused" class="refused" role="alert" hidden></p>
+      <div id="capture-saved" class="confirmation" hidden></div>
+    </section>
+    <div class="tabs" role="tablist" aria-label="loom">
+      <button type="button" role="tab" id="tab-now" aria-selected="true" aria-controls="now">Now <span class="count"></span></button>
+      <button type="button" role="tab" id="tab-list" aria-selected="false" aria-controls="list" tabindex="-1">Your list <span class="count"></span></button>
+      <button type="button" role="tab" id="tab-suggestions" aria-selected="false" aria-controls="suggestions" tabindex="-1">Suggestions <span class="count"></span></button>
+      <button type="button" role="tab" id="tab-waiting" aria-selected="false" aria-controls="waiting" tabindex="-1">Waiting <span class="count"></span></button>
+      <button type="button" role="tab" id="tab-deferred" aria-selected="false" aria-controls="deferred" tabindex="-1">Deferred <span class="count"></span></button>
+      <button type="button" role="tab" id="tab-answered" aria-selected="false" aria-controls="answered" tabindex="-1">Answered</button>
+      <button type="button" role="tab" id="tab-people" aria-selected="false" aria-controls="people" tabindex="-1">People</button>
+      <button type="button" role="tab" id="tab-meetings" aria-selected="false" aria-controls="meetings" tabindex="-1">Meetings</button>
+      <button type="button" role="tab" id="tab-settings" aria-selected="false" aria-controls="settings" tabindex="-1">Settings</button>
+    </div>
+    <section id="now" role="tabpanel" aria-labelledby="tab-now">
+      <div class="section-head">
+        <h2>Now</h2>
+        <label class="folder-view"><input type="checkbox" id="folder-view-now"> Folder view</label>
+      </div>
+      <div class="cards"></div>
+      <p class="empty muted">Nothing to look at now.</p>
+    </section>
+    <section id="list" role="tabpanel" aria-labelledby="tab-list" hidden>
+      <div class="section-head">
+        <h2>Your list</h2>
+        <label class="folder-view"><input type="checkbox" id="folder-view-list"> Folder view</label>
+      </div>
+      <div class="cards"></div>
+      <p class="empty muted">Nothing on your list.</p>
+    </section>
+    <section id="suggestions" role="tabpanel" aria-labelledby="tab-suggestions" hidden>
+      <h2>Suggestions</h2>
+      <p id="suggestions-refused" class="refused" role="alert" hidden></p>
+      <div class="cards"></div>
+      <p class="empty muted">No suggestions.</p>
+      <div id="suggestions-hidden" class="hidden-types" hidden></div>
+    </section>
+    <section id="waiting" role="tabpanel" aria-labelledby="tab-waiting" hidden>
+      <div class="section-head">
+        <h2>Waiting</h2>
+        <label class="folder-view"><input type="checkbox" id="folder-view-waiting"> Folder view</label>
+        <button type="button" id="merge" disabled>Merge</button>
+      </div>
+      <p id="merge-refused" class="refused" role="alert" hidden></p>
+      <div class="cards"></div>
+      <p class="empty muted">Nothing waiting for an answer.</p>
+    </section>
+    <section id="deferred" role="tabpanel" aria-labelledby="tab-deferred" hidden>
+      <div class="section-head">
+        <h2>Deferred</h2>
+        <label class="folder-view"><input type="checkbox" id="folder-view-deferred"> Folder view</label>
+      </div>
+      <div class="cards"></div>
+      <p class="empty muted">Nothing deferred.</p>
+    </section>
+    <section id="answered" role="tabpanel" aria-labelledby="tab-answered" hidden>
+      <div class="section-head">
+        <h2>Answered</h2>
+        <label class="folder-view"><input type="checkbox" id="folder-view-answered"> Folder view</label>
+      </div>
+      <div class="cards"></div>
+      <p class="empty muted">Nothing answered since the last digest.</p>
+    </section>
+    <section id="people" role="tabpanel" aria-labelledby="tab-people" hidden>
+      <h2>People</h2>
+      <p class="muted">The one word you type for each person in a line such as "after the meeting with Ele", with the name and the e-mail address loom looks for in your calendar.</p>
+      <input id="people-search" type="text" aria-label="Search people" placeholder="Search people" autocomplete="off" spellcheck="false">
+      <ul id="people-list"></ul>
+      <p id="people-empty" class="muted" hidden>No one yet.</p>
+      <form id="people-add" autocomplete="off" novalidate>
+        <label>Alias <input type="text" name="alias" spellcheck="false"></label>
+        <label>Name <input type="text" name="name" spellcheck="false"></label>
+        <label>Address <input type="text" name="address" spellcheck="false"></label>
+        <button type="submit">Add</button>
+      </form>
+      <p id="people-refused" class="refused" role="alert" hidden></p>
+    </section>
+    <section id="meetings" role="tabpanel" aria-labelledby="tab-meetings" hidden>
+      <h2>Meetings</h2>
+      <p class="muted">Search what was said in the meetings loom keeps; below, the meetings of your calendar whose Teams transcript loom did not find, then the meetings loom keeps with their transcript.</p>
+      <form id="meetings-search" role="search" autocomplete="off">
+        <label for="meetings-query">Search meetings</label>
+        <input id="meetings-query" name="q" type="search" spellcheck="false">
+        <button type="submit">Search</button>
+      </form>
+      <p id="meetings-variants" class="muted" hidden></p>
+      <div id="meetings-found" aria-live="polite"></div>
+      <div id="meetings-missing-block" hidden>
+        <h3>Missing transcripts</h3>
+        <ul id="meetings-missing"></ul>
+      </div>
+      <p id="meetings-refused" class="refused" role="alert" hidden></p>
+      <div id="transcript">
+        <button type="button" id="transcript-open" aria-expanded="false" aria-controls="transcript-form">Paste a transcript</button>
+        <button type="button" id="transcript-file-open" aria-expanded="false" aria-controls="transcript-file-form">Add a file</button>
+        <form id="transcript-form" autocomplete="off" novalidate hidden>
+          <div class="fields">
+            <label for="transcript-subject">Subject</label>
+            <input id="transcript-subject" name="subject" type="text" spellcheck="false">
+            <label for="transcript-start">Start</label>
+            <input id="transcript-start" name="start" type="datetime-local">
+            <label for="transcript-end">End</label>
+            <input id="transcript-end" name="end" type="datetime-local">
+            <label for="transcript-attendees">Attendees</label>
+            <textarea id="transcript-attendees" name="attendees" rows="3" spellcheck="false" placeholder="One name per line"></textarea>
+            <label for="transcript-text">Transcript</label>
+            <textarea id="transcript-text" name="text" rows="10" spellcheck="false"></textarea>
+          </div>
+          <button type="submit">Add</button>
+        </form>
+        <p id="transcript-refused" class="refused" role="alert" hidden></p>
+        <p id="transcript-added" class="confirmation" role="status" hidden></p>
+        <form id="transcript-file-form" autocomplete="off" novalidate hidden>
+          <div class="fields">
+            <label for="transcript-file-file">File</label>
+            <input id="transcript-file-file" name="file" type="file" accept=".vtt,.docx,.pdf">
+            <label for="transcript-file-subject">Subject</label>
+            <input id="transcript-file-subject" name="subject" type="text" spellcheck="false">
+            <label for="transcript-file-start">Start</label>
+            <input id="transcript-file-start" name="start" type="datetime-local">
+            <label for="transcript-file-end">End</label>
+            <input id="transcript-file-end" name="end" type="datetime-local">
+            <label for="transcript-file-attendees">Attendees</label>
+            <textarea id="transcript-file-attendees" name="attendees" rows="3" spellcheck="false" placeholder="One name per line"></textarea>
+          </div>
+          <p id="transcript-file-read" class="muted" role="status" hidden></p>
+          <button type="submit">Add</button>
+        </form>
+        <p id="transcript-file-refused" class="refused" role="alert" hidden></p>
+        <p id="transcript-file-added" class="confirmation" role="status" hidden></p>
+      </div>
+      <h3>In memory</h3>
+      <ul id="meetings-list"></ul>
+      <p id="meetings-empty" class="muted" hidden>No meeting yet.</p>
+    </section>
+    <section id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <h2>Settings</h2>
+      <p id="settings-source" class="refused" role="alert" hidden></p>
+      <p id="settings-hand-edits" class="notice" hidden></p>
+      <p id="settings-problem" class="refused" role="alert" hidden></p>
+      <form id="settings-form" autocomplete="off" novalidate>
+        <div class="fields"></div>
+        <p id="settings-refused" class="refused" role="alert" hidden></p>
+        <div class="settings-actions">
+          <button type="submit">Save</button>
+          <span id="settings-status" role="status"></span>
+        </div>
+      </form>
+      <div id="restart" hidden>
+        <p>Some saved settings apply when loom restarts.</p>
+        <button type="button" id="restart-loom">Restart loom</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p id="last-read" class="muted" data-reads="0"></p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "duration_ms": 5150,
+  "duration_api_ms": 5067,
+  "num_turns": 2,
+  "result": "Done.",
+  "stop_reason": "end_turn",
+  "session_id": "00000000-0000-4000-8000-000000000001",
+  "total_cost_usd": 0.031348499999999994,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 1452,
+    "cache_read_input_tokens": 687,
+    "output_tokens": 876,
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 1452,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard"
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 876,
+      "cacheReadInputTokens": 687,
+      "cacheCreationInputTokens": 1452,
+      "webSearchRequests": 0,
+      "costUSD": 0.031348499999999994,
+      "contextWindow": 200000,
+      "maxOutputTokens": 32000
+    }
+  },
+  "permission_denials": [],
+  "structured_output": {
+    "steps": [],
+    "suggestions": [],
+    "commitments_by_others": []
+  },
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "uuid": "00000000-0000-4000-8000-000000000002"
+}

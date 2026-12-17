@@ -1,0 +1,19 @@
+WEBVTT
+
+00:00:05.000 --> 00:00:09.000
+<v Rossi, Elena>Welcome back. The auditors came back to us on the export files.</v>
+
+00:00:09.500 --> 00:00:16.000
+<v Rossi, Elena>They need ninety days of history, so thirty days is not enough.</v>
+
+00:00:17.000 --> 00:00:24.000
+<v Bianchi, Marco>Then we change the retention of the export files to ninety days, starting next month.</v>
+
+00:00:25.000 --> 00:00:28.000
+<v Conti, Dario>OK, I will change the cleanup job again.</v>
+
+00:00:30.000 --> 00:00:38.000
+<v Galli, Sara>And the big customers asked for Parquet. We move the export from CSV to Parquet.</v>
+
+00:00:39.000 --> 00:00:42.000
+<v Rossi, Elena>Yes, Parquet from the December release.</v>

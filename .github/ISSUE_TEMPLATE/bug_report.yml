@@ -1,0 +1,83 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        loom reads other people's messages, transcripts and work items. Do not paste them here, and do not paste
+        tokens or keys: replace real content with an invented text that shows the same problem.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you got instead. Include the exact error text.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The tool calls, panel actions or source content that lead to the problem, as small as you can make them.
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: loom commit
+      description: The commit you built from (`git rev-parse --short HEAD`).
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system of the machine running the daemon
+      options:
+        - Windows
+        - Linux
+        - Other (say which in "What happened")
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where you saw it
+      multiple: true
+      options:
+        - An MCP client (say which in "What happened")
+        - The web panel
+        - The Windows tray
+        - The command line (open, add)
+        - The daemon itself (start-up, polling, log)
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Extraction provider
+      options:
+        - Foundry
+        - Anthropic
+        - ClaudeSubscription
+        - Cursor
+        - File
+        - Not relevant
+    validations:
+      required: true
+  - type: input
+    id: sources
+    attributes:
+      label: Sources involved
+      description: For example "GitHub pull requests", "Claude Code sessions", "Teams chats".
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of get_status
+      description: If the daemon is running. Remove names and anything else that identifies your organisation.
+      render: text
+  - type: textarea
+    id: logs
+    attributes:
+      label: Daemon log
+      description: The lines of the console or of `loom.log` around the failure. Remove anything sensitive.
+      render: text

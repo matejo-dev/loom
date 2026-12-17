@@ -1,0 +1,3 @@
+Anna Ferri: the export job keeps failing on large tenants. Can we split it?
+Dario Conti: yes, we split it per tenant, decided. I'll write the design note by Friday.
+Luca Moretti: I'll update the runbook at https://example.com/runbook once the note is out.

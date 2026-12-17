@@ -1,0 +1,247 @@
+[
+  {
+    "id": "P66",
+    "tags": [
+      "transcript-decisions",
+      "transcript-own-items"
+    ],
+    "source": "transcript",
+    "timestamp": "2026-11-10T14:45:00+01:00",
+    "context": "Transcript of a meeting given by Dario through add_transcript, with its subject and start.",
+    "meeting": {
+      "subject": "Export retention sync",
+      "start": "2026-11-10T14:00:00+01:00",
+      "attendees": [
+        "Dario Conti",
+        "Elena Rossi",
+        "Sara Galli"
+      ]
+    },
+    "input": "WEBVTT\n\n6b1f0c2e-4d7a-4e55-8f10-2c9a7d3e5b11/1-0\n00:00:04.000 --> 00:00:11.500\n<v Rossi, Elena>So, the retention question. We keep the export history for ninety days, not one year.</v>\n\n6b1f0c2e-4d7a-4e55-8f10-2c9a7d3e5b11/2-0\n00:00:11.500 --> 00:00:15.000\n<v Rossi, Elena>That is decided, legal agreed last week.</v>\n\n6b1f0c2e-4d7a-4e55-8f10-2c9a7d3e5b11/3-0\n00:00:16.000 --> 00:00:24.000\n<v Conti, Dario>Good. I will write the ADR for the ninety days tomorrow. Once it is written I send it to Sara for review.</v>\n\n6b1f0c2e-4d7a-4e55-8f10-2c9a7d3e5b11/4-0\n00:00:25.000 --> 00:00:31.000\n<v Galli, Sara>Fine, I will review it by Friday.</v>\n\n6b1f0c2e-4d7a-4e55-8f10-2c9a7d3e5b11/5-0\n00:00:32.000 --> 00:00:40.000\n<v Conti, Dario>And once Sara approves it, I update the cleanup job.</v>",
+    "expected": {
+      "steps": [
+        {
+          "action": "write_document",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-11"
+        },
+        {
+          "action": "send_message",
+          "trigger": "after_previous_step",
+          "references": [
+            "Sara"
+          ],
+          "due_date": null
+        },
+        {
+          "action": "change_code",
+          "trigger": "condition",
+          "references": [],
+          "due_date": null
+        }
+      ],
+      "decisions": [
+        {
+          "quote": "We keep the export history for ninety days, not one year"
+        }
+      ]
+    },
+    "notes": "WebVTT as Teams gives it, voice tags 'Family, Given', a decision spread over two cues of one speaker. 'Tomorrow' resolves from the meeting (Tuesday 10 November), not from when the transcript was given. Sara's review is hers: a commitment by others."
+  },
+  {
+    "id": "P67",
+    "tags": [
+      "transcript-decisions",
+      "transcript-own-items"
+    ],
+    "source": "transcript",
+    "timestamp": "2026-11-12T10:30:00+01:00",
+    "context": "Transcript of a meeting given by Dario through add_transcript, with its subject and start.",
+    "meeting": {
+      "subject": "Release planning",
+      "start": "2026-11-12T10:00:00+01:00",
+      "attendees": [
+        "Dario Conti",
+        "Anna Ferri",
+        "Marco Bianchi"
+      ]
+    },
+    "input": "Anna Ferri: Two options for the release: Monday or the week after.\nMarco Bianchi: The load tests are green, I see no reason to wait.\nAnna Ferri: Then we release on Monday. Decided.\nDario Conti: OK. I will tell the support team about the Monday release by tomorrow.\nMarco Bianchi: I will freeze the branch on Friday evening.\nAnna Ferri: One more thing.\nAnna Ferri: We drop the old CSV export in the same release.",
+    "expected": {
+      "steps": [
+        {
+          "action": "send_message",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-13"
+        }
+      ],
+      "decisions": [
+        {
+          "quote": "Then we release on Monday"
+        },
+        {
+          "quote": "We drop the old CSV export in the same release"
+        }
+      ]
+    },
+    "notes": "Plain lines, two decisions, one of them on two consecutive lines of one speaker, which are one passage. Marco's freeze is his."
+  },
+  {
+    "id": "P68",
+    "tags": [
+      "transcript-own-items"
+    ],
+    "source": "transcript",
+    "timestamp": "2026-11-16T09:45:00+01:00",
+    "context": "Transcript of a meeting given by Dario through add_transcript, with its subject and start.",
+    "meeting": {
+      "subject": "Ingestion standup",
+      "start": "2026-11-16T09:30:00+01:00",
+      "attendees": [
+        "Dario Conti",
+        "Paolo Neri",
+        "Luca Moretti"
+      ]
+    },
+    "input": "Paolo Neri: The lag dashboard is done, I will share the link with the team today.\nLuca Moretti: I rerun the load test on Wednesday.\nPaolo Neri: We agreed to keep the batch size at five hundred.\nDario Conti: Thanks both, nothing from me today.",
+    "expected": {
+      "steps": [],
+      "decisions": [
+        {
+          "quote": "keep the batch size at five hundred"
+        }
+      ]
+    },
+    "notes": "Negative for steps: every commitment is someone else's, kept as context; the meeting still took a decision."
+  },
+  {
+    "id": "P69",
+    "tags": [
+      "transcript-decisions"
+    ],
+    "source": "transcript",
+    "timestamp": "2026-11-17T15:30:00+01:00",
+    "context": "Transcript of a meeting given by Dario through add_transcript, with its subject and start.",
+    "meeting": {
+      "subject": "Queue options",
+      "start": "2026-11-17T15:00:00+01:00",
+      "attendees": [
+        "Dario Conti",
+        "Elena Rossi"
+      ]
+    },
+    "input": "WEBVTT\n\n00:00:02.000 --> 00:00:09.000\n<v Rossi, Elena>We could push the orders to a queue, or you could pull them from our API.</v>\n\n00:00:10.000 --> 00:00:16.000\n<v Conti, Dario>Both work for us. We need the cost figures before choosing.</v>\n\n00:00:17.000 --> 00:00:20.000\n<v Rossi, Elena>Agreed, nothing to decide today.</v>",
+    "expected": {
+      "steps": [],
+      "decisions": []
+    },
+    "notes": "Negative for steps and decisions: options discussed, nothing chosen, nobody committed."
+  },
+  {
+    "id": "P70",
+    "tags": [
+      "transcript-decisions",
+      "transcript-own-items"
+    ],
+    "source": "transcript",
+    "timestamp": "2026-11-18T12:00:00+01:00",
+    "context": "Transcript of a meeting given by Dario through add_transcript, with its subject and start.",
+    "meeting": {
+      "subject": "Billing schema review",
+      "start": "2026-11-18T11:00:00+01:00",
+      "attendees": [
+        "Dario Conti",
+        "Marco Bianchi",
+        "Sara Galli"
+      ]
+    },
+    "input": "Meeting transcript\nBilling schema review\nWednesday 18 November 2026, 11:00 - 12:00\nInvited: Dario Conti, Marco Bianchi, Sara Galli\n\n[00:12] Marco Bianchi: Dario, can you add the currency column to the billing schema?\n[00:19] Dario Conti: Yes, I will add the currency column by Friday.\n[01:05] Sara Galli: Then the invoices keep two decimals, we settled that with finance.\n[01:40] Dario Conti: Fine. After the column is in, I will update the migration guide.\n[1:02:10] Marco Bianchi: Last point: the old billing endpoint is switched off in January.",
+    "expected": {
+      "steps": [
+        {
+          "action": "change_code",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-20"
+        },
+        {
+          "action": "write_document",
+          "trigger": "after_previous_step",
+          "references": [],
+          "due_date": null
+        }
+      ],
+      "decisions": [
+        {
+          "quote": "the invoices keep two decimals"
+        },
+        {
+          "quote": "the old billing endpoint is switched off in January"
+        }
+      ]
+    },
+    "notes": "A header block, then timed lines, one of them past the hour. A request accepted by the user is the user's step; 'by Friday' from Wednesday 18 November is Friday 20; two decisions, neither the user's."
+  },
+  {
+    "id": "P71",
+    "tags": [
+      "transcript-own-items",
+      "owner-not-stated"
+    ],
+    "source": "transcript",
+    "timestamp": "2026-11-19T16:30:00+01:00",
+    "context": "Transcript of a meeting given by Dario through add_transcript, with its subject and start.",
+    "meeting": {
+      "subject": "Incident review",
+      "start": "2026-11-19T16:00:00+01:00",
+      "attendees": [
+        "Dario Conti",
+        "Anna Ferri",
+        "Paolo Neri"
+      ]
+    },
+    "input": "WEBVTT\n\n00:00:05.000 --> 00:00:12.000\n<v Ferri, Anna>The root cause was the expired certificate on the export gateway.</v>\n\n00:00:13.000 --> 00:00:19.000\n<v Neri, Paolo>We decided to move the certificates to automatic renewal.</v>\n\n00:00:20.000 --> 00:00:25.000\n<v Ferri, Anna>Someone has to update the runbook by Monday.</v>\n\n00:00:26.000 --> 00:00:31.000\n<v Neri, Paolo>I will set up the renewal job tomorrow.</v>",
+    "expected": {
+      "steps": [
+        {
+          "action": "write_document",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-23",
+          "owner_stated": false
+        }
+      ],
+      "decisions": [
+        {
+          "quote": "move the certificates to automatic renewal"
+        }
+      ]
+    },
+    "notes": "Work with no owner stated is treated in a meeting as anywhere else; Paolo's renewal job is his. 'By Monday' from Thursday 19 November is Monday 23."
+  },
+  {
+    "id": "P72",
+    "tags": [
+      "transcript-decisions"
+    ],
+    "source": "transcript",
+    "timestamp": "2026-11-20T09:20:00+01:00",
+    "context": "Transcript of a meeting given by Dario through add_transcript, with its subject and start.",
+    "meeting": {
+      "subject": "Architecture chat",
+      "start": "2026-11-20T09:00:00+01:00",
+      "attendees": [
+        "Dario Conti",
+        "Luca Moretti"
+      ]
+    },
+    "input": "Luca Moretti: If we ever move the export to events, who would write the spec?\nDario Conti: If that ever happens, I would write it, but it is not on the table this year.\nLuca Moretti: Agreed, just an idea for later.",
+    "expected": {
+      "steps": [],
+      "decisions": []
+    },
+    "notes": "Negative for steps and decisions: a hypothetical, nothing committed and nothing decided."
+  }
+]

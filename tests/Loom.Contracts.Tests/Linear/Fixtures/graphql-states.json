@@ -1,0 +1,45 @@
+{
+  "data": {
+    "team": {
+      "states": {
+        "nodes": [
+          {
+            "id": "9c0d1e2f-0000-4000-8000-000000000051",
+            "name": "In Review",
+            "type": "started"
+          },
+          {
+            "id": "9c0d1e2f-0000-4000-8000-000000000052",
+            "name": "Todo",
+            "type": "unstarted"
+          },
+          {
+            "id": "9c0d1e2f-0000-4000-8000-000000000053",
+            "name": "Canceled",
+            "type": "canceled"
+          },
+          {
+            "id": "9c0d1e2f-0000-4000-8000-000000000054",
+            "name": "Done",
+            "type": "completed"
+          },
+          {
+            "id": "9c0d1e2f-0000-4000-8000-000000000055",
+            "name": "Duplicate",
+            "type": "duplicate"
+          },
+          {
+            "id": "9c0d1e2f-0000-4000-8000-000000000056",
+            "name": "Backlog",
+            "type": "backlog"
+          },
+          {
+            "id": "9c0d1e2f-0000-4000-8000-000000000057",
+            "name": "In Progress",
+            "type": "started"
+          }
+        ]
+      }
+    }
+  }
+}

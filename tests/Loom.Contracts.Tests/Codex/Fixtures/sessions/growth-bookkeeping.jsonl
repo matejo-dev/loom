@@ -1,0 +1,8 @@
+{"timestamp":"2026-11-04T08:10:00.000Z","ordinal":27,"type":"turn_context","payload":{"turn_id":"turn_0000000000000002","cwd":"/work/billing-service","approval_policy":"on-request","model":"gpt-5.5-codex"}}
+{"timestamp":"2026-11-04T08:10:00.000Z","ordinal":28,"type":"response_item","payload":{"type":"message","role":"developer","content":[{"type":"input_text","text":"<collaboration_mode>\nDROPPED-COLLABORATION\n</collaboration_mode>"}],"id":"msg_0000000000000011","internal_chat_message_metadata_passthrough":{"turn_id":"turn_0000000000000011","create_time":1762243200}}}
+{"timestamp":"2026-11-04T08:10:01.000Z","ordinal":29,"type":"response_item","payload":{"type":"reasoning","summary":[],"encrypted_content":"DROPPED-REASONING"}}
+{"timestamp":"2026-11-04T08:10:02.000Z","ordinal":30,"type":"response_item","payload":{"type":"function_call","name":"shell","arguments":"{\"command\":[\"dotnet\",\"test\"]}","call_id":"call_0000000000000002"}}
+{"timestamp":"2026-11-04T08:10:30.000Z","ordinal":31,"type":"response_item","payload":{"type":"function_call_output","call_id":"call_0000000000000002","output":"DROPPED-TOOL-OUTPUT Passed: 42"}}
+{"timestamp":"2026-11-04T08:10:30.100Z","ordinal":32,"type":"event_msg","payload":{"type":"token_count","info":null}}
+{"timestamp":"2026-11-04T08:10:30.200Z","ordinal":33,"type":"world_state","payload":{"full":false,"state":{"note":"DROPPED-WORLD-STATE"}}}
+{"timestamp":"2026-11-04T08:10:30.300Z","ordinal":34,"type":"token_usage_record","payload":{"input_tokens":300,"output_tokens":20}}

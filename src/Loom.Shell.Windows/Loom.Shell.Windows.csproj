@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Windows tray: a WinForms NotifyIcon and a WPF flyout window over the daemon's
+    tray API. Windows only, so it is in Loom.Windows.slnx and not in Loom.slnx, which the Linux gate builds.
+    It references no project of ours: the tray API is its whole contract with the daemon.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>loom-tray</AssemblyName>
+    <RootNamespace>Loom.Shell.Windows</RootNamespace>
+    <!-- The shell is the one project with globalization: it renders text, it does not compute with it. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <ApplicationIcon>..\..\assets\icons\loom-icon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WPF and WinForms both define Application, MessageBox, Button...: this project names WinForms types in full. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\icons\loom-icon.ico" LogicalName="loom-icon.ico" />
+  </ItemGroup>
+
+</Project>

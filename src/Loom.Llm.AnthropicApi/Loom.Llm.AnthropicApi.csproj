@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Extraction on the Anthropic Messages API through the official SDK. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Loom.Llm\Loom.Llm.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Anthropic" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Loom.Contracts.Tests" />
+  </ItemGroup>
+
+</Project>

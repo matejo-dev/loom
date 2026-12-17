@@ -1,0 +1,77 @@
+{
+  "count": 4,
+  "value": [
+    {
+      "id": 4512,
+      "rev": 1,
+      "fields": {
+        "System.Id": 4512,
+        "System.AreaPath": "Platform",
+        "System.TeamProject": "Platform",
+        "System.IterationPath": "Platform",
+        "System.WorkItemType": "Bug",
+        "System.State": "New",
+        "System.Reason": "",
+        "System.CreatedDate": "2026-10-01T09:00:00Z",
+        "System.ChangedDate": "2026-10-01T09:00:00Z",
+        "System.Title": "Split the export job",
+        "System.Rev": 1
+      },
+      "url": "https://dev.azure.com/example/_apis/wit/workItems/4512/revisions/1"
+    },
+    {
+      "id": 4512,
+      "rev": 2,
+      "fields": {
+        "System.Id": 4512,
+        "System.AreaPath": "Platform",
+        "System.TeamProject": "Platform",
+        "System.IterationPath": "Platform",
+        "System.WorkItemType": "Bug",
+        "System.State": "Active",
+        "System.Reason": "",
+        "System.CreatedDate": "2026-10-01T09:00:00Z",
+        "System.ChangedDate": "2026-11-02T09:00:00.5Z",
+        "System.Title": "Split the export job",
+        "System.Rev": 2
+      },
+      "url": "https://dev.azure.com/example/_apis/wit/workItems/4512/revisions/2"
+    },
+    {
+      "id": 4512,
+      "rev": 3,
+      "fields": {
+        "System.Id": 4512,
+        "System.AreaPath": "Platform",
+        "System.TeamProject": "Platform",
+        "System.IterationPath": "Platform",
+        "System.WorkItemType": "Bug",
+        "System.State": "Resolved",
+        "System.Reason": "",
+        "System.CreatedDate": "2026-10-01T09:00:00Z",
+        "System.ChangedDate": "2026-11-04T10:00:00.12Z",
+        "System.Title": "Split the export job",
+        "System.Rev": 3
+      },
+      "url": "https://dev.azure.com/example/_apis/wit/workItems/4512/revisions/3"
+    },
+    {
+      "id": 4512,
+      "rev": 4,
+      "fields": {
+        "System.Id": 4512,
+        "System.AreaPath": "Platform",
+        "System.TeamProject": "Platform",
+        "System.IterationPath": "Platform",
+        "System.WorkItemType": "Bug",
+        "System.State": "Closed",
+        "System.Reason": "",
+        "System.CreatedDate": "2026-10-01T09:00:00Z",
+        "System.ChangedDate": "2026-11-04T11:00:00Z",
+        "System.Title": "Split the export job",
+        "System.Rev": 4
+      },
+      "url": "https://dev.azure.com/example/_apis/wit/workItems/4512/revisions/4"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "queryType": "flat",
+  "queryResultType": "workItem",
+  "asOf": "2026-11-04T12:00:00.12Z",
+  "columns": [
+    {
+      "referenceName": "System.Id",
+      "name": "ID",
+      "url": "https://dev.azure.com/example/_apis/wit/fields/System.Id"
+    }
+  ],
+  "workItems": [
+    {
+      "id": 4620,
+      "url": "https://dev.azure.com/example/_apis/wit/workItems/4620"
+    },
+    {
+      "id": 4630,
+      "url": "https://dev.azure.com/example/_apis/wit/workItems/4630"
+    },
+    {
+      "id": 4640,
+      "url": "https://dev.azure.com/example/_apis/wit/workItems/4640"
+    }
+  ]
+}

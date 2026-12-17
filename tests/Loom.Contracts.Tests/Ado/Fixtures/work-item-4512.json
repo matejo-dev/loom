@@ -1,0 +1,9 @@
+{
+  "id": 4512,
+  "rev": 4,
+  "fields": {
+    "System.TeamProject": "Platform",
+    "System.WorkItemType": "Bug"
+  },
+  "url": "https://dev.azure.com/example/_apis/wit/workItems/4512"
+}

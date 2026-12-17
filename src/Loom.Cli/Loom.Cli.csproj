@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The process wrapper every command-line call goes through, and the Claude Code runner on top of it.
+       A project of its own so that a provider (the Claude subscription, Cursor) and an adapter (Microsoft 365) can share
+       them without an adapter referencing a provider. It references nothing of ours. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Loom.Contracts.Tests" />
+  </ItemGroup>
+
+</Project>

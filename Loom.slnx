@@ -1,0 +1,31 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Loom.Cli/Loom.Cli.csproj" />
+    <Project Path="src/Loom.Core/Loom.Core.csproj" />
+    <Project Path="src/Loom.Host/Loom.Host.csproj" />
+    <Project Path="src/Loom.Llm/Loom.Llm.csproj" />
+    <Project Path="src/Loom.Llm.AnthropicApi/Loom.Llm.AnthropicApi.csproj" />
+    <Project Path="src/Loom.Llm.ClaudeCode/Loom.Llm.ClaudeCode.csproj" />
+    <Project Path="src/Loom.Llm.Cursor/Loom.Llm.Cursor.csproj" />
+    <Project Path="src/Loom.Llm.FileMode/Loom.Llm.FileMode.csproj" />
+    <Project Path="src/Loom.Llm.Foundry/Loom.Llm.Foundry.csproj" />
+    <Project Path="src/Loom.Sources.Ado/Loom.Sources.Ado.csproj" />
+    <Project Path="src/Loom.Sources.ClaudeCode/Loom.Sources.ClaudeCode.csproj" />
+    <Project Path="src/Loom.Sources.Codex/Loom.Sources.Codex.csproj" />
+    <Project Path="src/Loom.Sources.Fireflies/Loom.Sources.Fireflies.csproj" />
+    <Project Path="src/Loom.Sources.GitHub/Loom.Sources.GitHub.csproj" />
+    <Project Path="src/Loom.Sources.Linear/Loom.Sources.Linear.csproj" />
+    <Project Path="src/Loom.Sources.M365/Loom.Sources.M365.csproj" />
+    <Project Path="src/Loom.Sources.Files/Loom.Sources.Files.csproj" />
+    <Project Path="src/Loom.Store.Sqlite/Loom.Store.Sqlite.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Loom.CliDouble/Loom.CliDouble.csproj" />
+    <Project Path="tests/Loom.Contracts.Tests/Loom.Contracts.Tests.csproj" />
+    <Project Path="tests/Loom.Core.Tests/Loom.Core.Tests.csproj" />
+    <Project Path="tests/Loom.Eval/Loom.Eval.csproj" />
+    <Project Path="tests/Loom.Panel.Tests/Loom.Panel.Tests.csproj" />
+    <Project Path="tests/Loom.Scenarios.Tests/Loom.Scenarios.Tests.csproj" />
+    <Project Path="tests/Loom.Testing/Loom.Testing.csproj" />
+  </Folder>
+</Solution>

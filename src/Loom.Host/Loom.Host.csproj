@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- The daemon's executable icon; the same artwork as the repository's, kept in assets/icons. -->
+  <PropertyGroup>
+    <ApplicationIcon>..\..\assets\icons\loom-icon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+  </ItemGroup>
+
+  <!--
+    The panel page: three files served by the daemon itself, with a fixed resource name each so that
+    the name never depends on the folder's spelling or on the file system's case rules.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="Panel\index.html" LogicalName="Loom.Host.Panel.index.html" />
+    <EmbeddedResource Include="Panel\panel.js" LogicalName="Loom.Host.Panel.panel.js" />
+    <EmbeddedResource Include="Panel\panel.css" LogicalName="Loom.Host.Panel.panel.css" />
+    <EmbeddedResource Include="Panel\settings.js" LogicalName="Loom.Host.Panel.settings.js" />
+    <EmbeddedResource Include="Panel\settings.css" LogicalName="Loom.Host.Panel.settings.css" />
+    <EmbeddedResource Include="Panel\people.js" LogicalName="Loom.Host.Panel.people.js" />
+    <EmbeddedResource Include="Panel\transcript.js" LogicalName="Loom.Host.Panel.transcript.js" />
+    <EmbeddedResource Include="Panel\transcript-file.js" LogicalName="Loom.Host.Panel.transcript-file.js" />
+    <EmbeddedResource Include="Panel\meetings.js" LogicalName="Loom.Host.Panel.meetings.js" />
+    <EmbeddedResource Include="Panel\suggestions.js" LogicalName="Loom.Host.Panel.suggestions.js" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Loom.Store.Sqlite\Loom.Store.Sqlite.csproj" />
+    <ProjectReference Include="..\Loom.Sources.ClaudeCode\Loom.Sources.ClaudeCode.csproj" />
+    <ProjectReference Include="..\Loom.Sources.Codex\Loom.Sources.Codex.csproj" />
+    <ProjectReference Include="..\Loom.Sources.Ado\Loom.Sources.Ado.csproj" />
+    <ProjectReference Include="..\Loom.Sources.GitHub\Loom.Sources.GitHub.csproj" />
+    <ProjectReference Include="..\Loom.Sources.M365\Loom.Sources.M365.csproj" />
+    <ProjectReference Include="..\Loom.Sources.Fireflies\Loom.Sources.Fireflies.csproj" />
+    <ProjectReference Include="..\Loom.Sources.Linear\Loom.Sources.Linear.csproj" />
+    <ProjectReference Include="..\Loom.Sources.Files\Loom.Sources.Files.csproj" />
+    <ProjectReference Include="..\Loom.Llm\Loom.Llm.csproj" />
+    <ProjectReference Include="..\Loom.Cli\Loom.Cli.csproj" />
+    <ProjectReference Include="..\Loom.Llm.AnthropicApi\Loom.Llm.AnthropicApi.csproj" />
+    <ProjectReference Include="..\Loom.Llm.ClaudeCode\Loom.Llm.ClaudeCode.csproj" />
+    <ProjectReference Include="..\Loom.Llm.Cursor\Loom.Llm.Cursor.csproj" />
+    <ProjectReference Include="..\Loom.Llm.FileMode\Loom.Llm.FileMode.csproj" />
+    <ProjectReference Include="..\Loom.Llm.Foundry\Loom.Llm.Foundry.csproj" />
+    <ProjectReference Include="..\Loom.Core\Loom.Core.csproj" />
+  </ItemGroup>
+
+</Project>

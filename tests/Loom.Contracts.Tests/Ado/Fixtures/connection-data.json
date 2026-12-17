@@ -1,0 +1,41 @@
+{
+  "authenticatedUser": {
+    "id": "5d1e6f7a-2b3c-4d4e-8f5a-6b7c8d9e0f1a",
+    "providerDisplayName": "Dario Conti",
+    "isActive": true,
+    "metaTypeId": 0,
+    "resourceVersion": 2,
+    "descriptor": "Microsoft.IdentityModel.Claims.ClaimsIdentity;example.onmicrosoft.com\\dario.conti@example.com",
+    "subjectDescriptor": "aad.c475e30bd4d8011d1b374568d97ee0f39accbaef",
+    "properties": {
+      "Account": {
+        "$type": "System.String",
+        "$value": "dario.conti@example.com"
+      }
+    }
+  },
+  "authorizedUser": {
+    "id": "5d1e6f7a-2b3c-4d4e-8f5a-6b7c8d9e0f1a",
+    "providerDisplayName": "Dario Conti",
+    "isActive": true,
+    "metaTypeId": 0,
+    "resourceVersion": 2,
+    "descriptor": "Microsoft.IdentityModel.Claims.ClaimsIdentity;example.onmicrosoft.com\\dario.conti@example.com",
+    "subjectDescriptor": "aad.c475e30bd4d8011d1b374568d97ee0f39accbaef",
+    "properties": {
+      "Account": {
+        "$type": "System.String",
+        "$value": "dario.conti@example.com"
+      }
+    }
+  },
+  "instanceId": "0c6a1d5e-4b7f-4e2a-9d3c-8f1b2a3c4d5e",
+  "deploymentId": "7e8f9a0b-1c2d-4e3f-8a4b-5c6d7e8f9a0b",
+  "deploymentType": "hosted",
+  "locationServiceData": {
+    "serviceOwner": "00025394-6065-48ca-87d9-7f5672854ef7",
+    "defaultAccessMappingMoniker": "PublicAccessMapping",
+    "lastChangeId": 100000,
+    "lastChangeId64": 100000
+  }
+}

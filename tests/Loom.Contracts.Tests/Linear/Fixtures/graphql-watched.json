@@ -1,0 +1,95 @@
+{
+  "data": {
+    "issues": {
+      "nodes": [
+        {
+          "id": "5e6f7a8b-0000-4000-8000-000000000014",
+          "identifier": "ABC-14",
+          "title": "Rotate the export keys",
+          "url": "https://linear.example.com/example/issue/ABC-14/rotate-the-export-keys",
+          "archivedAt": null,
+          "team": {
+            "id": "7a1b2c3d-0000-4000-8000-00000000a001"
+          },
+          "state": {
+            "name": "Done",
+            "type": "completed"
+          },
+          "stateHistory": {
+            "nodes": [
+              {
+                "startedAt": "2026-12-05T11:00:00.000Z",
+                "endedAt": null,
+                "state": {
+                  "name": "Done",
+                  "type": "completed"
+                }
+              },
+              {
+                "startedAt": "2026-12-01T09:00:00.000Z",
+                "endedAt": "2026-12-05T11:00:00.000Z",
+                "state": {
+                  "name": "Todo",
+                  "type": "unstarted"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "5e6f7a8b-0000-4000-8000-000000000012",
+          "identifier": "ABC-12",
+          "title": "Split the export job",
+          "url": "https://linear.example.com/example/issue/ABC-12/split-the-export-job",
+          "archivedAt": null,
+          "team": {
+            "id": "7a1b2c3d-0000-4000-8000-00000000a001"
+          },
+          "state": {
+            "name": "In Review",
+            "type": "started"
+          },
+          "stateHistory": {
+            "nodes": [
+              {
+                "startedAt": "2026-12-04T15:30:00.000Z",
+                "endedAt": null,
+                "state": {
+                  "name": "In Review",
+                  "type": "started"
+                }
+              },
+              {
+                "startedAt": "2026-12-03T10:00:00.000Z",
+                "endedAt": "2026-12-04T15:30:00.000Z",
+                "state": {
+                  "name": "In Progress",
+                  "type": "started"
+                }
+              },
+              {
+                "startedAt": "2026-12-02T09:00:00.000Z",
+                "endedAt": "2026-12-03T10:00:00.000Z",
+                "state": {
+                  "name": "Todo",
+                  "type": "unstarted"
+                }
+              },
+              {
+                "startedAt": "2026-12-01T09:00:00.000Z",
+                "endedAt": "2026-12-02T09:00:00.000Z",
+                "state": {
+                  "name": "Backlog",
+                  "type": "backlog"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": false
+      }
+    }
+  }
+}

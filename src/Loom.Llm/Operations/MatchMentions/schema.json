@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["matches"],
+  "properties": {
+    "matches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["condition_id", "mention_id", "evidence_quote"],
+        "properties": {
+          "condition_id": { "type": "string" },
+          "mention_id": { "type": "string" },
+          "evidence_quote": { "type": "string" }
+        }
+      }
+    }
+  }
+}

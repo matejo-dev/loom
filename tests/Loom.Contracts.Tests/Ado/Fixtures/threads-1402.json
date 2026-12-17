@@ -1,0 +1,109 @@
+{
+  "value": [
+    {
+      "pullRequestThreadContext": null,
+      "id": 140201,
+      "publishedDate": "2026-11-04T08:40:00Z",
+      "lastUpdatedDate": "2026-11-04T08:45:00Z",
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "displayName": "Anna Ferri",
+            "url": "https://dev.azure.com/example/_apis/Identities/a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+            "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+            "uniqueName": "anna.ferri@example.com",
+            "descriptor": "aad.1f61c5f7d129e872c799982e9694e023bdf438ca",
+            "imageUrl": "https://dev.azure.com/example/_api/_common/identityImage?id=a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example/_apis/GraphProfile/MemberAvatars/aad.1f61c5f7d129e872c799982e9694e023bdf438ca"
+              }
+            }
+          },
+          "content": "Dario, can you review the isolation section by Friday?",
+          "publishedDate": "2026-11-04T08:40:00Z",
+          "lastUpdatedDate": "2026-11-04T08:40:00Z",
+          "lastContentUpdatedDate": "2026-11-04T08:40:00Z",
+          "commentType": "text",
+          "usersLiked": [],
+          "_links": {
+            "self": {
+              "href": "https://dev.azure.com/example/919e2a84-e259-557a-b418-5313b9f0dbeb/_apis/git/repositories/129c3ed9-ea04-5270-a0dc-69a48a43d6fb/pullRequests/1402/threads/140201/comments/1"
+            },
+            "repository": {
+              "href": "https://dev.azure.com/example/919e2a84-e259-557a-b418-5313b9f0dbeb/_apis/git/repositories/129c3ed9-ea04-5270-a0dc-69a48a43d6fb"
+            },
+            "threads": {
+              "href": "https://dev.azure.com/example/919e2a84-e259-557a-b418-5313b9f0dbeb/_apis/git/repositories/129c3ed9-ea04-5270-a0dc-69a48a43d6fb/pullRequests/1402/threads/140201"
+            },
+            "pullRequests": {
+              "href": "https://dev.azure.com/example/919e2a84-e259-557a-b418-5313b9f0dbeb/_apis/git/repositories/129c3ed9-ea04-5270-a0dc-69a48a43d6fb/pullRequests/1402"
+            }
+          }
+        },
+        {
+          "id": 2,
+          "parentCommentId": 1,
+          "author": {
+            "displayName": "Dario Conti",
+            "url": "https://dev.azure.com/example/_apis/Identities/5d1e6f7a-2b3c-4d4e-8f5a-6b7c8d9e0f1a",
+            "id": "5d1e6f7a-2b3c-4d4e-8f5a-6b7c8d9e0f1a",
+            "uniqueName": "dario.conti@example.com",
+            "descriptor": "aad.c475e30bd4d8011d1b374568d97ee0f39accbaef",
+            "imageUrl": "https://dev.azure.com/example/_api/_common/identityImage?id=5d1e6f7a-2b3c-4d4e-8f5a-6b7c8d9e0f1a",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example/_apis/GraphProfile/MemberAvatars/aad.c475e30bd4d8011d1b374568d97ee0f39accbaef"
+              }
+            }
+          },
+          "content": "Yes, I will review it on Friday.",
+          "publishedDate": "2026-11-04T08:45:00Z",
+          "lastUpdatedDate": "2026-11-04T08:45:00Z",
+          "lastContentUpdatedDate": "2026-11-04T08:45:00Z",
+          "commentType": "text",
+          "usersLiked": [],
+          "_links": {
+            "self": {
+              "href": "https://dev.azure.com/example/919e2a84-e259-557a-b418-5313b9f0dbeb/_apis/git/repositories/129c3ed9-ea04-5270-a0dc-69a48a43d6fb/pullRequests/1402/threads/140201/comments/2"
+            },
+            "repository": {
+              "href": "https://dev.azure.com/example/919e2a84-e259-557a-b418-5313b9f0dbeb/_apis/git/repositories/129c3ed9-ea04-5270-a0dc-69a48a43d6fb"
+            },
+            "threads": {
+              "href": "https://dev.azure.com/example/919e2a84-e259-557a-b418-5313b9f0dbeb/_apis/git/repositories/129c3ed9-ea04-5270-a0dc-69a48a43d6fb/pullRequests/1402/threads/140201"
+            },
+            "pullRequests": {
+              "href": "https://dev.azure.com/example/919e2a84-e259-557a-b418-5313b9f0dbeb/_apis/git/repositories/129c3ed9-ea04-5270-a0dc-69a48a43d6fb/pullRequests/1402"
+            }
+          }
+        }
+      ],
+      "threadContext": null,
+      "status": "active",
+      "properties": {
+        "Microsoft.TeamFoundation.Discussion.SupportsMarkdown": {
+          "$type": "System.Int32",
+          "$value": 1
+        },
+        "Microsoft.TeamFoundation.Discussion.UniqueID": {
+          "$type": "System.String",
+          "$value": "9c8b7a6d-307a-4e3f-8a2b-219d897fe395"
+        }
+      },
+      "identities": null,
+      "isDeleted": false,
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example/919e2a84-e259-557a-b418-5313b9f0dbeb/_apis/git/repositories/129c3ed9-ea04-5270-a0dc-69a48a43d6fb/pullRequests/1402/threads/140201"
+        },
+        "repository": {
+          "href": "https://dev.azure.com/example/919e2a84-e259-557a-b418-5313b9f0dbeb/_apis/git/repositories/129c3ed9-ea04-5270-a0dc-69a48a43d6fb"
+        }
+      }
+    }
+  ],
+  "count": 1
+}

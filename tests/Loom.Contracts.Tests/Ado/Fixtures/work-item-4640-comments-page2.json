@@ -1,0 +1,51 @@
+{
+  "totalCount": 2,
+  "count": 1,
+  "comments": [
+    {
+      "mentions": [
+        {
+          "artifactId": "5d1e6f7a-2b3c-4d4e-8f5a-6b7c8d9e0f1a",
+          "artifactType": "Person",
+          "commentId": 464001,
+          "targetId": "5d1e6f7a-2b3c-4d4e-8f5a-6b7c8d9e0f1a"
+        }
+      ],
+      "workItemId": 4640,
+      "id": 464001,
+      "version": 1,
+      "text": "@<5D1E6F7A-2B3C-4D4E-8F5A-6B7C8D9E0F1A> the ADR is merged, please close the follow-up.",
+      "createdBy": {
+        "displayName": "Marco Bianchi",
+        "url": "https://dev.azure.com/example/_apis/Identities/d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f80",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example/_apis/GraphProfile/MemberAvatars/aad.d4e5f6a7b8c94d0e9f2a3b4c5d6e7f80"
+          }
+        },
+        "id": "d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f80",
+        "uniqueName": "marco.bianchi@example.com",
+        "imageUrl": "https://dev.azure.com/example/_apis/GraphProfile/MemberAvatars/aad.d4e5f6a7b8c94d0e9f2a3b4c5d6e7f80",
+        "descriptor": "aad.d4e5f6a7b8c94d0e9f2a3b4c5d6e7f80"
+      },
+      "createdDate": "2026-11-04T08:50:00.000Z",
+      "modifiedBy": {
+        "displayName": "Marco Bianchi",
+        "url": "https://dev.azure.com/example/_apis/Identities/d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f80",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example/_apis/GraphProfile/MemberAvatars/aad.d4e5f6a7b8c94d0e9f2a3b4c5d6e7f80"
+          }
+        },
+        "id": "d4e5f6a7-b8c9-4d0e-9f2a-3b4c5d6e7f80",
+        "uniqueName": "marco.bianchi@example.com",
+        "imageUrl": "https://dev.azure.com/example/_apis/GraphProfile/MemberAvatars/aad.d4e5f6a7b8c94d0e9f2a3b4c5d6e7f80",
+        "descriptor": "aad.d4e5f6a7b8c94d0e9f2a3b4c5d6e7f80"
+      },
+      "modifiedDate": "2026-11-04T08:50:00.000Z",
+      "format": "markdown",
+      "renderedText": "",
+      "url": "https://dev.azure.com/example/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8/_apis/wit/workItems/4640/comments/464001"
+    }
+  ]
+}

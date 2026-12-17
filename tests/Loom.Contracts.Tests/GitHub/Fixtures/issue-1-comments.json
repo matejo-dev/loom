@@ -1,0 +1,46 @@
+[
+  {
+    "url": "https://api.github.example.com/repos/example-gh/bar/issues/comments/7000000001",
+    "html_url": "https://github.example.com/example-gh/bar/pull/1#issuecomment-7000000001",
+    "issue_url": "https://api.github.example.com/repos/example-gh/bar/issues/1",
+    "id": 7000000001,
+    "node_id": "IC_kwDOAAAAAc4AAAAF",
+    "user": {
+      "login": "example-gh",
+      "id": 1001,
+      "node_id": "U_kgDOAAAD6Q",
+      "avatar_url": "https://avatars.example.com/u/1001?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.example.com/users/example-gh",
+      "html_url": "https://github.example.com/example-gh",
+      "followers_url": "https://api.github.example.com/users/example-gh/followers",
+      "following_url": "https://api.github.example.com/users/example-gh/following{/other_user}",
+      "gists_url": "https://api.github.example.com/users/example-gh/gists{/gist_id}",
+      "starred_url": "https://api.github.example.com/users/example-gh/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.example.com/users/example-gh/subscriptions",
+      "organizations_url": "https://api.github.example.com/users/example-gh/orgs",
+      "repos_url": "https://api.github.example.com/users/example-gh/repos",
+      "events_url": "https://api.github.example.com/users/example-gh/events{/privacy}",
+      "received_events_url": "https://api.github.example.com/users/example-gh/received_events",
+      "type": "User",
+      "site_admin": false
+    },
+    "created_at": "2026-11-05T10:48:00Z",
+    "updated_at": "2026-11-05T10:48:00Z",
+    "body": "Conversation comment: I will check that the review thread is reported whole.",
+    "reactions": {
+      "url": "https://api.github.example.com/repos/example-gh/bar/issues/comments/7000000001/reactions",
+      "total_count": 0,
+      "+1": 0,
+      "-1": 0,
+      "laugh": 0,
+      "hooray": 0,
+      "confused": 0,
+      "heart": 0,
+      "rocket": 0,
+      "eyes": 0
+    },
+    "performed_via_github_app": null,
+    "minimized": null
+  }
+]

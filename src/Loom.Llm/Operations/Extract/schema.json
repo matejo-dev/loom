@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["steps", "suggestions", "commitments_by_others"],
+  "properties": {
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["action", "trigger", "conditions", "references", "due_date", "description", "owner_stated"],
+        "properties": {
+          "action": { "type": "string", "enum": ["create_work_item", "update_work_item", "prepare_meeting", "remind", "request_from_user", "send_message", "write_document", "change_code", "review_pull_request", "decide", "investigate"] },
+          "trigger": { "type": "string", "enum": ["pr_completed", "work_item_state", "meeting_ended", "time", "after_previous_step", "manual", "condition"] },
+          "conditions": { "type": "array", "items": { "type": "string" } },
+          "references": { "type": "array", "items": { "type": "string" } },
+          "due_date": { "type": ["string", "null"] },
+          "description": { "type": "string" },
+          "owner_stated": { "type": "boolean" }
+        }
+      }
+    },
+    "suggestions": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": false, "required": ["text"], "properties": { "text": { "type": "string" } } }
+    },
+    "commitments_by_others": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": false, "required": ["person", "text"], "properties": { "person": { "type": "string" }, "text": { "type": "string" } } }
+    }
+  }
+}

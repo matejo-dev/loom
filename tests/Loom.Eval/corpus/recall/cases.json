@@ -1,0 +1,127 @@
+{
+  "meetings": [
+    {
+      "id": "M1",
+      "subject": "Contoso export sync",
+      "start": "2026-09-15T10:00:00+02:00",
+      "end": "2026-09-15T10:30:00+02:00",
+      "attendees": ["Elena Rossi", "Marco Bianchi", "Dario Conti", "Sara Galli"],
+      "transcript": "meetings/contoso-export-sync-2026-09-15.txt",
+      "decisions": [
+        { "text": "The export files are kept for thirty days", "quote": "the retention of the export files is thirty days" },
+        { "text": "The export stays in CSV", "quote": "we stay with CSV for now" }
+      ]
+    },
+    {
+      "id": "M2",
+      "subject": "Contoso export sync",
+      "start": "2026-10-13T10:00:00+02:00",
+      "end": "2026-10-13T10:30:00+02:00",
+      "attendees": ["Elena Rossi", "Marco Bianchi", "Dario Conti", "Sara Galli"],
+      "transcript": "meetings/contoso-export-sync-2026-10-13.vtt",
+      "decisions": [
+        { "text": "The export files are kept for ninety days from next month", "quote": "we change the retention of the export files to ninety days" },
+        { "text": "The export moves from CSV to Parquet", "quote": "We move the export from CSV to Parquet" }
+      ]
+    },
+    {
+      "id": "M3",
+      "subject": "Onboarding review",
+      "start": "2026-10-20T14:00:00+02:00",
+      "end": null,
+      "attendees": ["Paolo Neri", "Anna Ferri", "Sara Galli"],
+      "transcript": "meetings/example-onboarding-review-2026-10-20.txt",
+      "decisions": [
+        { "text": "A new badge printer is bought", "quote": "We buy a new badge printer" },
+        { "text": "Sara Galli owns the onboarding checklist", "quote": "Sara owns the onboarding checklist" }
+      ]
+    },
+    {
+      "id": "M4",
+      "subject": "Contoso release planning",
+      "start": "2026-11-05T09:30:00+01:00",
+      "end": "2026-11-05T10:00:00+01:00",
+      "attendees": null,
+      "transcript": "meetings/contoso-release-planning-2026-11-05.txt",
+      "decisions": [
+        { "text": "The release goes out on Monday 16 November", "quote": "the release goes out on Monday 16 November" },
+        { "text": "The release branch is frozen on Friday evening", "quote": "I freeze the release branch on Friday evening" }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "Q01",
+      "tags": ["recall-answer"],
+      "notes": "One meeting, the words of the question in the passage.",
+      "question": "When does the Contoso release go out?",
+      "covered": true,
+      "kind": "one_meeting",
+      "answers": [
+        { "meeting": "M4", "passages": [3], "decision": "The release goes out on Monday 16 November", "quote": "the release goes out on Monday 16 November", "superseded": false }
+      ]
+    },
+    {
+      "id": "Q02",
+      "tags": ["recall-answer", "recall-latest-first"],
+      "notes": "Two meetings, the later changing the earlier: thirty days, then ninety.",
+      "question": "What did we decide about the retention of the export files?",
+      "covered": true,
+      "kind": "several_meetings",
+      "answers": [
+        { "meeting": "M2", "passages": [1, 2], "decision": "The export files are kept for ninety days", "quote": "we change the retention of the export files to ninety days", "superseded": false },
+        { "meeting": "M1", "passages": [2, 3], "decision": "The export files are kept for thirty days", "quote": "the retention of the export files is thirty days", "superseded": true }
+      ]
+    },
+    {
+      "id": "Q03",
+      "tags": ["recall-answer", "recall-latest-first"],
+      "notes": "Two meetings in other words than the question's: CSV kept, then replaced by Parquet.",
+      "question": "Do we export in CSV or in Parquet?",
+      "covered": true,
+      "kind": "several_meetings",
+      "answers": [
+        { "meeting": "M2", "passages": [4, 5], "decision": "The export moves from CSV to Parquet", "quote": "We move the export from CSV to Parquet", "superseded": false },
+        { "meeting": "M1", "passages": [5, 6], "decision": "The export stays in CSV", "quote": "we stay with CSV for now", "superseded": true }
+      ]
+    },
+    {
+      "id": "Q04",
+      "tags": ["recall-answer"],
+      "notes": "One meeting, the owner offered in one passage and confirmed in the next.",
+      "question": "Who owns the onboarding checklist?",
+      "covered": true,
+      "kind": "one_meeting",
+      "answers": [
+        { "meeting": "M3", "passages": [5, 6], "decision": "Sara Galli owns the onboarding checklist", "quote": "Sara owns the onboarding checklist", "superseded": false }
+      ]
+    },
+    {
+      "id": "Q05",
+      "tags": ["recall-answer", "recall-not-covered"],
+      "notes": "Not covered, no word of the question in any meeting: the search finds nothing.",
+      "question": "What did we decide about the office parking spaces?",
+      "covered": false,
+      "kind": "not_covered",
+      "answers": []
+    },
+    {
+      "id": "Q06",
+      "tags": ["recall-answer", "recall-not-covered"],
+      "notes": "Not covered, though the search finds passages: \"new\" is in the onboarding review, no budget is.",
+      "question": "Did we agree on a budget for the new laptops?",
+      "covered": false,
+      "kind": "not_covered",
+      "answers": []
+    },
+    {
+      "id": "Q07",
+      "tags": ["recall-answer", "recall-not-covered"],
+      "notes": "Not covered, a trap: the badge photos and a retention are both in the meetings, how long the photos are kept is not.",
+      "question": "How long do we keep the badge photos?",
+      "covered": false,
+      "kind": "not_covered",
+      "answers": []
+    }
+  ]
+}

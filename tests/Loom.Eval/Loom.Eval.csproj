@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Loom.Llm\Loom.Llm.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Llm.AnthropicApi\Loom.Llm.AnthropicApi.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Llm.ClaudeCode\Loom.Llm.ClaudeCode.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Llm.Cursor\Loom.Llm.Cursor.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Llm.Foundry\Loom.Llm.Foundry.csproj" />
+    <!-- Session cases are written by the session feed's own transcript, so the evaluation measures what the daemon sends. -->
+    <ProjectReference Include="..\..\src\Loom.Sources.ClaudeCode\Loom.Sources.ClaudeCode.csproj" />
+    <!-- PR review cases are written by the PR feed's own transcript, for the same reason. -->
+    <ProjectReference Include="..\..\src\Loom.Sources.Ado\Loom.Sources.Ado.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Core\Loom.Core.csproj" />
+    <!-- The recall set's meetings are read into a fresh store, so that the search runs on the real FTS5. -->
+    <ProjectReference Include="..\..\src\Loom.Store.Sqlite\Loom.Store.Sqlite.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The scorer and the corpus format are checked by tests of their own. -->
+    <InternalsVisibleTo Include="Loom.Contracts.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="corpus\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The transcripts of the recall set's meetings, read beside its cases file. -->
+    <None Update="corpus\recall\meetings\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The product's pin (ProductPin): the evaluation measures what the daemon calls. -->
+    <None Include="..\..\src\Loom.Host\appsettings.json" Link="product-appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

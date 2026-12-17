@@ -1,0 +1,13 @@
+P:System.DateTime.Now;Inject TimeProvider instead of reading the system clock
+P:System.DateTime.UtcNow;Inject TimeProvider instead of reading the system clock
+P:System.DateTimeOffset.Now;Inject TimeProvider instead of reading the system clock
+P:System.DateTimeOffset.UtcNow;Inject TimeProvider instead of reading the system clock
+M:System.Threading.Thread.Sleep(System.Int32);Use a TimeProvider-based delay, never sleep
+M:System.Threading.Thread.Sleep(System.TimeSpan);Use a TimeProvider-based delay, never sleep
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan);Use the TimeProvider overload
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.Threading.CancellationToken);Use the TimeProvider overload
+M:System.Threading.Tasks.Task.Delay(System.Int32);Use the TimeProvider overload
+M:System.Threading.Tasks.Task.Delay(System.Int32,System.Threading.CancellationToken);Use the TimeProvider overload
+M:System.IO.File.ReadAllText(System.String);Pass an explicit encoding
+M:System.IO.File.WriteAllText(System.String,System.String);Pass an explicit encoding
+P:System.Environment.NewLine;Line endings are explicit (LF)

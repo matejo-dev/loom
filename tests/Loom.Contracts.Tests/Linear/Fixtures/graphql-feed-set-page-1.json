@@ -1,0 +1,61 @@
+{
+  "data": {
+    "viewer": {
+      "id": "0d1a0000-0000-4000-8000-0000000000d1",
+      "name": "dario@example.com",
+      "displayName": "dario"
+    },
+    "assigned": {
+      "nodes": [
+        {
+          "id": "5e6f7a8b-0000-4000-8000-000000000012",
+          "identifier": "ABC-12",
+          "title": "Split the export job",
+          "description": "Move the export to a queue.\n\nKeep the nightly run until the queue is live.",
+          "updatedAt": "2026-12-08T09:15:00.000Z",
+          "archivedAt": null,
+          "state": {
+            "name": "In Progress",
+            "type": "started"
+          },
+          "assignee": {
+            "id": "0d1a0000-0000-4000-8000-0000000000d1"
+          },
+          "creator": {
+            "id": "0d1a0000-0000-4000-8000-0000000000a1"
+          }
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "b2Zmc2V0OjE="
+      }
+    },
+    "created": {
+      "nodes": [
+        {
+          "id": "5e6f7a8b-0000-4000-8000-000000000014",
+          "identifier": "ABC-14",
+          "title": "Rotate the export keys",
+          "description": "Rotate the keys before the audit.",
+          "updatedAt": "2026-12-06T11:00:00.000Z",
+          "archivedAt": null,
+          "state": {
+            "name": "Todo",
+            "type": "unstarted"
+          },
+          "assignee": {
+            "id": "0d1a0000-0000-4000-8000-0000000000a1"
+          },
+          "creator": {
+            "id": "0d1a0000-0000-4000-8000-0000000000d1"
+          }
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "b2Zmc2V0OjE="
+      }
+    }
+  }
+}

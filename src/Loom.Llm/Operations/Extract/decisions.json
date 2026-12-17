@@ -1,0 +1,12 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["text", "quote"],
+    "properties": {
+      "text": { "type": "string" },
+      "quote": { "type": "string" }
+    }
+  }
+}

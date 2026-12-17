@@ -1,0 +1,21 @@
+{
+  "data": {
+    "teams": {
+      "nodes": [
+        {
+          "id": "7a1b2c3d-0000-4000-8000-00000000a001",
+          "key": "ABC",
+          "name": "Platform"
+        },
+        {
+          "id": "7a1b2c3d-0000-4000-8000-00000000a002",
+          "key": "OPS",
+          "name": "Operations"
+        }
+      ],
+      "pageInfo": {
+        "hasNextPage": true
+      }
+    }
+  }
+}

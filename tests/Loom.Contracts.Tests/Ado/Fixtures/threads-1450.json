@@ -1,0 +1,72 @@
+{
+  "value": [
+    {
+      "pullRequestThreadContext": null,
+      "id": 145001,
+      "publishedDate": "2026-11-04T08:50:00Z",
+      "lastUpdatedDate": "2026-11-04T08:50:00Z",
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "displayName": "Sara Galli",
+            "url": "https://dev.azure.com/example/_apis/Identities/c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f",
+            "id": "c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f",
+            "uniqueName": "sara.galli@example.com",
+            "descriptor": "aad.0101fd474688974fa845d5e6a6b1b526e4983d7f",
+            "imageUrl": "https://dev.azure.com/example/_api/_common/identityImage?id=c3d4e5f6-a7b8-4c9d-8e1f-2a3b4c5d6e7f",
+            "_links": {
+              "avatar": {
+                "href": "https://dev.azure.com/example/_apis/GraphProfile/MemberAvatars/aad.0101fd474688974fa845d5e6a6b1b526e4983d7f"
+              }
+            }
+          },
+          "content": "GROUP-ONLY please review the pricing rules.",
+          "publishedDate": "2026-11-04T08:50:00Z",
+          "lastUpdatedDate": "2026-11-04T08:50:00Z",
+          "lastContentUpdatedDate": "2026-11-04T08:50:00Z",
+          "commentType": "text",
+          "usersLiked": [],
+          "_links": {
+            "self": {
+              "href": "https://dev.azure.com/example/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8/_apis/git/repositories/fa8c4fd2-315a-5f6e-a147-bafb101ce424/pullRequests/1450/threads/145001/comments/1"
+            },
+            "repository": {
+              "href": "https://dev.azure.com/example/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8/_apis/git/repositories/fa8c4fd2-315a-5f6e-a147-bafb101ce424"
+            },
+            "threads": {
+              "href": "https://dev.azure.com/example/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8/_apis/git/repositories/fa8c4fd2-315a-5f6e-a147-bafb101ce424/pullRequests/1450/threads/145001"
+            },
+            "pullRequests": {
+              "href": "https://dev.azure.com/example/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8/_apis/git/repositories/fa8c4fd2-315a-5f6e-a147-bafb101ce424/pullRequests/1450"
+            }
+          }
+        }
+      ],
+      "threadContext": null,
+      "status": "active",
+      "properties": {
+        "Microsoft.TeamFoundation.Discussion.SupportsMarkdown": {
+          "$type": "System.Int32",
+          "$value": 1
+        },
+        "Microsoft.TeamFoundation.Discussion.UniqueID": {
+          "$type": "System.String",
+          "$value": "9c8b7a6d-faf6-4e3f-8a2b-7684990a6cf3"
+        }
+      },
+      "identities": null,
+      "isDeleted": false,
+      "_links": {
+        "self": {
+          "href": "https://dev.azure.com/example/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8/_apis/git/repositories/fa8c4fd2-315a-5f6e-a147-bafb101ce424/pullRequests/1450/threads/145001"
+        },
+        "repository": {
+          "href": "https://dev.azure.com/example/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8/_apis/git/repositories/fa8c4fd2-315a-5f6e-a147-bafb101ce424"
+        }
+      }
+    }
+  ],
+  "count": 1
+}

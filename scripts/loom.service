@@ -1,0 +1,16 @@
+# loom's daemon as a systemd user service: see docs/install.md. "Restart loom" in the panel stops the daemon, and
+# Restart=always starts it again.
+[Unit]
+Description=loom
+StartLimitIntervalSec=120
+StartLimitBurst=10
+
+[Service]
+ExecStart=%h/.local/lib/loom/Loom.Host
+# Where loom looks for Claude Code: a user service does not get the PATH of your shell.
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

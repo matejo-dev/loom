@@ -1,0 +1,5 @@
+[00:10] Anna Ferri: Two options for the Contoso release: Monday 16 November or the week after.
+[00:35] Marco Bianchi: The load tests are green, I see no reason to wait.
+[00:58] Anna Ferri: Then the release goes out on Monday 16 November.
+[01:20] Dario Conti: I will tell the support team about the release date by tomorrow.
+[01:44] Marco Bianchi: I freeze the release branch on Friday evening.

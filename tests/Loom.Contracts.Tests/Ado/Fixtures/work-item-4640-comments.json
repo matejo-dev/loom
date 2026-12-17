@@ -1,0 +1,46 @@
+{
+  "totalCount": 2,
+  "count": 1,
+  "comments": [
+    {
+      "mentions": [],
+      "workItemId": 4640,
+      "id": 464002,
+      "version": 1,
+      "text": "Thanks, closing it.",
+      "createdBy": {
+        "displayName": "Dario Conti",
+        "url": "https://dev.azure.com/example/_apis/Identities/5d1e6f7a-2b3c-4d4e-8f5a-6b7c8d9e0f1a",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example/_apis/GraphProfile/MemberAvatars/aad.5d1e6f7a2b3c4d4e8f5a6b7c8d9e0f1a"
+          }
+        },
+        "id": "5d1e6f7a-2b3c-4d4e-8f5a-6b7c8d9e0f1a",
+        "uniqueName": "dario.conti@example.com",
+        "imageUrl": "https://dev.azure.com/example/_apis/GraphProfile/MemberAvatars/aad.5d1e6f7a2b3c4d4e8f5a6b7c8d9e0f1a",
+        "descriptor": "aad.5d1e6f7a2b3c4d4e8f5a6b7c8d9e0f1a"
+      },
+      "createdDate": "2026-11-04T08:55:00.000Z",
+      "modifiedBy": {
+        "displayName": "Dario Conti",
+        "url": "https://dev.azure.com/example/_apis/Identities/5d1e6f7a-2b3c-4d4e-8f5a-6b7c8d9e0f1a",
+        "_links": {
+          "avatar": {
+            "href": "https://dev.azure.com/example/_apis/GraphProfile/MemberAvatars/aad.5d1e6f7a2b3c4d4e8f5a6b7c8d9e0f1a"
+          }
+        },
+        "id": "5d1e6f7a-2b3c-4d4e-8f5a-6b7c8d9e0f1a",
+        "uniqueName": "dario.conti@example.com",
+        "imageUrl": "https://dev.azure.com/example/_apis/GraphProfile/MemberAvatars/aad.5d1e6f7a2b3c4d4e8f5a6b7c8d9e0f1a",
+        "descriptor": "aad.5d1e6f7a2b3c4d4e8f5a6b7c8d9e0f1a"
+      },
+      "modifiedDate": "2026-11-04T08:55:00.000Z",
+      "format": "markdown",
+      "renderedText": "",
+      "url": "https://dev.azure.com/example/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8/_apis/wit/workItems/4640/comments/464002"
+    }
+  ],
+  "nextPage": "https://dev.azure.com:443/example/a7d1565e-1c8d-598d-9db2-0ca60d1c45a8/_apis/wit/workItems/4640/comments?continuationToken=2026-11-04T08%3a50%3a00.0000000Z&%24top=1",
+  "continuationToken": "2026-11-04T08:50:00.0000000Z"
+}

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Loom.Host\Loom.Host.csproj" />
+    <ProjectReference Include="..\Loom.Testing\Loom.Testing.csproj" />
+  </ItemGroup>
+
+  <!--
+    The Windows tray's client of the tray API builds without WPF or WinForms, so it is compiled here too and run against
+    the daemon in memory (TrayClientScenarios): the one part of the shell a Linux build sees.
+  -->
+  <ItemGroup>
+    <Compile Include="..\..\src\Loom.Shell.Windows\TrayApi\*.cs" Link="Shell\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

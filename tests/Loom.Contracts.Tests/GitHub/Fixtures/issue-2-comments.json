@@ -1,0 +1,47 @@
+[
+  {
+    "url": "https://api.github.example.com/repos/example-gh/bar/issues/comments/7100000201",
+    "html_url": "https://github.example.com/example-gh/bar/issues/2#issuecomment-7100000201",
+    "issue_url": "https://api.github.example.com/repos/example-gh/bar/issues/2",
+    "id": 7100000201,
+    "user": {
+      "login": "anna-ferri",
+      "id": 1002,
+      "type": "User",
+      "site_admin": false
+    },
+    "created_at": "2026-11-04T08:00:00Z",
+    "updated_at": "2026-11-04T08:00:00Z",
+    "body": "The vault path is `secret/export`. Can you also update the runbook once the keys are rotated?"
+  },
+  {
+    "url": "https://api.github.example.com/repos/example-gh/bar/issues/comments/7100000202",
+    "html_url": "https://github.example.com/example-gh/bar/issues/2#issuecomment-7100000202",
+    "issue_url": "https://api.github.example.com/repos/example-gh/bar/issues/2",
+    "id": 7100000202,
+    "user": {
+      "login": "ci-helper[bot]",
+      "id": 1004,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "created_at": "2026-11-04T08:05:00Z",
+    "updated_at": "2026-11-04T08:05:00Z",
+    "body": "BOT-COMMENT stale check passed."
+  },
+  {
+    "url": "https://api.github.example.com/repos/example-gh/bar/issues/comments/7100000203",
+    "html_url": "https://github.example.com/example-gh/bar/issues/2#issuecomment-7100000203",
+    "issue_url": "https://api.github.example.com/repos/example-gh/bar/issues/2",
+    "id": 7100000203,
+    "user": {
+      "login": "example-gh",
+      "id": 1001,
+      "type": "User",
+      "site_admin": false
+    },
+    "created_at": "2026-11-04T08:20:00Z",
+    "updated_at": "2026-11-04T08:20:00Z",
+    "body": "Yes, I will update the runbook once the keys are rotated, after #1 is merged."
+  }
+]

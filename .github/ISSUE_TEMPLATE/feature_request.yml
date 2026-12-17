@@ -1,0 +1,25 @@
+name: Feature request
+description: Suggest a new capability, a new source or a change in behaviour
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do
+      description: The situation you are in and where loom falls short. A concrete example helps more than a general wish.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: >-
+        A new source, a tool, a setting, a different result. For a new source, say what loom would read and with which
+        permission: loom only reads, never writes to a shared system (docs/adr/0003-read-only-sources.md).
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today instead
+      description: The workaround, if there is one.

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Linear as a work tracker: a TEAM-n resolved, a team's states, an issue's state as a trigger,
+       read-only, by one of two routes: a personal API key over Linear's GraphQL API, or Claude Code's Linear connector through
+       the Claude Code runner. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Loom.Core\Loom.Core.csproj" />
+    <ProjectReference Include="..\Loom.Cli\Loom.Cli.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Loom.Contracts.Tests" />
+  </ItemGroup>
+
+</Project>

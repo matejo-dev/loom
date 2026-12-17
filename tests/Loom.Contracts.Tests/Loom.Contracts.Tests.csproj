@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Loom.Store.Sqlite\Loom.Store.Sqlite.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Llm\Loom.Llm.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Cli\Loom.Cli.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Llm.AnthropicApi\Loom.Llm.AnthropicApi.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Llm.ClaudeCode\Loom.Llm.ClaudeCode.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Llm.Cursor\Loom.Llm.Cursor.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Llm.FileMode\Loom.Llm.FileMode.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Llm.Foundry\Loom.Llm.Foundry.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Sources.ClaudeCode\Loom.Sources.ClaudeCode.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Sources.Codex\Loom.Sources.Codex.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Sources.Ado\Loom.Sources.Ado.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Sources.GitHub\Loom.Sources.GitHub.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Sources.M365\Loom.Sources.M365.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Sources.Fireflies\Loom.Sources.Fireflies.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Sources.Linear\Loom.Sources.Linear.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Sources.Files\Loom.Sources.Files.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Core\Loom.Core.csproj" />
+    <ProjectReference Include="..\Loom.Testing\Loom.Testing.csproj" />
+    <ProjectReference Include="..\Loom.CliDouble\Loom.CliDouble.csproj" />
+    <!-- The evaluation's scorer and corpus format, checked without calling any provider. -->
+    <ProjectReference Include="..\Loom.Eval\Loom.Eval.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Llm\Fixtures\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="ClaudeCode\Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Codex\Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Ado\Fixtures\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="GitHub\Fixtures\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="M365\Fixtures\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fireflies\Fixtures\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Linear\Fixtures\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

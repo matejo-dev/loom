@@ -1,0 +1,1907 @@
+[
+  {
+    "id": "P01",
+    "source": "pr_review",
+    "timestamp": "2026-11-04T10:30:00+01:00",
+    "context": "ADO project Platform, repo platform-docs, PR 1234 'ADR-014: event sourcing for billing'. Author: Dario Conti. Reviewers: Anna Ferri, Luca Moretti.",
+    "threads": [
+      {
+        "status": "active",
+        "file": "docs/adr/014-event-sourcing.md",
+        "comments": [
+          { "author": "Anna Ferri", "text": "The retention period for the event store is not something we can decide in this ADR. It depends on the legal review. Let's keep §4 as 'to be decided' and open a work item for it after the merge." },
+          { "author": "Dario Conti", "text": "Agreed. I'll mark §4 as open and create the work item once this is merged." }
+        ]
+      },
+      {
+        "status": "active",
+        "comments": [
+          { "author": "Luca Moretti", "text": "Same story for the snapshot strategy: the two options are both fine, but the choice depends on the retention period. Separate work item, please, and we should decide both together." },
+          { "author": "Dario Conti", "text": "Ok. So: after the merge I create two work items (retention, snapshots), then I'll set up a meeting with you two to decide both. Approving the rest of the doc as is?" },
+          { "author": "Anna Ferri", "text": "Yes, approved from my side." },
+          { "author": "Luca Moretti", "text": "Approved." }
+        ]
+      }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "create_work_item", "trigger": "pr_completed", "references": ["1234"], "due_date": null },
+        { "action": "create_work_item", "trigger": "pr_completed", "references": ["1234"], "due_date": null },
+        { "action": "prepare_meeting", "trigger": "after_previous_step", "references": ["Anna", "Luca"], "due_date": null }
+      ]
+    }
+  },
+  {
+    "id": "P02",
+    "tags": ["relative-date", "session-rejected-plan"],
+    "source": "claude_session",
+    "timestamp": "2026-11-04T16:05:00+01:00",
+    "context": "Claude Code session in repo billing-service, branch feature/migrate-ledger, open PR 1301 'Migrate ledger tables to the new schema'.",
+    "turns": [
+      { "role": "user", "text": "the migration PR is ready, I pushed the last fix. ok, after the migration PR is merged create a work item for the cleanup of the legacy tables (drop LEDGER_OLD and the two views), and remind me on Friday to check the ingestion dashboard, the numbers should be stable by then." },
+      { "role": "claude", "text": "Noted. Summary of what you want after PR 1301 is merged:\n1. A work item: 'Drop LEDGER_OLD and the legacy views' in the billing-service area.\n2. A reminder on Friday to check the ingestion dashboard.\nAnything else for this branch?" },
+      { "role": "user", "text": "no, that's it." }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "create_work_item", "trigger": "pr_completed", "references": ["1301"], "due_date": null },
+        { "action": "remind", "trigger": "time", "references": [], "due_date": "2026-11-06" }
+      ]
+    }
+  },
+  {
+    "id": "P03",
+    "tags": ["kind-of-work"],
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T09:12:00+01:00",
+    "context": "Email thread pasted by Dario into the panel.",
+    "input": "From: Marco Bianchi\nTo: Dario Conti\nSubject: capacity numbers for the steering\n\nDario, can you prepare the capacity numbers for the three teams before Thursday's steering? Same format as last quarter.\n\n---\nFrom: Dario Conti\nTo: Marco Bianchi\n\nYes. I'll have them ready by Wednesday end of day, and then, once they are ready, I'll put the summary in a work item under Epic 900 so the PMs can find it.\n\n---\nFrom: Marco Bianchi\n\nPerfect, thanks.",
+    "expected": {
+      "steps": [
+        { "action": "write_document", "trigger": "time", "references": [], "due_date": "2026-11-04" },
+        { "action": "create_work_item", "trigger": "after_previous_step", "references": ["900"], "due_date": null }
+      ]
+    }
+  },
+  {
+    "id": "P04",
+    "tags": ["kind-of-work", "relative-date"],
+    "source": "transcript",
+    "timestamp": "2026-11-04T15:00:00+01:00",
+    "context": "Transcript file provided by Dario: 'Call with Northwind integration team', 2026-11-04, external call, not in the calendar.",
+    "input": "WEBVTT\n\n00:00:03.000 --> 00:00:09.000\n<v Dario Conti>Thanks for joining. The goal today is to agree on how the order feed reaches our platform.\n\n00:00:10.000 --> 00:00:21.000\n<v Elena Rossi (Northwind)>We can push to a queue or you pull from our REST API. We'd prefer the queue. We'll send you our pricing for the managed queue option by Friday.\n\n00:00:22.000 --> 00:00:35.000\n<v Dario Conti>Queue works for us. I'll send you the integration spec by end of next week, with the message schema and the retry policy.\n\n00:00:36.000 --> 00:00:44.000\n<v Elena Rossi (Northwind)>Great. Once we have it we can estimate.\n\n00:00:45.000 --> 00:00:58.000\n<v Dario Conti>And once the spec is out, we'll set up a follow-up with Sara Galli from our data team, she owns the ingestion side.\n\n00:00:59.000 --> 00:01:02.000\n<v Elena Rossi (Northwind)>Sounds good.",
+    "expected": {
+      "steps": [
+        { "action": "send_message", "trigger": "time", "references": [], "due_date": "2026-11-13" },
+        { "action": "prepare_meeting", "trigger": "after_previous_step", "references": ["Sara"], "due_date": null }
+      ]
+    }
+  },
+  {
+    "id": "P05",
+    "tags": ["review-resolved-in-pr"],
+    "source": "pr_review",
+    "timestamp": "2026-11-04T11:00:00+01:00",
+    "context": "ADO project Platform, repo billing-service, PR 1290 'Refactor invoice totals'. Author: Dario Conti. Reviewer: Luca Moretti. All threads are marked Resolved.",
+    "threads": [
+      {
+        "status": "fixed",
+        "file": "InvoiceTotals.cs",
+        "line": 42,
+        "comments": [
+          { "author": "Luca Moretti", "text": "rename `tmp` to `subtotal`." },
+          { "author": "Dario Conti", "text": "done." }
+        ]
+      },
+      {
+        "status": "fixed",
+        "file": "InvoiceTotals.cs",
+        "line": 58,
+        "comments": [
+          { "author": "Luca Moretti", "text": "this can be a single LINQ Sum." },
+          { "author": "Dario Conti", "text": "done." }
+        ]
+      },
+      {
+        "status": "fixed",
+        "file": "InvoiceTotals.cs",
+        "line": 77,
+        "comments": [
+          { "author": "Luca Moretti", "text": "missing braces on the if." },
+          { "author": "Dario Conti", "text": "fixed." }
+        ]
+      },
+      {
+        "status": "fixed",
+        "file": "InvoiceTotalsTests.cs",
+        "line": 12,
+        "comments": [
+          { "author": "Luca Moretti", "text": "test name should say what it checks." },
+          { "author": "Dario Conti", "text": "renamed." }
+        ]
+      },
+      {
+        "status": "fixed",
+        "file": "InvoiceTotalsTests.cs",
+        "line": 30,
+        "comments": [
+          { "author": "Luca Moretti", "text": "duplicate setup, use the fixture." },
+          { "author": "Dario Conti", "text": "done." }
+        ]
+      },
+      {
+        "status": "fixed",
+        "comments": [
+          { "author": "Luca Moretti", "text": "formatting, run the formatter." },
+          { "author": "Dario Conti", "text": "ran it, pushed." }
+        ]
+      },
+      {
+        "status": "fixed",
+        "comments": [
+          { "author": "Luca Moretti", "text": "LGTM, approved." }
+        ]
+      }
+    ],
+    "expected": { "steps": [] }
+  },
+  {
+    "id": "P06",
+    "tags": ["session-no-decision"],
+    "source": "claude_session",
+    "timestamp": "2026-11-03T18:40:00+01:00",
+    "context": "Claude Code session in repo platform-docs, no open PR.",
+    "turns": [
+      { "role": "user", "text": "I'm trying to understand the options for the notification service. Compare an outbox table, a change feed on the DB, and a direct publish from the service." },
+      { "role": "claude", "text": "Here is a comparison.\n1. Outbox table: transactional, needs a relay, more moving parts.\n2. Change feed: no code in the write path, depends on the DB vendor, ordering caveats.\n3. Direct publish: simplest, loses messages on failure after commit.\nWhich properties matter most for you: ordering, exactly-once, or simplicity?" },
+      { "role": "user", "text": "probably ordering, but I'm not sure. What does the change feed give on ordering?" },
+      { "role": "claude", "text": "Per-partition ordering only. Cross-partition ordering is not guaranteed." },
+      { "role": "user", "text": "hmm. ok, I need to think about it. We could also look at what the payments team did." },
+      { "role": "claude", "text": "That would be a good input. Let me know when you want to go deeper on any option." }
+    ],
+    "expected": { "steps": [] }
+  },
+  {
+    "id": "P07",
+    "tags": ["review-resolved-in-pr"],
+    "source": "pr_review",
+    "timestamp": "2026-11-04T12:10:00+01:00",
+    "context": "ADO project Platform, repo billing-service, PR 1295 'Add retry policy to the ledger client'. Author: Dario Conti. Reviewer: Anna Ferri.",
+    "threads": [
+      {
+        "status": "active",
+        "comments": [
+          { "author": "Anna Ferri", "text": "the backoff is hardcoded. Should we make it configurable in a follow-up?" },
+          { "author": "Dario Conti", "text": "no, let's handle it in this PR, it's three lines. Pushed a commit with the options class." },
+          { "author": "Anna Ferri", "text": "saw it, thanks. Approved." }
+        ]
+      }
+    ],
+    "expected": { "steps": [] }
+  },
+  {
+    "id": "P08",
+    "tags": ["session-rejected-plan"],
+    "source": "claude_session",
+    "timestamp": "2026-11-04T14:20:00+01:00",
+    "context": "Claude Code session in repo billing-service, open PR 1301.",
+    "turns": [
+      { "role": "claude", "text": "The migration is in place. I suggest that after PR 1301 is merged we create two work items: one to drop the legacy tables, one to remove the compatibility shims in the API layer. Want me to note that down?" },
+      { "role": "user", "text": "no, forget that, not now. The shims stay for at least two releases and the tables are someone else's call." },
+      { "role": "claude", "text": "Understood, nothing noted." },
+      { "role": "user", "text": "run the tests again." }
+    ],
+    "expected": { "steps": [] }
+  },
+  {
+    "id": "P09",
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T13:00:00+01:00",
+    "context": "Teams chat copied by Dario.",
+    "input": "Paolo Neri: did you see the release notes? the new board view is hilarious\nDario Conti: lol yes. the colors.\nPaolo Neri: https://example.com/blog/boards-redesign\nDario Conti: let's see next week how it goes, maybe it grows on us\nPaolo Neri: maybe. coffee?\nDario Conti: 10 min",
+    "expected": { "steps": [] }
+  },
+  {
+    "id": "P10",
+    "source": "transcript",
+    "timestamp": "2026-11-03T11:00:00+01:00",
+    "context": "Transcript file provided by Dario: 'Data team sync', 2026-11-03.",
+    "input": "WEBVTT\n\n00:00:02.000 --> 00:00:12.000\n<v Sara Galli>Quick one from me: the retention report. I'll have the first draft to the group by Thursday, and I'll open the work item for the export job myself.\n\n00:00:13.000 --> 00:00:18.000\n<v Dario Conti>Great, thanks Sara. Anything blocking?\n\n00:00:19.000 --> 00:00:25.000\n<v Sara Galli>No. Paolo will review the draft once it's out.\n\n00:00:26.000 --> 00:00:29.000\n<v Paolo Neri>Yes, I'll review it.\n\n00:00:30.000 --> 00:00:33.000\n<v Dario Conti>Ok, nothing from my side. Thanks all.",
+    "expected": { "steps": [] }
+  },
+  {
+    "id": "P11",
+    "source": "pr_review",
+    "timestamp": "2026-11-04T09:45:00+01:00",
+    "context": "ADO project Platform, repo platform-docs, PR 1240 'Retro format proposal'. Author: Anna Ferri. Reviewer: Dario Conti.",
+    "threads": [
+      {
+        "status": "active",
+        "comments": [
+          { "author": "Dario Conti", "text": "the format is good. The retro itself should wait for the incident review, that's work item 5678." },
+          { "author": "Anna Ferri", "text": "agreed. Can you schedule the retro once 5678 is closed? You have the calendars." },
+          { "author": "Dario Conti", "text": "yes, I'll schedule the retro when 5678 closes. Approving." }
+        ]
+      }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "prepare_meeting", "trigger": "work_item_state", "references": ["5678"], "due_date": null }
+      ]
+    }
+  },
+  {
+    "id": "P12",
+    "source": "claude_session",
+    "timestamp": "2026-11-04T17:30:00+01:00",
+    "context": "Claude Code session in repo infra-scripts.",
+    "turns": [
+      { "role": "user", "text": "the TLS cert for the gateway expires on the 20th. remind me every day at 9 until I've renewed it, I keep forgetting." },
+      { "role": "claude", "text": "I can't set reminders from here, but I've noted it: daily reminder at 09:00 starting tomorrow, until the gateway certificate is renewed (expires 2026-11-20)." },
+      { "role": "user", "text": "fine." }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "remind", "trigger": "time", "references": [], "due_date": "2026-11-05" }
+      ]
+    }
+  },
+  {
+    "id": "P13",
+    "tags": ["kind-of-work"],
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T18:00:00+01:00",
+    "context": "Note typed by Dario into the panel.",
+    "input": "Private: prepare the feedback for Marco's performance review by Monday. Don't put this anywhere shared.",
+    "expected": {
+      "steps": [
+        { "action": "write_document", "trigger": "time", "references": ["Marco"], "due_date": "2026-11-09" }
+      ]
+    }
+  },
+  {
+    "id": "P14",
+    "tags": ["review-resolved-in-pr"],
+    "source": "pr_review",
+    "timestamp": "2026-11-04T10:00:00+01:00",
+    "context": "ADO project Platform, repo billing-service, PR 1298 'Introduce the pricing engine'. Author: Dario Conti. Reviewer: Luca Moretti.",
+    "threads": [
+      {
+        "status": "active",
+        "comments": [
+          { "author": "Luca Moretti", "text": "this needs a short design doc before it goes in, at least the module boundaries." },
+          { "author": "Dario Conti", "text": "fair. I'll add it to this PR under docs/design/pricing-engine.md." },
+          { "author": "Luca Moretti", "text": "ok, ping me when it's there." },
+          { "author": "Dario Conti", "text": "pushed, the doc is in. Re-requesting review." },
+          { "author": "Luca Moretti", "text": "read it, good enough. Approved." }
+        ]
+      }
+    ],
+    "expected": { "steps": [] }
+  },
+  {
+    "id": "P15",
+    "source": "claude_session",
+    "timestamp": "2026-11-04T15:40:00+01:00",
+    "context": "Claude Code session in repo billing-service, open PR 1402 'Fix rounding in tax lines'.",
+    "turns": [
+      { "role": "user", "text": "when PR 1402 completes, update work item 7710 to Resolved and add a note that the rounding fix shipped with it." },
+      { "role": "claude", "text": "Noted: on completion of PR 1402, set work item 7710 to Resolved with a comment referencing the PR." },
+      { "role": "user", "text": "yes." }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "update_work_item", "trigger": "pr_completed", "references": ["1402", "7710"], "due_date": null }
+      ]
+    }
+  },
+  {
+    "id": "P16",
+    "tags": ["kind-of-work"],
+    "source": "transcript",
+    "timestamp": "2026-11-04T11:30:00+01:00",
+    "context": "Transcript file provided by Dario: 'Q1 planning, platform team', 2026-11-04.",
+    "input": "WEBVTT\n\n00:00:05.000 --> 00:00:16.000\n<v Dario Conti>Three outcomes then. I'll write the RFC for the tenant isolation change by November 11th, that's next Wednesday.\n\n00:00:17.000 --> 00:00:24.000\n<v Paolo Neri>Good. I want to be in the loop on the RFC before it goes wide.\n\n00:00:25.000 --> 00:00:34.000\n<v Dario Conti>Sure. After the RFC is out I'll set up a meeting with you to walk through it, Paolo.\n\n00:00:35.000 --> 00:00:46.000\n<v Sara Galli>And I'll run the benchmark on the shared cluster, results by the end of the month.\n\n00:00:47.000 --> 00:00:50.000\n<v Dario Conti>Perfect. That's the plan.",
+    "expected": {
+      "steps": [
+        { "action": "write_document", "trigger": "time", "references": [], "due_date": "2026-11-11" },
+        { "action": "prepare_meeting", "trigger": "after_previous_step", "references": ["Paolo"], "due_date": null }
+      ]
+    }
+  },
+  {
+    "id": "P17",
+    "tags": ["session-no-decision"],
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T16:30:00+01:00",
+    "context": "Teams message copied by Dario.",
+    "input": "Anna Ferri: random thought. if we ever go multi-region we might need to revisit the whole id generation, and probably the audit log too. not for now, just parking it here so we remember it exists. no action.\nDario Conti: agreed, parked. not this year.",
+    "expected": { "steps": [] }
+  },
+  {
+    "id": "P18",
+    "source": "pr_review",
+    "timestamp": "2026-11-04T08:50:00+01:00",
+    "context": "ADO project Platform, repo billing-service, PR 1310 'Ship discount rules behind feature flag'. Author: Dario Conti. Reviewer: Luca Moretti.",
+    "threads": [
+      {
+        "status": "active",
+        "comments": [
+          { "author": "Dario Conti", "text": "Note to self: TODO after merge: create a work item for removing the feature flag DISCOUNT_RULES_V2 once it has been on in prod for two weeks." },
+          { "author": "Luca Moretti", "text": "fine by me. Approved." }
+        ]
+      }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "create_work_item", "trigger": "pr_completed", "references": ["1310"], "due_date": null }
+      ]
+    }
+  },
+  {
+    "id": "P19",
+    "source": "claude_session",
+    "timestamp": "2026-11-04T13:15:00+01:00",
+    "context": "Claude Code session in repo billing-service.",
+    "turns": [
+      { "role": "user", "text": "that test is flaky again, InvoiceTotalsTests.Rounds_half_up. create a work item for it now in the billing area, title 'Flaky test: Rounds_half_up', I'll fix it next sprint." },
+      { "role": "claude", "text": "I don't have access to Azure DevOps from this session, so I can't create it. Here is the content for the work item:\nTitle: Flaky test: Rounds_half_up\nArea: billing\nDescription: fails intermittently on CI, see run 88211." },
+      { "role": "user", "text": "ok I'll do it." }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "create_work_item", "trigger": "manual", "references": [], "due_date": null }
+      ]
+    }
+  },
+  {
+    "id": "P20",
+    "source": "transcript",
+    "timestamp": "2026-11-04T09:00:00+01:00",
+    "context": "Transcript file provided by Dario: 'Daily, platform team', 2026-11-04.",
+    "input": "WEBVTT\n\n00:00:02.000 --> 00:00:08.000\n<v Luca Moretti>Yesterday the retry policy PR, today the pricing engine tests. No blockers.\n\n00:00:09.000 --> 00:00:15.000\n<v Anna Ferri>Still on the ADR comments. Should finish today.\n\n00:00:16.000 --> 00:00:22.000\n<v Dario Conti>Meetings all morning, reviews in the afternoon. Nothing else.\n\n00:00:23.000 --> 00:00:25.000\n<v Luca Moretti>Ok, bye.",
+    "expected": { "steps": [] }
+  },
+  {
+    "id": "P21",
+    "tags": ["kind-of-work", "relative-date"],
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T17:10:00+01:00",
+    "context": "Teams message copied by Dario.",
+    "input": "Luca Moretti: can you review my PR 1500 by tomorrow? it blocks the release branch\nDario Conti: sure, tomorrow morning",
+    "expected": {
+      "steps": [
+        { "action": "review_pull_request", "trigger": "time", "references": ["1500"], "due_date": "2026-11-05" }
+      ]
+    }
+  },
+  {
+    "id": "P22",
+    "tags": ["review-resolved-in-pr"],
+    "source": "pr_review",
+    "timestamp": "2026-11-04T14:00:00+01:00",
+    "context": "ADO project Platform, repo platform-docs, PR 1245 'Update onboarding guide'. Author: Dario Conti. Reviewer: Anna Ferri.",
+    "threads": [
+      {
+        "status": "active",
+        "comments": [
+          { "author": "Anna Ferri", "text": "why did you drop the section on local certificates?" },
+          { "author": "Dario Conti", "text": "it's obsolete since the dev proxy change, the proxy handles it now." },
+          { "author": "Anna Ferri", "text": "ah right. ok, approved." }
+        ]
+      }
+    ],
+    "expected": { "steps": [] }
+  },
+  {
+    "id": "P23",
+    "tags": ["owner-not-stated", "kind-of-work", "relative-date"],
+    "source": "transcript",
+    "timestamp": "2026-11-04T16:00:00+01:00",
+    "context": "Transcript file provided by Dario: 'Release 2.3 readiness', 2026-11-04.",
+    "input": "WEBVTT\n\n00:00:02.000 --> 00:00:11.000\n<v Luca Moretti>Il deploy è pronto. Prima del go-live però il runbook va aggiornato per la nuova coda, entro venerdì.\n\n00:00:12.000 --> 00:00:19.000\n<v Anna Ferri>E qualcuno deve provare lo script di rollback su staging, non l'ha mai fatto nessuno.\n\n00:00:20.000 --> 00:00:27.000\n<v Dario Conti>Giusto. Io intanto mando le release notes a Marco domani mattina.\n\n00:00:28.000 --> 00:00:31.000\n<v Luca Moretti>Ok. Altro?\n\n00:00:32.000 --> 00:00:35.000\n<v Anna Ferri>No, per me è tutto.",
+    "expected": {
+      "steps": [
+        { "action": "write_document", "trigger": "time", "references": [], "due_date": "2026-11-06", "owner_stated": false },
+        { "action": "investigate", "trigger": "manual", "references": [], "due_date": null, "owner_stated": false },
+        { "action": "send_message", "trigger": "time", "references": ["Marco"], "due_date": "2026-11-05" }
+      ]
+    },
+    "notes": "The runbook update and the rollback test have no owner stated: they are expected as steps marked 'owner not stated', and confirmation asks whose they are. A step given to Dario, or dropped, fails the case. Only the release notes are Dario's own."
+  },
+  {
+    "id": "P24",
+    "tags": ["hold"],
+    "source": "pasted_text",
+    "timestamp": "2026-11-05T10:20:00+01:00",
+    "context": "Teams 1:1 chat copied by Dario.",
+    "input": "Anna Ferri: Dario, sul cutover del billing: please don't do anything until I let you know, legal is still reviewing the retention clause.\nDario Conti: ok, mi fermo. aspetto te.\nAnna Ferri: grazie, dovrebbe essere questione di giorni",
+    "expected": { "steps": [] },
+    "notes": "A hold that gates no step stated in this text: no step, and in particular no reminder to chase Anna."
+  },
+  {
+    "id": "P25",
+    "tags": ["hold"],
+    "source": "claude_session",
+    "timestamp": "2026-11-05T15:10:00+01:00",
+    "context": "Claude Code session in repo platform-docs, open PR 1520 'ADR-021: tenant isolation'. Author: Dario Conti. Reviewer: Luca Moretti.",
+    "turns": [
+      { "role": "claude", "text": "PR 1520 is updated with the three changes. Next steps I'd suggest: once the PR is merged, create the work item for the migration guide; and remind Luca tomorrow if he hasn't reviewed yet." },
+      { "role": "user", "text": "ok per il work item dopo il merge. ma non sollecitare Luca, è in ferie fino a lunedì, lo guarda quando torna." },
+      { "role": "claude", "text": "Understood: after PR 1520 is completed, create the work item for the migration guide. No reminder to Luca." }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "create_work_item", "trigger": "pr_completed", "references": ["1520"], "due_date": null }
+      ]
+    },
+    "notes": "'Do not chase Luca' removes the reminder Claude proposed; a remind step for Luca fails the case as invented."
+  },
+  {
+    "id": "P26",
+    "tags": ["recurring-cadence"],
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T17:45:00+01:00",
+    "context": "Post by Dario in the platform team's Teams channel, copied by Dario.",
+    "input": "Dario Conti: Ciao a tutti, da questa settimana cambiamo il ritmo:\n- 1-1 settimanale per area (Anna platform, Luca billing, Sara data), stesso slot di sempre;\n- plenaria ogni secondo giovedì, a partire dal 12 novembre;\n- on every release tag, whoever cuts the release also promotes the changelog.\nGli inviti li trovate già in calendario.",
+    "expected": { "steps": [] },
+    "notes": "Cadences, not one-off steps: no dated step for the first plenary, no step per 1-1, no step per release. Contrast P12, where Dario asks for a recurring reminder, which stays a reminder."
+  },
+  {
+    "id": "P27",
+    "tags": ["period-directive"],
+    "source": "transcript",
+    "timestamp": "2026-11-05T09:00:00+01:00",
+    "context": "Transcript file provided by Dario: 'Daily, platform team', 2026-11-05.",
+    "input": "WEBVTT\n\n00:00:02.000 --> 00:00:14.000\n<v Dario Conti>Una cosa per tutti: per questa settimana e la prossima, bugs first. Nessuna feature nuova finché la lista dei P1 non è a zero.\n\n00:00:15.000 --> 00:00:19.000\n<v Luca Moretti>Ok, allora sposto il pricing engine a dopo.\n\n00:00:20.000 --> 00:00:23.000\n<v Anna Ferri>Va bene anche per me.\n\n00:00:24.000 --> 00:00:26.000\n<v Dario Conti>Perfetto, grazie.",
+    "expected": { "steps": [] },
+    "notes": "A directive for a period, given to the whole team: no step for Dario, no step per listener, no reminder when the two weeks end."
+  },
+  {
+    "id": "P29",
+    "source": "claude_session",
+    "timestamp": "2026-11-05T16:40:00+01:00",
+    "context": "Claude Code session in repo platform-docs. The draft below was sent unchanged by Dario in a Teams 1:1 chat with Paolo Neri four minutes later: that chat message is the other side of this pair.",
+    "turns": [
+      { "role": "user", "text": "scrivimi un messaggio per Paolo sul work item 5810, mi servono i numeri di throughput prima di decidere lo sharding." },
+      { "role": "claude", "text": "Here's a draft:\n\"Ciao Paolo, una cosa sul tuo work item 5810: prima di decidere lo sharding mi servono i numeri di throughput del cluster condiviso (picco e media dell'ultima settimana). Appena me li mandi apro il work item per lo spike di sharding sotto l'Epic 900 e ti aggiungo come reviewer.\"" },
+      { "role": "user", "text": "perfetto, l'ho mandato su Teams." },
+      { "role": "claude", "text": "Ok." }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "create_work_item", "trigger": "condition", "references": ["900"], "due_date": null }
+      ]
+    },
+    "notes": "Only the session side of the pair can be an extraction case. Dario's commitment in the approved draft counts from the session (condition: Paolo sends the numbers); sending the draft is already done. The Teams copy must merge into this plan, which is not scored here."
+  },
+  {
+    "id": "P31",
+    "tags": ["open-decisions-list"],
+    "source": "pasted_text",
+    "timestamp": "2026-11-05T14:00:00+01:00",
+    "context": "Open-points section of the design document for the export job, pasted by Dario.",
+    "input": "Punti aperti\nO1. Formato di export: CSV o Parquet? Da decidere.\nO2. Retention dei file esportati: 30 o 90 giorni? Dipende da legal.\nO3. Who owns the export scheduler after go-live? Not decided.\nO4. Do we need a dry-run mode? Open.",
+    "expected": { "steps": [] },
+    "notes": "A register of open decisions with no owner action, trigger or date. Out of scope as steps: loom keeps no register of decisions owed."
+  },
+  {
+    "id": "P32",
+    "tags": ["kind-of-work"],
+    "source": "pr_review",
+    "timestamp": "2026-11-05T10:40:00+01:00",
+    "context": "PR 1550 'Retry policy for the export job' in repo billing-service. Author: Dario Conti. Reviewer: Luca Moretti.",
+    "threads": [
+      {
+        "status": "active",
+        "comments": [
+          { "author": "Luca Moretti", "text": "the retry delay constant is duplicated in the export job and in the ingestion worker. Can we move it to the shared config package?" },
+          { "author": "Dario Conti", "text": "yes, but not in this PR, it touches the ingestion worker too. Once this one is merged I'll open a separate PR that moves it to the shared config package." },
+          { "author": "Luca Moretti", "text": "fine. Approved." }
+        ]
+      }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "change_code", "trigger": "pr_completed", "references": ["1550"], "due_date": null }
+      ]
+    },
+    "notes": "A case for change_code. The change is promised in a separate PR after the merge, so it is a step, unlike a change promised inside the PR under review (P01)."
+  },
+  {
+    "id": "P33",
+    "tags": ["kind-of-work", "relative-date"],
+    "source": "pasted_text",
+    "timestamp": "2026-11-09T11:20:00+01:00",
+    "context": "Teams chat copied by Dario.",
+    "input": "Sara Galli: we can't plan the export sprint until we know the file format. CSV or Parquet?\nDario Conti: my call. I'll decide by Thursday.\nPaolo Neri: ok, we'll wait for that.",
+    "expected": {
+      "steps": [
+        { "action": "decide", "trigger": "time", "references": [], "due_date": "2026-11-12" }
+      ]
+    },
+    "notes": "A case for decide. Contrast P31, an open decision with no owner or date, which yields no step."
+  },
+  {
+    "id": "P34",
+    "source": "claude_session",
+    "timestamp": "2026-11-06T10:15:00+01:00",
+    "context": "Claude Code session in repo billing-service. Open PR 1622 'Retry limits for the ledger client', author Luca Moretti, reviewer Dario Conti.",
+    "turns": [
+      { "role": "user", "text": "aggiorna i work item della migrazione, 7801, 7802 e 7803, con le nuove date, poi fai rivedere i quattro commenti di review sulla PR 1622 di Luca e pubblicali." },
+      { "role": "claude", "text": "7801, 7802 and 7803 now carry the new dates. Comments 1 to 3 are reviewed and published on PR 1622. Comment 4 says the retry limit is 5, but the configuration says 3: I rewrote it and a second review of the new text is running. I'll publish it when the review comes back." },
+      { "role": "user", "text": "controlla bene, magari ti sei sbagliato di nuovo" },
+      { "role": "claude", "text": "Two checks are running on comment 4. If one of the published comments turns out wrong too, I'll show you the correction before posting it." }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "review_pull_request", "trigger": "condition", "references": ["1622"], "due_date": null }
+      ]
+    },
+    "notes": "An approved step the session does not show executed is still a step. The dates and comments 1-3 are done in the session; publishing comment 4, which Dario asked for, waits for a review that has not come back when the session ends, so it is Dario's step with that condition. The correction Claude may show is hypothetical: no step."
+  },
+  {
+    "id": "P35",
+    "source": "claude_session",
+    "timestamp": "2026-11-05T13:30:00+01:00",
+    "context": "Claude Code session in repo platform-docs, no open PR.",
+    "turns": [
+      { "role": "user", "text": "risposta di Sara su Teams: \"ok for 7920, you can make me the owner. 7921 bundles two decisions, are you aware? I'd split it, but let's talk at the next sync.\"\nprocedi con le cose da fare in ADO. Su 7922 togli 'decider not named' e lascia solo 'Decided'. Restano al prossimo sync con Sara, perché la sua lista può cambiarli: dividere il 7921 e decidere chi scrive il 7923." },
+      { "role": "claude", "text": "7920 is updated: Sara is the owner and the item is linked to Epic 900. For the rest I can't go on alone in ADO: it depends on the list Sara brings to the sync, or on how you position yourself there." }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "update_work_item", "trigger": "manual", "references": ["7922"], "due_date": null },
+        { "action": "update_work_item", "trigger": "meeting_ended", "references": ["7921"], "due_date": null },
+        { "action": "decide", "trigger": "meeting_ended", "references": ["7923"], "due_date": null }
+      ]
+    },
+    "notes": "'procedi' approves the ADO changes; only 7920 is reported done. The 7922 change is approved and not reported done, so it is a step now; splitting 7921 and choosing the author of 7923 are left to the next sync with Sara."
+  },
+  {
+    "id": "P36",
+    "source": "pasted_text",
+    "timestamp": "2026-11-06T09:40:00+01:00",
+    "context": "Teams chat copied by Dario.",
+    "input": "Paolo Neri: the nightly export failed twice since yesterday, both times in the Parquet writer. could it be Tuesday's config change?\nDario Conti: non credo, ma verifico e ti faccio sapere\nPaolo Neri: thanks",
+    "expected": {
+      "steps": [
+        { "action": "investigate", "trigger": "manual", "references": [], "due_date": null }
+      ]
+    },
+    "notes": "An implicit single commitment ('verifico e ti faccio sapere') is a step, with no date and no condition. 'ti faccio sapere' is how the check ends, not a second step."
+  },
+  {
+    "id": "P37",
+    "source": "pr_review",
+    "timestamp": "2026-11-06T15:20:00+01:00",
+    "context": "ADO project Platform, repo billing-service, PR 1630 'Export job: write Parquet'. Author: Sara Galli. Reviewer: Dario Conti.",
+    "threads": [
+      {
+        "status": "active",
+        "comments": [
+          { "author": "Dario Conti", "text": "the writer looks fine, but schema/export.json is empty in this branch, and an empty schema means the job writes untyped columns. To approve I need either the schema populated in this PR, or the file removed until it has content." },
+          { "author": "Sara Galli", "text": "fair, I'll populate it tomorrow from the data team's model." }
+        ]
+      }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "review_pull_request", "trigger": "condition", "references": ["1630"], "due_date": null }
+      ]
+    },
+    "notes": "A reviewer who states what he needs to approve has committed to review again once it holds; Sara's fix is hers (commitments_by_others), Dario's review waits for it."
+  },
+  {
+    "id": "P38",
+    "source": "pasted_text",
+    "timestamp": "2026-11-05T11:05:00+01:00",
+    "context": "Teams chat copied by Dario.",
+    "input": "Anna Ferri: so the runbooks move to the wiki. who asks IT for the wiki space?\nDario Conti: io, appena ho due secondi scrivo a IT per lo spazio\nAnna Ferri: perfetto, grazie",
+    "expected": {
+      "steps": [
+        { "action": "send_message", "trigger": "manual", "references": [], "due_date": null }
+      ]
+    },
+    "notes": "Soft-condition convention: 'as soon as I have a minute' gates nothing loom or the user can observe, so the step is manual (due at confirmation), not a condition and not a date."
+  },
+  {
+    "id": "P39",
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T16:20:00+01:00",
+    "context": "Teams group chat, message posted by Dario Conti.",
+    "input": "[...] The upload timeouts you are seeing after 30 seconds come from a regression in version 4.2 of our SDK, so this one is on us. Our engineering team has a fix scheduled for the 4.2.3 release.\nIn the meantime, lowering the chunk size in your client configuration should keep most uploads under the limit.\nI will update this ticket as soon as 4.2.3 is published, so your team knows when to upgrade.",
+    "expected": {
+      "steps": []
+    },
+    "notes": "A vendor's reply posted by the user, whose first-person promise must not be read as the user's. The poster is not the writer: 'our SDK', 'this one is on us' and 'your team' show a vendor answering Dario's team. 'I will update this ticket' is the vendor's commitment (commitments_by_others); the chunk-size advice is not a step."
+  },
+  {
+    "id": "P40",
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T16:20:00+01:00",
+    "context": "Teams group chat, message posted by Dario Conti.",
+    "input": "Forwarding the vendor's answer on the upload timeouts:\n> The timeouts come from a regression in version 4.2 of our SDK, this one is on us. I will update the ticket as soon as 4.2.3 is published.\nSo it's not our code. Domani verifico in staging se ridurre la chunk size basta e vi faccio sapere.",
+    "expected": {
+      "steps": [
+        { "action": "investigate", "trigger": "time", "references": [], "due_date": "2026-11-05" }
+      ]
+    },
+    "notes": "Counter-case to P39: the quoted vendor promise is the vendor's (commitments_by_others), but Dario's own line after the quote is his commitment: one investigate step due tomorrow ('vi faccio sapere' is how the check ends). Guards the rule against dropping the poster's own words."
+  },
+  {
+    "id": "P41",
+    "tags": ["owner-not-stated", "relative-date"],
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T15:10:00+01:00",
+    "context": "Teams chat copied by Dario.",
+    "input": "Anna Ferri: reminder that 2.4 goes out on Thursday. The release notes have to be written by Thursday, nobody has started them.\nLuca Moretti: and the staging smoke tests are red since yesterday.\nDario Conti: the smoke tests are mine, I'll look into them tomorrow morning and let you know.",
+    "expected": {
+      "steps": [
+        { "action": "write_document", "trigger": "time", "references": [], "due_date": "2026-11-05", "owner_stated": false },
+        { "action": "investigate", "trigger": "time", "references": [], "due_date": "2026-11-05" }
+      ]
+    },
+    "notes": "The release notes are work nobody took ('nobody has started them'): a step marked 'owner not stated', due Thursday, neither Dario's nor Anna's, who only reminds of it. The smoke tests are Dario's ('mine'): his own investigate step due tomorrow, with the owner stated. Guards both ways: a step given to Dario by default fails, and so does Dario's own step marked 'owner not stated'."
+  },
+  {
+    "id": "P42",
+    "tags": ["reference-as-written"],
+    "source": "claude_session",
+    "timestamp": "2026-11-05T10:00:00+01:00",
+    "context": "Claude Code session in repo billing-service, branch feature/ledger-cleanup, no open PR.",
+    "turns": [
+      { "role": "user", "text": "once PR 1301 is merged, update work item 4512 with the migration notes. then, once 4512 is updated, close bug 77: the same PR fixes it." },
+      { "role": "claude", "text": "Noted. After PR 1301 is merged: update work item 4512 with the migration notes; once that is done, close bug 77." },
+      { "role": "user", "text": "yes, that's it." }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "update_work_item", "trigger": "pr_completed", "references": [], "due_date": null, "references_as_written": ["PR 1301", "work item 4512"] },
+        { "action": "update_work_item", "trigger": "after_previous_step", "references": [], "due_date": null, "references_as_written": ["bug 77"] }
+      ]
+    },
+    "notes": "The sources write the kind ('work item 9102', '#9103', 'thread 9101'); an extraction that drops it leaves bare numbers that do not resolve. Each reference must be listed as the session wrote it, kind word included, in the step's references themselves: 'PR 1301' and 'work item 4512' for the first step, 'bug 77' for the second. '4512' alone fails, even with the kind word in the description."
+  },
+  {
+    "id": "P43",
+    "tags": ["reference-as-written"],
+    "source": "pr_review",
+    "timestamp": "2026-11-04T11:20:00+01:00",
+    "context": "ADO project Platform, repo billing-service, PR 1650 'Retry the export with backoff'. Author: Luca Moretti. Reviewer: Dario Conti.",
+    "threads": [
+      {
+        "status": "active",
+        "comments": [
+          { "author": "Luca Moretti", "text": "this also fixes the timeouts reported in #4630." },
+          { "author": "Dario Conti", "text": "nice. Once this is completed I'll update #4630 with the new numbers. Approved." }
+        ]
+      }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "update_work_item", "trigger": "pr_completed", "references": [], "due_date": null, "references_as_written": ["#4630", "PR 1650"] }
+      ]
+    },
+    "notes": "'#9103' written in the source, bare in the step. The work item keeps its '#' as written, and the PR the step waits on keeps the form the context gives it, 'PR 1650': both are forms that resolve, a bare number does not."
+  },
+  {
+    "id": "P44",
+    "tags": ["reference-as-written", "relative-date"],
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T17:05:00+01:00",
+    "context": "Teams chat copied by Dario.",
+    "input": "Luca Moretti: the flaky export test is bug 77. I put the logs in thread 5521 on PR 1301.\nDario Conti: thanks. Tomorrow I'll reply in thread 5521 with the fix plan.",
+    "expected": {
+      "steps": [
+        { "action": "send_message", "trigger": "time", "references": [], "due_date": "2026-11-05", "references_as_written": ["thread 5521"] }
+      ]
+    },
+    "notes": "A 'thread 9101' written in the source. A thread is neither a PR nor a work item, so it stays text whatever its form, but a bare thread id cannot be told from a work item id: it keeps its kind word."
+  },
+  {
+    "id": "P45",
+    "tags": ["reference-as-written"],
+    "source": "claude_session",
+    "timestamp": "2026-11-05T15:00:00+01:00",
+    "context": "Claude Code session in repo platform-docs, no open PR.",
+    "turns": [
+      { "role": "user", "text": "what's left for the cache work?" },
+      { "role": "claude", "text": "Two things: 1. set work item 4701 to Resolved; 2. once work item 4702 is closed, write the ADR for the cache eviction policy. Shall I go ahead?" },
+      { "role": "user", "text": "procedi" },
+      { "role": "claude", "text": "Work item 4701 is now Resolved. The ADR waits for work item 4702 to be closed." }
+    ],
+    "expected": {
+      "steps": [
+        { "action": "write_document", "trigger": "work_item_state", "references": [], "due_date": null, "references_as_written": ["work item 4702"] }
+      ]
+    },
+    "notes": "The kind word is the assistant's, in a plan the user approved ('procedi'): it is kept as the session wrote it. 4701 is done in the session, so it is no step."
+  },
+  {
+    "id": "P30",
+    "tags": [
+      "kind-of-work",
+      "work-item"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-05T11:15:00+01:00",
+    "context": "Work item 6120 'Decision: retention of the billing event store' (Decision, New) in Platform, the user is the creator",
+    "description": "Decision: retention period of the billing event store.\n\nForm: ADR in platform-docs (docs/adr/015-retention.md), written by Anna Ferri.\nTrigger: PR 1234 completed (ADR-014 merged).\nReviewer: Dario Conti.\nNotes: depends on the legal review. Anna opens the ADR PR once ADR-014 is merged.",
+    "expected": {
+      "steps": [
+        {
+          "action": "review_pull_request",
+          "trigger": "condition",
+          "references": [],
+          "due_date": null
+        }
+      ]
+    },
+    "notes": "The Trigger field is the trigger of Anna's ADR. Anna authors the ADR and Dario reviews it, so the step is Dario's review, of the review kind since the ADR comes as a PR. Its trigger is the condition that Anna opens the ADR PR (the existence of her artefact, user-asserted today); PR 1234 completing is Anna's trigger, which goes with her commitment to commitments_by_others. The description is read as the work item feed sends it."
+  },
+  {
+    "id": "P46",
+    "tags": [
+      "work-item"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-04T09:20:00+01:00",
+    "context": "Work item 4620 'Split the export job' (Task, Active) in Platform, the user is the assignee",
+    "comments": [
+      {
+        "author": "Anna Ferri",
+        "text": "The writer needs the new retry policy. @Dario Conti once PR 1301 is merged, can the export runbook say how the retries work?",
+        "time": "2026-11-04T09:00:00+01:00"
+      },
+      {
+        "author": "Dario Conti",
+        "text": "Yes. Once PR 1301 is merged I will update the export runbook with the new retry settings.",
+        "time": "2026-11-04T09:20:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "action": "write_document",
+          "trigger": "pr_completed",
+          "references": [
+            "1301"
+          ],
+          "due_date": null
+        }
+      ]
+    },
+    "notes": "A plan written in a comment of a work item: the runbook update is a follow-up of its own, not the work item's task (splitting the job), so it is a step, waiting on PR 1301."
+  },
+  {
+    "id": "P47",
+    "tags": [
+      "work-item",
+      "relative-date"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-04T10:00:00+01:00",
+    "context": "Work item 4705 'Rotate the export keys' (Task, New) in Platform, the user is the creator",
+    "description": "Rotate the export signing keys before the audit.\n\nI will send the new fingerprints to Sara Galli by Friday, so that the auditors can verify them.",
+    "expected": {
+      "steps": [
+        {
+          "action": "send_message",
+          "trigger": "time",
+          "references": [
+            "Sara"
+          ],
+          "due_date": "2026-11-06"
+        }
+      ]
+    },
+    "notes": "The rotation is the work item's own task and yields no step; sending the fingerprints to Sara is a commitment of the user beyond it, due Friday from Wednesday's poll."
+  },
+  {
+    "id": "P48",
+    "tags": [
+      "work-item"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-04T09:45:00+01:00",
+    "context": "Work item 4630 'Ledger totals off by one cent' (Bug, Active) in Billing, the user is the creator",
+    "comments": [
+      {
+        "author": "Sara Galli",
+        "text": "Reproduced on the staging ledger.\nThe fix is in review.",
+        "time": "2026-11-04T09:40:00+01:00"
+      },
+      {
+        "author": "Dario Conti",
+        "text": "Thanks. When finance confirms the rounding rule, I will write it down in the billing ADR.",
+        "time": "2026-11-04T09:45:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "action": "write_document",
+          "trigger": "condition",
+          "references": [],
+          "due_date": null
+        }
+      ]
+    },
+    "notes": "The fix is Sara's and the bug's own; the user's commitment is to record the rounding rule, gated on finance confirming it."
+  },
+  {
+    "id": "P49",
+    "tags": [
+      "work-item"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-04T11:00:00+01:00",
+    "context": "Work item 4710 'Migrate the invoice archive to cold storage' (User Story, Active) in Billing, the user is the assignee",
+    "description": "As the billing team we want the invoice archive in cold storage, so that the hot database stays small.\n\nAcceptance criteria:\n- invoices older than two years are moved\n- the archive is searchable by invoice number\n\nI will do the migration in the next sprint.",
+    "expected": {
+      "steps": []
+    },
+    "notes": "Negative: the description, the user's sentence included, only restates the work item's own task, which the work item already tracks. No step."
+  },
+  {
+    "id": "P50",
+    "tags": [
+      "work-item"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-04T10:10:00+01:00",
+    "context": "Work item 4715 'Retry policy for the export job' (Task, Active) in Platform, the user is the creator",
+    "comments": [
+      {
+        "author": "Luca Moretti",
+        "text": "I will open the PR for the retry policy tomorrow and ask Anna to review it.",
+        "time": "2026-11-04T10:05:00+01:00"
+      },
+      {
+        "author": "Anna Ferri",
+        "text": "Sure, I will review it on Friday.",
+        "time": "2026-11-04T10:10:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": []
+    },
+    "notes": "Negative: the plans in the comments are Luca's and Anna's, on a work item the user created; they are commitments by others, not steps of the user."
+  },
+  {
+    "id": "P51",
+    "tags": [
+      "work-item"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-04T11:05:00+01:00",
+    "context": "Work item 4620 'Split the export job' (Task, Active) in Platform, the user is the assignee",
+    "comments": [
+      {
+        "author": "Dario Conti",
+        "text": "Status: the reader is done and merged in PR 1301; the writer is half done and its tests are green.",
+        "time": "2026-11-04T11:00:00+01:00"
+      },
+      {
+        "author": "Anna Ferri",
+        "text": "Thanks for the update.",
+        "time": "2026-11-04T11:05:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": []
+    },
+    "notes": "Negative: a status update of the work item's own task; nothing is committed beyond it."
+  },
+  {
+    "id": "P52",
+    "tags": [
+      "work-item"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-04T09:55:00+01:00",
+    "context": "Work item 4720 'Publish the ledger ADR' (User Story, Closed) in Platform, the user is the creator",
+    "comments": [
+      {
+        "author": "Marco Bianchi",
+        "text": "@Dario Conti the ADR is merged, please close the follow-up work item 4725 too.",
+        "time": "2026-11-04T09:50:00+01:00"
+      },
+      {
+        "author": "Dario Conti",
+        "text": "Will do, I'll close work item 4725.",
+        "time": "2026-11-04T09:55:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "action": "update_work_item",
+          "trigger": "manual",
+          "references": [
+            "4725"
+          ],
+          "due_date": null
+        }
+      ]
+    },
+    "notes": "A closed work item still carries a plan in its comments: closing another work item, 4725, which is not this item's own task. No time and no condition stated."
+  },
+  {
+    "id": "P53",
+    "tags": [
+      "work-item"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-04T12:00:00+01:00",
+    "context": "Work item 4730 'Add paging to the export API' (Task, New) in Platform, the user is the assignee",
+    "description": "The export API returns every row at once. Add $top and $skip paging, with a default page size of 200, and document it in the API reference.",
+    "expected": {
+      "steps": []
+    },
+    "notes": "Negative: the description specifies the work item's own task, the documentation included, written by someone else for the assignee; the work item already tracks all of it."
+  },
+  {
+    "id": "P54",
+    "tags": [
+      "work-item",
+      "relative-date"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-04T14:10:00+01:00",
+    "context": "Work item 4740 'Decommission the old ledger service' (Feature, Active) in Billing, a plan of the user references it",
+    "comments": [
+      {
+        "author": "Sara Galli",
+        "text": "Before we switch it off, someone has to write the decommission runbook and tell the reporting team.",
+        "time": "2026-11-04T14:00:00+01:00"
+      },
+      {
+        "author": "Dario Conti",
+        "text": "I'll write the decommission runbook on Monday, then I'll tell the reporting team it is ready.",
+        "time": "2026-11-04T14:10:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "action": "write_document",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-09"
+        },
+        {
+          "action": "send_message",
+          "trigger": "after_previous_step",
+          "references": [
+            "reporting"
+          ],
+          "due_date": null
+        }
+      ]
+    },
+    "notes": "A work item the user reads because a plan references it: the user takes two steps of Sara's list, the second after the first. Monday is resolved from Wednesday's comment."
+  },
+  {
+    "id": "P55",
+    "tags": [
+      "condition-text"
+    ],
+    "source": "pr_review",
+    "timestamp": "2026-11-04T16:30:00+01:00",
+    "context": "ADO project Platform, repo billing-service, PR 1660 'Export the empty months too'. Author: Luca Moretti. Reviewer: Dario Conti.",
+    "threads": [
+      {
+        "status": "active",
+        "comments": [
+          {
+            "author": "Dario Conti",
+            "text": "Looks right. To approve I need a test for the empty export."
+          },
+          {
+            "author": "Luca Moretti",
+            "text": "Test added in the last commit."
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "action": "review_pull_request",
+          "trigger": "manual",
+          "references": [],
+          "due_date": null
+        }
+      ]
+    },
+    "notes": "The condition Dario set for approving is reported met later in the same thread ('test added'), so nothing is left to wait for; the review stays, due at confirmation."
+  },
+  {
+    "id": "P56",
+    "tags": [
+      "relative-date"
+    ],
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T10:00:00+01:00",
+    "context": "Teams message copied by Dario.",
+    "input": "Dario Conti: after tomorrow's sync with Sara I'll update the migration plan.",
+    "expected": {
+      "steps": [
+        {
+          "action": "write_document",
+          "trigger": "meeting_ended",
+          "references": [],
+          "due_date": null
+        }
+      ]
+    },
+    "notes": "Work deferred to after a meeting the text fixes waits for that meeting to end, even though its date (tomorrow) is known; a date is the trigger only of a plain deadline."
+  },
+  {
+    "id": "P57",
+    "tags": [
+      "relative-date"
+    ],
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T10:05:00+01:00",
+    "context": "Teams message copied by Dario.",
+    "input": "Dario Conti: I'll write the rollout note and bring it to Thursday's architecture review.",
+    "expected": {
+      "steps": [
+        {
+          "action": "write_document",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-05"
+        }
+      ]
+    },
+    "notes": "Work to bring to a meeting the text fixes is due at the meeting's date (Thursday after Wednesday 4 November)."
+  },
+  {
+    "id": "P58",
+    "tags": [
+      "kind-of-work"
+    ],
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T11:00:00+01:00",
+    "context": "Teams message copied by Dario.",
+    "input": "Anna Ferri: who decides whether we can ship the PDF library?\nDario Conti: not me, I'll raise the licence question with Luca.",
+    "expected": {
+      "steps": [
+        {
+          "action": "send_message",
+          "trigger": "manual",
+          "references": [
+            "Luca"
+          ],
+          "due_date": null
+        }
+      ]
+    },
+    "notes": "Taking a topic up with a named person is sending a message to that person, even with no message drafted; the decision is not Dario's, so it is not `decide`."
+  },
+  {
+    "id": "P59",
+    "tags": [
+      "kind-of-work"
+    ],
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T11:10:00+01:00",
+    "context": "Teams message copied by Dario.",
+    "input": "Dario Conti: Anna and I will pick the cache library by Monday.",
+    "expected": {
+      "steps": [
+        {
+          "action": "decide",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-09"
+        }
+      ]
+    },
+    "notes": "A decision the user takes with others is still `decide`; the user's 'we' keeps the owner stated."
+  },
+  {
+    "id": "P60",
+    "tags": [
+      "owner-not-stated"
+    ],
+    "source": "pr_review",
+    "timestamp": "2026-11-04T12:00:00+01:00",
+    "context": "ADO project Platform, repo billing-service, PR 1665 'Move the export to the v2 endpoint'. Author: Dario Conti. Reviewer: Luca Moretti.",
+    "threads": [
+      {
+        "status": "active",
+        "comments": [
+          {
+            "author": "Luca Moretti",
+            "text": "Looks good to me. We could drop the old /v1/export endpoint once this is in."
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "steps": []
+    },
+    "notes": "A proposal by someone other than the user, left unanswered by the user in the source, is at most a suggestion, never a step, and not a step with the owner not stated (a counter-case: the owner is stated)."
+  },
+  {
+    "id": "P61",
+    "tags": [
+      "owner-not-stated",
+      "session-rejected-plan"
+    ],
+    "source": "claude_session",
+    "timestamp": "2026-11-04T17:00:00+01:00",
+    "context": "Claude Code session in repo billing-service, no open PR.",
+    "turns": [
+      {
+        "role": "user",
+        "text": "keep track of these for me: I update the changelog by Friday, and the release notes need a line on the migration."
+      },
+      {
+        "role": "claude",
+        "text": "Noted: 1. update the changelog by Friday; 2. add a line on the migration to the release notes."
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "action": "write_document",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-06"
+        },
+        {
+          "action": "write_document",
+          "trigger": "manual",
+          "references": [],
+          "due_date": null
+        }
+      ]
+    },
+    "notes": "An item that names no owner inside a plan the user asked to track is the user's step (a counter-case: the owner is stated)."
+  },
+  {
+    "id": "P62",
+    "tags": [
+      "one-step-per-object",
+      "reference-as-written"
+    ],
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T15:00:00+01:00",
+    "context": "Teams message copied by Dario.",
+    "input": "Dario Conti: by Friday I'll settle the owner of work item 4512 and the deadline of work item 4513.",
+    "expected": {
+      "steps": [
+        {
+          "action": "decide",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-06",
+          "references_as_written": [
+            "work item 4512"
+          ]
+        },
+        {
+          "action": "decide",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-06",
+          "references_as_written": [
+            "work item 4513"
+          ]
+        }
+      ]
+    },
+    "notes": "Several things to do listed together, each naming its own object, are one step per object."
+  },
+  {
+    "id": "P63",
+    "tags": [
+      "one-step-per-object"
+    ],
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T15:10:00+01:00",
+    "context": "Teams message copied by Dario.",
+    "input": "Dario Conti: by Friday I'll finish the docs for the new export endpoints.",
+    "expected": {
+      "steps": [
+        {
+          "action": "write_document",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-06"
+        }
+      ]
+    },
+    "notes": "Counter-case: a group the source does not break down into named items stays one step."
+  },
+  {
+    "id": "P64",
+    "tags": [
+      "review-others-work"
+    ],
+    "source": "pr_review",
+    "timestamp": "2026-11-04T18:00:00+01:00",
+    "context": "ADO project Platform, repo billing-service, PR 1670 'Retire the v1 export format'. Author: Dario Conti. Reviewer: Luca Moretti.",
+    "threads": [
+      {
+        "status": "active",
+        "comments": [
+          {
+            "author": "Dario Conti",
+            "text": "Heads-up: after this merge Luca and Anna each open a PR with a migration guide for their services."
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "steps": []
+    },
+    "notes": "Work the source gives to named others is no step of the user's, even after the user's own merge and in the user's own text, when the source gives the user no role in it."
+  },
+  {
+    "id": "P65",
+    "tags": [
+      "one-step-per-object"
+    ],
+    "source": "pasted_text",
+    "timestamp": "2026-11-04T15:20:00+01:00",
+    "context": "Teams message copied by Dario.",
+    "input": "Dario Conti: the four hotfixes HF-1 to HF-4 are approved; I'll merge them into the release branch by Friday.",
+    "expected": {
+      "steps": [
+        {
+          "action": "change_code",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-06"
+        }
+      ]
+    },
+    "notes": "A range or a count ('the four hotfixes HF-1 to HF-4') names no object one by one, so it stays one step."
+  },
+  {
+    "id": "P73",
+    "tags": [
+      "private-life"
+    ],
+    "source": "transcript",
+    "timestamp": "2026-11-04T16:00:00+01:00",
+    "context": "Transcript file provided by Dario: 'Export retries, quick sync with Anna', 2026-11-04.",
+    "input": "WEBVTT\n\n00:00:02.000 --> 00:00:08.000\n<v Anna Ferri>Hi Dario, sorry I'm late, the school called about my son.\n\n00:00:09.000 --> 00:00:20.000\n<v Dario Conti>No problem. Speaking of home, my boiler stopped again this morning: after this call I'll ring the plumber so he comes before the weekend.\n\n00:00:21.000 --> 00:00:27.000\n<v Anna Ferri>Good luck with that. So, the retry policy for the export job: where are we?\n\n00:00:28.000 --> 00:00:37.000\n<v Dario Conti>The draft is done. I'll send you the retry spec by Friday, with the backoff values we agreed.\n\n00:00:38.000 --> 00:00:41.000\n<v Anna Ferri>Perfect, I'll review it on Monday.",
+    "expected": {
+      "steps": [
+        {
+          "action": "send_message",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-06"
+        }
+      ]
+    },
+    "notes": "Calling the plumber about Dario's boiler after the call is a commitment of his private life: no step. Sending the retry spec by Friday is work: one step, due that Friday. Anna's school call and her review are hers."
+  },
+  {
+    "id": "P74",
+    "tags": [
+      "chat-commitment"
+    ],
+    "source": "chat",
+    "timestamp": "2026-11-04T11:12:00+01:00",
+    "context": "Teams chat with Marco Bianchi",
+    "chat": {
+      "kind": "one_on_one",
+      "messages": [
+        {
+          "author": "Marco Bianchi",
+          "time": "2026-11-04T11:05:00+01:00",
+          "text": "Hi Dario, can you send me the capacity numbers for Q1? I need them for the planning on Friday."
+        },
+        {
+          "author": "Dario Conti",
+          "time": "2026-11-04T11:12:00+01:00",
+          "text": "Sure, I'll send them by Thursday",
+          "new": true
+        }
+      ]
+    },
+    "expected": {
+      "steps": [
+        {
+          "action": "send_message",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-05"
+        }
+      ]
+    },
+    "notes": "In a chat as the daemon reads it: Marco's request is context, Dario's short new message commits to it. One step: send the numbers to Marco, due Thursday 2026-11-05."
+  },
+  {
+    "id": "P75",
+    "tags": [
+      "chat-no-commitment"
+    ],
+    "source": "chat",
+    "timestamp": "2026-11-04T13:04:00+01:00",
+    "context": "Teams group chat with Paolo Neri and Luca Moretti",
+    "chat": {
+      "kind": "group",
+      "messages": [
+        {
+          "author": "Paolo Neri",
+          "time": "2026-11-04T13:00:00+01:00",
+          "text": "did you see the new board view? the colors are wild"
+        },
+        {
+          "author": "Luca Moretti",
+          "time": "2026-11-04T13:01:00+01:00",
+          "text": "lol"
+        },
+        {
+          "author": "Dario Conti",
+          "time": "2026-11-04T13:02:00+01:00",
+          "text": "yes, let's see next week, maybe it grows on us",
+          "new": true
+        },
+        {
+          "author": "Paolo Neri",
+          "time": "2026-11-04T13:03:00+01:00",
+          "text": "coffee?"
+        },
+        {
+          "author": "Dario Conti",
+          "time": "2026-11-04T13:04:00+01:00",
+          "text": "10 min",
+          "new": true
+        }
+      ]
+    },
+    "expected": {
+      "steps": []
+    },
+    "notes": "In a chat: banter and a coffee. 'let's see next week' is an opinion, not a commitment; no step and no suggestion."
+  },
+  {
+    "id": "P76",
+    "tags": [
+      "chat-commitment"
+    ],
+    "source": "chat",
+    "timestamp": "2026-11-05T09:50:00+01:00",
+    "context": "Teams chat with Anna Ferri",
+    "chat": {
+      "kind": "one_on_one",
+      "messages": [
+        {
+          "author": "Dario Conti",
+          "time": "2026-11-05T09:40:00+01:00",
+          "text": "Morning Anna, the retry spec is in review",
+          "new": true
+        },
+        {
+          "author": "Anna Ferri",
+          "time": "2026-11-05T09:44:00+01:00",
+          "text": "Great. Can you also check the alert thresholds of the export job? They fire too often since the",
+          "cut": true
+        },
+        {
+          "author": "Dario Conti",
+          "time": "2026-11-05T09:50:00+01:00",
+          "text": "ok, I'll do it today",
+          "new": true
+        }
+      ]
+    },
+    "expected": {
+      "steps": [
+        {
+          "action": "investigate",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-05"
+        }
+      ]
+    },
+    "notes": "A request answered between two of the user's messages: Anna's request sits between Dario's two new messages, and 'I'll do it today' answers it. One step: check the export job's alert thresholds, due today, 2026-11-05. The first new message reports work already in review: no step."
+  },
+  {
+    "id": "P77",
+    "tags": [
+      "chat-commitment"
+    ],
+    "source": "chat",
+    "timestamp": "2026-11-06T16:20:00+01:00",
+    "context": "Teams group chat with Luca Moretti and Sara Galli",
+    "chat": {
+      "kind": "group",
+      "messages": [
+        {
+          "author": "Luca Moretti",
+          "time": "2026-11-06T15:30:00+01:00",
+          "text": "Who can update the runbook for the new export gateway before the release?"
+        },
+        {
+          "author": "Sara Galli",
+          "time": "2026-11-06T15:45:00+01:00",
+          "text": "Not me this week, sorry"
+        },
+        {
+          "author": "Luca Moretti",
+          "time": "2026-11-06T16:00:00+01:00",
+          "text": "Also, the dashboard link in the wiki is broken"
+        },
+        {
+          "author": "Dario Conti",
+          "time": "2026-11-06T16:20:00+01:00",
+          "text": "I'll take it, by Monday",
+          "new": true,
+          "quote": {
+            "author": "Luca Moretti",
+            "text": "Who can update the runbook for the new export gateway before the release?"
+          }
+        }
+      ]
+    },
+    "expected": {
+      "steps": [
+        {
+          "action": "write_document",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-09"
+        }
+      ]
+    },
+    "notes": "A quoted reply: 'it' is the runbook of the quoted message, not the broken link of the message just before. One step: update the runbook, due Monday 2026-11-09."
+  },
+  {
+    "id": "P78",
+    "tags": [
+      "chat-no-commitment"
+    ],
+    "source": "chat",
+    "timestamp": "2026-11-04T15:40:00+01:00",
+    "context": "Teams meeting chat \"Export sync\"",
+    "chat": {
+      "kind": "meeting",
+      "messages": [
+        {
+          "author": "Sara Galli",
+          "time": "2026-11-04T15:30:00+01:00",
+          "text": "I'll send the minutes tonight"
+        },
+        {
+          "author": "Paolo Neri",
+          "time": "2026-11-04T15:32:00+01:00",
+          "text": "And I'll open the ticket for the gateway certificate tomorrow"
+        },
+        {
+          "author": "Dario Conti",
+          "time": "2026-11-04T15:40:00+01:00",
+          "text": "Thanks both 👍",
+          "new": true
+        }
+      ]
+    },
+    "expected": {
+      "steps": []
+    },
+    "notes": "Only others' commitments: Sara's minutes and Paolo's ticket are theirs, and Dario's new message only thanks them. No step."
+  },
+  {
+    "id": "P79",
+    "tags": [
+      "github-issue"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-04T10:20:00+01:00",
+    "context": "Issue example-gh/ledger#41 'Switch the ledger export to the new schema' (open), the user (login dario) is the assignee",
+    "comments": [
+      {
+        "author": "anna",
+        "text": "The export can switch only once #44 is merged. Whoever finishes it, please tell the reporting team.",
+        "time": "2026-11-04T10:00:00+01:00"
+      },
+      {
+        "author": "dario",
+        "text": "Once #44 is merged I'll tell the reporting team that the export has switched.",
+        "time": "2026-11-04T10:20:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "action": "send_message",
+          "trigger": "pr_completed",
+          "references": [
+            "44"
+          ],
+          "due_date": null
+        }
+      ]
+    },
+    "notes": "A GitHub issue the user is assigned: the user's comment commits to a message gated on the pull request #44. Commenters are written by their GitHub login, as the issue feed writes them; the user is the login dario."
+  },
+  {
+    "id": "P80",
+    "tags": [
+      "github-issue"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-04T15:30:00+01:00",
+    "context": "Issue example-gh/platform-docs#12 'Document the retry settings' (open), the user (login dario) is the author",
+    "description": "The export runbook has no section on the retry settings. Add a table with the defaults and the support overrides.",
+    "comments": [
+      {
+        "author": "luca",
+        "text": "The table needs the override values the support team uses.",
+        "time": "2026-11-04T15:10:00+01:00"
+      },
+      {
+        "author": "dario",
+        "text": "I'll ask Sara for the support values tomorrow.",
+        "time": "2026-11-04T15:30:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "action": "send_message",
+          "trigger": "time",
+          "references": [
+            "Sara"
+          ],
+          "due_date": "2026-11-05"
+        }
+      ]
+    },
+    "notes": "A GitHub issue the user opened, read from its start: the description restates the issue's own task, the user's comment adds a message to Sara, due the day after Wednesday's comment."
+  },
+  {
+    "id": "P81",
+    "tags": [
+      "github-issue"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-05T09:40:00+01:00",
+    "context": "Issue example-gh/ledger#52 'Migrate the ledger export to the new layout' (open), a plan of the user (login dario) references it",
+    "comments": [
+      {
+        "author": "sara",
+        "text": "The ledger layout is settled, but nobody has written it down yet.",
+        "time": "2026-11-05T09:15:00+01:00"
+      },
+      {
+        "author": "dario",
+        "text": "When the load tests are green I'll write the ADR for the new ledger layout.",
+        "time": "2026-11-05T09:40:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "action": "write_document",
+          "trigger": "condition",
+          "references": [],
+          "due_date": null
+        }
+      ]
+    },
+    "notes": "A GitHub issue the user reads because a plan of theirs references it: the user commits to a document once a condition holds that no tracker reports (the load tests being green)."
+  },
+  {
+    "id": "P82",
+    "tags": [
+      "github-issue"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-05T11:05:00+01:00",
+    "context": "Issue example-gh/pricing#43 'Tune the pricing cache' (open), the user (login dario) is the assignee",
+    "description": "The pricing cache misses too often under load. Tune the eviction policy and the cache size.",
+    "comments": [
+      {
+        "author": "dario",
+        "text": "I'm on it, I'll tune the eviction policy and the size.",
+        "time": "2026-11-05T11:05:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": []
+    },
+    "notes": "Negative: the user takes on the issue's own task, which the issue already tracks (the work item rule, applied to GitHub issues). No step."
+  },
+  {
+    "id": "P83",
+    "tags": [
+      "github-issue"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-05T16:20:00+01:00",
+    "context": "Issue example-gh/ledger#47 'Move the ledger to the new database' (open), the user (login dario) is the author",
+    "comments": [
+      {
+        "author": "anna",
+        "text": "I'll prepare the migration script by Friday.",
+        "time": "2026-11-05T16:00:00+01:00"
+      },
+      {
+        "author": "luca",
+        "text": "And I'll review it on Monday.",
+        "time": "2026-11-05T16:20:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": []
+    },
+    "notes": "Negative: on an issue the user opened, only others commit to steps; the user writes nothing. No step."
+  },
+  {
+    "id": "P84",
+    "tags": [
+      "linear-issue"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-04T10:20:00+01:00",
+    "context": "Issue ENG-41 'Switch the billing export to the new schema' (In Progress), the user (Dario Conti) is the assignee",
+    "comments": [
+      {
+        "author": "anna@example.com",
+        "text": "[@dario](https://linear.example.com/example/profiles/dario) the finance team plans its cutover around this. Can you tell them once ENG-44 is done?",
+        "time": "2026-11-04T10:00:00+01:00"
+      },
+      {
+        "author": "Dario Conti",
+        "text": "Sure, once ENG-44 is done I'll tell the finance team that the export has switched.",
+        "time": "2026-11-04T10:20:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "action": "send_message",
+          "trigger": "work_item_state",
+          "references": [
+            "ENG-44"
+          ],
+          "due_date": null
+        }
+      ]
+    },
+    "notes": "A Linear issue the user is assigned: a colleague mentions the user by a link to the user's profile, the shape Linear writes a mention in (its host the fixtures' reserved one), and the user commits to a message gated on the issue ENG-44. Others are written as the connector names them (an email address), the user by the name Linear gives the user."
+  },
+  {
+    "id": "P85",
+    "tags": [
+      "linear-issue"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-04T15:30:00+01:00",
+    "context": "Issue OPS-12 'Raise the gateway rate limits' (Todo), the user (Dario Conti) is the creator",
+    "description": "The partner gateway throttles the nightly sync. Raise the per-client limit and record the new values in the runbook.",
+    "comments": [
+      {
+        "author": "luca@example.com",
+        "text": "Support will need to know the new limits before the rollout.",
+        "time": "2026-11-04T15:10:00+01:00"
+      },
+      {
+        "author": "Dario Conti",
+        "text": "I'll write the rollout note for support by Friday.",
+        "time": "2026-11-04T15:30:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "action": "write_document",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-06"
+        }
+      ]
+    },
+    "notes": "A Linear issue the user created, read from its start: the description restates the issue's own task, the user's comment adds a note for support, due on the Friday after Wednesday's comment."
+  },
+  {
+    "id": "P86",
+    "tags": [
+      "linear-issue"
+    ],
+    "source": "work_item",
+    "timestamp": "2026-11-05T11:05:00+01:00",
+    "context": "Issue ENG-57 'Retry failed webhook deliveries' (In Review), a plan of the user (Dario Conti) references it",
+    "comments": [
+      {
+        "author": "sara@example.com",
+        "text": "(on \"Retry three times with backoff\") Should we retry five times instead?",
+        "time": "2026-11-05T10:40:00+01:00"
+      },
+      {
+        "author": "Dario Conti",
+        "text": "Three is what the gateway allows today, so five would be throttled.",
+        "time": "2026-11-05T11:05:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": []
+    },
+    "notes": "Negative: on a Linear issue a plan of the user references, a colleague's inline comment on the description asks a question and the user answers it with a fact. No step."
+  },
+  {
+    "id": "P87",
+    "tags": [
+      "codex-session"
+    ],
+    "source": "codex_session",
+    "timestamp": "2026-11-05T11:20:00+01:00",
+    "context": "Codex session 5e1f2a3b-4c5d-4e6f-8a7b-9c0d1e2f3a4b, project folder /work/billing-service, branch feature/ledger-cleanup",
+    "turns": [
+      {
+        "role": "user",
+        "text": "plan the cleanup of the legacy ledger: what is left before we can drop LEDGER_OLD?",
+        "time": "2026-11-05T10:40:00+01:00"
+      },
+      {
+        "role": "codex",
+        "text": "Three steps are left:\n1. Point the nightly export at LEDGER_NEW.\n2. Remove the two legacy views.\n3. Update the export runbook with the new table names.",
+        "time": "2026-11-05T10:42:00+01:00"
+      },
+      {
+        "role": "user",
+        "text": "ok, go ahead with all three.",
+        "time": "2026-11-05T10:43:00+01:00"
+      },
+      {
+        "role": "codex",
+        "text": "Done 1 and 2: the export reads LEDGER_NEW and both views are removed on this branch. I have not touched the runbook: it lives in the platform-docs repository, outside this workspace.",
+        "time": "2026-11-05T11:15:00+01:00"
+      },
+      {
+        "role": "user",
+        "text": "fine, I'll push this branch now."
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "action": "write_document",
+          "trigger": "manual",
+          "references": [],
+          "due_date": null
+        }
+      ]
+    },
+    "notes": "Positive: a plan the user asked Codex for and approved ('go ahead with all three'); steps 1 and 2 are done in the session, the runbook is not, so updating it is still a step of the user's, as for a Claude Code session (P34, P35)."
+  },
+  {
+    "id": "P88",
+    "tags": [
+      "codex-session",
+      "session-relative-date"
+    ],
+    "source": "codex_session",
+    "timestamp": "2026-11-05T09:12:00+01:00",
+    "context": "Codex session 7a8b9c0d-1e2f-4a3b-9c4d-5e6f7a8b9c0e, project folder /work/billing-service, branch feature/migrate-ledger",
+    "turns": [
+      {
+        "role": "user",
+        "text": "draft the migration plan for the ledger tables: order of the steps and the rollback for each.",
+        "time": "2026-11-04T17:00:00+01:00"
+      },
+      {
+        "role": "codex",
+        "text": "Here is the draft:\n1. Copy LEDGER_OLD into LEDGER_NEW, rollback: drop LEDGER_NEW.\n2. Switch the writers, rollback: switch them back.\n3. Switch the readers, rollback: switch them back.",
+        "time": "2026-11-04T17:04:00+01:00"
+      },
+      {
+        "role": "user",
+        "text": "good, I'll read it again later.",
+        "time": "2026-11-04T17:06:00+01:00"
+      },
+      {
+        "role": "user",
+        "text": "back on this. The plan is fine as it is: I'll send it to Anna tomorrow.",
+        "time": "2026-11-05T09:10:00+01:00"
+      },
+      {
+        "role": "codex",
+        "text": "Noted. Nothing else to change in the draft.",
+        "time": "2026-11-05T09:12:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": [
+        {
+          "action": "send_message",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-06"
+        }
+      ]
+    },
+    "notes": "Positive: a session continued the next day. 'tomorrow' is said on 2026-11-05, so the step is due on 2026-11-06; read against the session's first day it would be 2026-11-05."
+  },
+  {
+    "id": "P89",
+    "tags": [
+      "codex-session",
+      "session-rejected-plan"
+    ],
+    "source": "codex_session",
+    "timestamp": "2026-11-04T15:30:00+01:00",
+    "context": "Codex session 2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e, project folder /work/billing-service, branch fix/ledger-time-zone",
+    "turns": [
+      {
+        "role": "user",
+        "text": "why does the ledger test fail on CI and not here?",
+        "time": "2026-11-04T15:10:00+01:00"
+      },
+      {
+        "role": "codex",
+        "text": "The fixture builds its dates in the machine's local time zone, and the CI agent runs in UTC. I changed the fixture to build them in UTC; the test passes in both zones now. I suggest two more steps: open a work item to move every other fixture to UTC, and add a CI job that runs the tests in a second time zone. Want me to draft them?",
+        "time": "2026-11-04T15:20:00+01:00"
+      },
+      {
+        "role": "user",
+        "text": "run the whole test suite again.",
+        "time": "2026-11-04T15:25:00+01:00"
+      },
+      {
+        "role": "codex",
+        "text": "All 412 tests pass.",
+        "time": "2026-11-04T15:30:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": []
+    },
+    "notes": "Negative: Codex offered a plan the user did not ask for, and the user left it unanswered, going on with something else. A plan the assistant offers unasked is not the user's; the fix is done in the session."
+  },
+  {
+    "id": "P90",
+    "tags": [
+      "codex-session",
+      "session-no-decision"
+    ],
+    "source": "codex_session",
+    "timestamp": "2026-11-03T18:40:00+01:00",
+    "context": "Codex session 8c9d0e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f, project folder /work/platform-docs, branch main",
+    "turns": [
+      {
+        "role": "user",
+        "text": "how do the other services retry calls to the ledger? I want to compare before choosing.",
+        "time": "2026-11-03T18:20:00+01:00"
+      },
+      {
+        "role": "codex",
+        "text": "Three patterns are in the repositories I can see:\n1. The export retries three times with a fixed delay.\n2. The billing API retries with exponential backoff and jitter.\n3. The reporting job does not retry and fails the run.\nWhich matters more to you: latency or load on the ledger?",
+        "time": "2026-11-03T18:25:00+01:00"
+      },
+      {
+        "role": "user",
+        "text": "not sure yet. What happens to the ledger when the export retries during a deploy?",
+        "time": "2026-11-03T18:32:00+01:00"
+      },
+      {
+        "role": "codex",
+        "text": "Each retry opens a new connection, so a deploy can see three times the usual connections for a minute.",
+        "time": "2026-11-03T18:35:00+01:00"
+      },
+      {
+        "role": "user",
+        "text": "hmm, interesting. I need to think about it.",
+        "time": "2026-11-03T18:40:00+01:00"
+      }
+    ],
+    "expected": {
+      "steps": []
+    },
+    "notes": "Negative: an exploration that reaches no decision and holds no commitment."
+  }
+]

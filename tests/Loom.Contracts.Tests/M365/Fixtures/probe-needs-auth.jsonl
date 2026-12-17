@@ -1,0 +1,1 @@
+{"type":"system","subtype":"init","cwd":"/tmp/loom-cli-0f3c9a1e5b7d4c2a8e6f1b3d5a7c9e0f","session_id":"5b0c2e7a-0000-4000-8000-000000000002","tools":["mcp__claude_ai_Microsoft_365__authenticate"],"mcp_servers":[{"name":"claude.ai Microsoft 365","status":"needs-auth"}],"model":"claude-haiku-5-5","permissionMode":"dontAsk","apiKeySource":"none"}

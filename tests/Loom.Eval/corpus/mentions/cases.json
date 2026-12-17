@@ -1,0 +1,345 @@
+[
+  {
+    "id": "M01",
+    "tags": ["mention-case"],
+    "notes": "The basic case: the reply says the three files are in.",
+    "conditions": [
+      { "id": "c1", "text": "Files 04, 05 and 22 are in PR 1301", "step": "Review the migration files", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Luca Moretti", "time": "2026-11-06T10:15:00+01:00", "text": "@Dario Conti added the three files, 04, 05 and 22. Ready for your review.", "source": "PR 1301 \"Migrate the ledger tables\"" }
+    ],
+    "expected": { "matches": [ { "condition": "c1", "mention": "m1", "evidence": "added the three files, 04, 05 and 22" } ] }
+  },
+  {
+    "id": "M02",
+    "tags": ["mention-case"],
+    "notes": "Negative, not yet: the subject is the condition's, but the mention says it has not happened.",
+    "conditions": [
+      { "id": "c1", "text": "The staging environment is ready for the load test", "step": "Run the load test on staging", "source": "Claude Code session in repo billing-service" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Paolo Neri", "time": "2026-11-05T16:40:00+01:00", "text": "@Dario Conti staging is not ready yet, the database restore is still running. I will ping you when it is done.", "source": "PR 1388 \"Load test harness for the export job\"" }
+    ],
+    "expected": { "matches": [] }
+  },
+  {
+    "id": "M03",
+    "tags": ["mention-case"],
+    "notes": "Negative, another subject: the author of the awaited event mentions the user about something else.",
+    "conditions": [
+      { "id": "c1", "text": "Anna confirms the budget for the second cluster", "step": "Order the second cluster", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Anna Ferri", "time": "2026-11-05T11:05:00+01:00", "text": "@Dario Conti can you also review the naming in the export job? The rest looks fine to me.", "source": "PR 1402 \"ADR-021: tenant isolation\"" }
+    ],
+    "expected": { "matches": [] }
+  },
+  {
+    "id": "M04",
+    "tags": ["mention-case"],
+    "notes": "Positive in other words: \"fine with the clause as written\" is the sign-off.",
+    "conditions": [
+      { "id": "c1", "text": "Legal signs off on the data retention clause", "step": "Merge the retention policy ADR", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Elena Rossi", "time": "2026-11-09T09:20:00+01:00", "text": "@Dario Conti legal is fine with the retention clause as written, you can go ahead.", "source": "PR 1415 \"ADR-022: data retention\"" }
+    ],
+    "expected": { "matches": [ { "condition": "c1", "mention": "m1", "evidence": "legal is fine with the retention clause as written" } ] }
+  },
+  {
+    "id": "M05",
+    "tags": ["mention-case"],
+    "notes": "Negative, met only in part: two of the three files.",
+    "conditions": [
+      { "id": "c1", "text": "Files 04, 05 and 22 are in PR 1301", "step": "Review the migration files", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Luca Moretti", "time": "2026-11-06T10:15:00+01:00", "text": "@Dario Conti added 04 and 05; 22 needs another day, the mapping is not settled.", "source": "PR 1301 \"Migrate the ledger tables\"" }
+    ],
+    "expected": { "matches": [] }
+  },
+  {
+    "id": "M06",
+    "tags": ["mention-case"],
+    "notes": "Negative, another PR with the same words: the condition is about PR 1301, the mention says the scripts are in PR 1402.",
+    "conditions": [
+      { "id": "c1", "text": "The migration scripts are in PR 1301", "step": "Review the migration scripts", "source": "Thread on PR 1301 \"Migrate the ledger tables\"" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Luca Moretti", "time": "2026-11-06T14:00:00+01:00", "text": "@Dario Conti the migration scripts are in, please have a look when you can.", "source": "PR 1402 \"ADR-021: tenant isolation\"" }
+    ],
+    "expected": { "matches": [] }
+  },
+  {
+    "id": "M07",
+    "tags": ["mention-case", "mention-check"],
+    "notes": "Three conditions, three mentions, one call: the results are in, the merge is done, the approval is not given yet (questions first).",
+    "conditions": [
+      { "id": "c1", "text": "The load test results are in", "step": "Write the capacity note", "source": "Claude Code session in repo billing-service" },
+      { "id": "c2", "text": "Marco has merged the schema change", "step": "Start the backfill job", "source": "Text pasted by the user" },
+      { "id": "c3", "text": "Sara approves the rollout plan", "step": "Announce the rollout date", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Paolo Neri", "time": "2026-11-10T09:10:00+01:00", "text": "@Dario Conti the load test results are in the shared folder, p95 is at 180 ms.", "source": "PR 1388 \"Load test harness for the export job\"" },
+      { "id": "m2", "author": "Sara Galli", "time": "2026-11-10T10:30:00+01:00", "text": "@Dario Conti I read the rollout plan. Two questions before I approve: who is on call, and how long is the rollback window?", "source": "PR 1421 \"Rollout plan for the ledger\"" },
+      { "id": "m3", "author": "Marco Bianchi", "time": "2026-11-10T11:45:00+01:00", "text": "@Dario Conti schema change merged, the pipeline is green.", "source": "PR 1409 \"Ledger schema v2\"" }
+    ],
+    "expected": {
+      "matches": [
+        { "condition": "c1", "mention": "m1", "evidence": "the load test results are in the shared folder" },
+        { "condition": "c2", "mention": "m3", "evidence": "schema change merged" }
+      ]
+    }
+  },
+  {
+    "id": "M08",
+    "tags": ["mention-case", "mention-check"],
+    "notes": "One mention that says two conditions happened: one match each, each with its own quote.",
+    "conditions": [
+      { "id": "c1", "text": "The ADR is approved", "step": "Start the tenant migration", "source": "Thread on PR 1402 \"ADR-021: tenant isolation\"" },
+      { "id": "c2", "text": "The threat model is linked from the ADR", "step": "Ask security for the review", "source": "Thread on PR 1402 \"ADR-021: tenant isolation\"" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Anna Ferri", "time": "2026-11-07T15:30:00+01:00", "text": "@Dario Conti the ADR is approved, and I linked the threat model from section 3.", "source": "PR 1402 \"ADR-021: tenant isolation\"" }
+    ],
+    "expected": {
+      "matches": [
+        { "condition": "c1", "mention": "m1", "evidence": "the ADR is approved" },
+        { "condition": "c2", "mention": "m1", "evidence": "I linked the threat model from section 3" }
+      ]
+    }
+  },
+  {
+    "id": "M09",
+    "tags": ["mention-case"],
+    "notes": "Negative, a promise: the mention says it will happen tomorrow.",
+    "conditions": [
+      { "id": "c1", "text": "Luca has rerun the benchmarks on the new hardware", "step": "Update the sizing table", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Luca Moretti", "time": "2026-11-05T18:00:00+01:00", "text": "@Dario Conti I will rerun the benchmarks on the new hardware tomorrow morning.", "source": "PR 1395 \"Benchmark suite for ingest\"" }
+    ],
+    "expected": { "matches": [] }
+  },
+  {
+    "id": "M10",
+    "tags": ["mention-case"],
+    "notes": "Positive, the same condition as M09, done: the past tense and a result.",
+    "conditions": [
+      { "id": "c1", "text": "Luca has rerun the benchmarks on the new hardware", "step": "Update the sizing table", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Luca Moretti", "time": "2026-11-06T09:40:00+01:00", "text": "@Dario Conti reran the benchmarks on the new hardware: 12% faster on the ingest path.", "source": "PR 1395 \"Benchmark suite for ingest\"" }
+    ],
+    "expected": { "matches": [ { "condition": "c1", "mention": "m1", "evidence": "reran the benchmarks on the new hardware" } ] }
+  },
+  {
+    "id": "M11",
+    "tags": ["mention-case"],
+    "notes": "Negative, a question about the condition.",
+    "conditions": [
+      { "id": "c1", "text": "The feature flag is enabled in production", "step": "Tell support the new export is live", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Marco Bianchi", "time": "2026-11-11T08:50:00+01:00", "text": "@Dario Conti is the feature flag already enabled in production, or should I wait for your go?", "source": "PR 1430 \"Export v2 behind a flag\"" }
+    ],
+    "expected": { "matches": [] }
+  },
+  {
+    "id": "M12",
+    "tags": ["mention-case"],
+    "notes": "Negative, a condition of the author's own: \"once the hotfix is deployed\".",
+    "conditions": [
+      { "id": "c1", "text": "The hotfix is deployed to staging", "step": "Run the smoke tests", "source": "Claude Code session in repo billing-service" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Paolo Neri", "time": "2026-11-05T13:10:00+01:00", "text": "@Dario Conti once the hotfix is deployed to staging I can run the smoke tests with you.", "source": "PR 1433 \"Hotfix: export timeout\"" }
+    ],
+    "expected": { "matches": [] }
+  },
+  {
+    "id": "M13",
+    "tags": ["mention-case"],
+    "notes": "Positive, the same condition as M12, done, with a negation elsewhere in the comment.",
+    "conditions": [
+      { "id": "c1", "text": "The hotfix is deployed to staging", "step": "Run the smoke tests", "source": "Claude Code session in repo billing-service" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Paolo Neri", "time": "2026-11-05T15:25:00+01:00", "text": "@Dario Conti hotfix deployed to staging. No errors in the logs so far.", "source": "PR 1433 \"Hotfix: export timeout\"" }
+    ],
+    "expected": { "matches": [ { "condition": "c1", "mention": "m1", "evidence": "hotfix deployed to staging" } ] }
+  },
+  {
+    "id": "M14",
+    "tags": ["mention-case"],
+    "notes": "Negative, happened and undone: merged, then reverted.",
+    "conditions": [
+      { "id": "c1", "text": "The schema change is live on main", "step": "Start the backfill job", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Marco Bianchi", "time": "2026-11-10T17:05:00+01:00", "text": "@Dario Conti I merged the schema change but had to revert it, the migration failed on the replica.", "source": "PR 1409 \"Ledger schema v2\"" }
+    ],
+    "expected": { "matches": [] }
+  },
+  {
+    "id": "M15",
+    "tags": ["mention-case", "mention-check"],
+    "notes": "Two mentions by the same author: the first says not yet, the second says it happened.",
+    "conditions": [
+      { "id": "c1", "text": "Elena sends the signed contract", "step": "Book the onboarding with the vendor", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Elena Rossi", "time": "2026-11-12T09:00:00+01:00", "text": "@Dario Conti thanks for the reminder, the contract is with the director for signature.", "source": "PR 1440 \"Vendor integration skeleton\"" },
+      { "id": "m2", "author": "Elena Rossi", "time": "2026-11-12T16:20:00+01:00", "text": "@Dario Conti signed contract attached to the work item.", "source": "PR 1440 \"Vendor integration skeleton\"" }
+    ],
+    "expected": { "matches": [ { "condition": "c1", "mention": "m2", "evidence": "signed contract attached to the work item" } ] }
+  },
+  {
+    "id": "M16",
+    "tags": ["mention-case"],
+    "notes": "Negative, the right event by the wrong person: the condition waits on Anna's review, Luca did it.",
+    "conditions": [
+      { "id": "c1", "text": "Anna has reviewed the isolation section", "step": "Merge ADR-021", "source": "Thread on PR 1402 \"ADR-021: tenant isolation\"" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Luca Moretti", "time": "2026-11-06T12:00:00+01:00", "text": "@Dario Conti I reviewed the isolation section myself, Anna is still on holiday until Monday.", "source": "PR 1402 \"ADR-021: tenant isolation\"" }
+    ],
+    "expected": { "matches": [] }
+  },
+  {
+    "id": "M17",
+    "tags": ["mention-case"],
+    "notes": "Positive, written without a subject.",
+    "conditions": [
+      { "id": "c1", "text": "The rollback script is tested on a copy of production", "step": "Schedule the ledger migration", "source": "Thread on PR 1301 \"Migrate the ledger tables\"" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Sara Galli", "time": "2026-11-07T08:30:00+01:00", "text": "@Dario Conti rollback script tested on last night's copy of production, it took 4 minutes.", "source": "PR 1301 \"Migrate the ledger tables\"" }
+    ],
+    "expected": { "matches": [ { "condition": "c1", "mention": "m1", "evidence": "rollback script tested on last night's copy of production" } ] }
+  },
+  {
+    "id": "M18",
+    "tags": ["mention-case"],
+    "notes": "Negative, another number: bug 7718 is not bug 7781.",
+    "conditions": [
+      { "id": "c1", "text": "Bug 7781 is fixed", "step": "Rerun the nightly export", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Paolo Neri", "time": "2026-11-09T10:00:00+01:00", "text": "@Dario Conti bug 7718 is fixed in the nightly build.", "source": "PR 1436 \"Fix the CSV quoting\"" }
+    ],
+    "expected": { "matches": [] }
+  },
+  {
+    "id": "M19",
+    "tags": ["mention-case"],
+    "notes": "Positive, the number without its kind word.",
+    "conditions": [
+      { "id": "c1", "text": "Bug 7781 is fixed", "step": "Rerun the nightly export", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Paolo Neri", "time": "2026-11-09T11:30:00+01:00", "text": "@Dario Conti 7781 is fixed in the nightly build, the export no longer times out.", "source": "PR 1437 \"Fix the export timeout\"" }
+    ],
+    "expected": { "matches": [ { "condition": "c1", "mention": "m1", "evidence": "7781 is fixed in the nightly build" } ] }
+  },
+  {
+    "id": "M20",
+    "tags": ["mention-case", "mention-check"],
+    "notes": "Negative, two conditions and two mentions near them: a meeting moved, numbers still a draft.",
+    "conditions": [
+      { "id": "c1", "text": "The capacity numbers for Q1 are final", "step": "Send the Q1 plan to finance", "source": "Text pasted by the user" },
+      { "id": "c2", "text": "Marco confirms the date of the cutover", "step": "Tell the support team the cutover date", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Marco Bianchi", "time": "2026-11-12T10:10:00+01:00", "text": "@Dario Conti can we move the cutover meeting to Thursday?", "source": "PR 1421 \"Rollout plan for the ledger\"" },
+      { "id": "m2", "author": "Anna Ferri", "time": "2026-11-12T11:00:00+01:00", "text": "@Dario Conti the capacity numbers are still a draft, finance wants another pass.", "source": "PR 1444 \"Capacity model Q1\"" }
+    ],
+    "expected": { "matches": [] }
+  },
+  {
+    "id": "M21",
+    "tags": ["mention-case"],
+    "notes": "Positive, an approval in one word, with what follows from it.",
+    "conditions": [
+      { "id": "c1", "text": "Sara approves the rollout plan", "step": "Announce the rollout date", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Sara Galli", "time": "2026-11-11T14:00:00+01:00", "text": "@Dario Conti approved, go ahead with the rollout on Monday.", "source": "PR 1421 \"Rollout plan for the ledger\"" }
+    ],
+    "expected": { "matches": [ { "condition": "c1", "mention": "m1", "evidence": "approved, go ahead with the rollout on Monday" } ] }
+  },
+  {
+    "id": "M22",
+    "tags": ["mention-case"],
+    "notes": "Negative, scheduled: a date for the event is not the event.",
+    "conditions": [
+      { "id": "c1", "text": "The certificate is renewed", "step": "Remove the expiry warning from the status page", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Paolo Neri", "time": "2026-11-10T09:30:00+01:00", "text": "@Dario Conti the certificate renewal is scheduled for Friday night, I will confirm on Saturday.", "source": "PR 1446 \"Automate certificate checks\"" }
+    ],
+    "expected": { "matches": [] }
+  },
+  {
+    "id": "M23",
+    "tags": ["mention-case", "mention-check"],
+    "notes": "Met in two steps: the first mention is only part of it, the second completes it and says so.",
+    "conditions": [
+      { "id": "c1", "text": "Files 04, 05 and 22 are in PR 1301", "step": "Review the migration files", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Luca Moretti", "time": "2026-11-06T10:15:00+01:00", "text": "@Dario Conti added 04 and 05.", "source": "PR 1301 \"Migrate the ledger tables\"" },
+      { "id": "m2", "author": "Luca Moretti", "time": "2026-11-06T17:45:00+01:00", "text": "@Dario Conti and 22 is in too, that makes all three.", "source": "PR 1301 \"Migrate the ledger tables\"" }
+    ],
+    "expected": { "matches": [ { "condition": "c1", "mention": "m2", "evidence": "22 is in too, that makes all three" } ] }
+  },
+  {
+    "id": "M24",
+    "tags": ["mention-case"],
+    "notes": "Negative, another PR with the same words: \"this branch is ready for QA\" on a hotfix PR, not on the release.",
+    "conditions": [
+      { "id": "c1", "text": "The release branch is ready for QA", "step": "Book the QA slot for release 2.4", "source": "Thread on PR 1520 \"Release 2.4\"" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Luca Moretti", "time": "2026-11-13T09:15:00+01:00", "text": "@Dario Conti this branch is ready for QA.", "source": "PR 1533 \"Hotfix: export retry count\"" }
+    ],
+    "expected": { "matches": [] }
+  },
+  {
+    "id": "M25",
+    "tags": ["mention-case"],
+    "notes": "Positive, the user named in the middle of the comment.",
+    "conditions": [
+      { "id": "c1", "text": "Anna confirms the budget for the second cluster", "step": "Order the second cluster", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Anna Ferri", "time": "2026-11-09T12:20:00+01:00", "text": "Budget for the second cluster is confirmed, @Dario Conti, finance signed it off this morning.", "source": "PR 1444 \"Capacity model Q1\"" }
+    ],
+    "expected": { "matches": [ { "condition": "c1", "mention": "m1", "evidence": "Budget for the second cluster is confirmed" } ] }
+  },
+  {
+    "id": "M26",
+    "tags": ["mention-case"],
+    "notes": "Positive, written on a work item: a mention that names no item speaks of the work item it was written on, the one the condition names.",
+    "conditions": [
+      { "id": "c1", "text": "Anna has reviewed the rollback steps of work item 4620", "step": "Run the export migration in production", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Anna Ferri", "time": "2026-11-10T11:05:00+01:00", "text": "@Dario Conti I went through the rollback steps here, they are fine. Go ahead.", "source": "work item 4620 \"Split the export job\"" }
+    ],
+    "expected": { "matches": [ { "condition": "c1", "mention": "m1", "evidence": "I went through the rollback steps here, they are fine" } ] }
+  },
+  {
+    "id": "M27",
+    "tags": ["mention-case"],
+    "notes": "Negative, another work item with the same words: the mention names no item, so it speaks of work item 4630 it was written on, not of 4620 the condition names.",
+    "conditions": [
+      { "id": "c1", "text": "Anna has reviewed the rollback steps of work item 4620", "step": "Run the export migration in production", "source": "Text pasted by the user" }
+    ],
+    "mentions": [
+      { "id": "m1", "author": "Anna Ferri", "time": "2026-11-10T11:05:00+01:00", "text": "@Dario Conti I went through the rollback steps here, they are fine. Go ahead.", "source": "work item 4630 \"Ledger totals off by one cent\"" }
+    ],
+    "expected": { "matches": [] }
+  }
+]

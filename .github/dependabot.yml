@@ -1,0 +1,30 @@
+version: 2
+updates:
+  # Workflow actions are pinned by commit SHA; Dependabot rewrites the SHA and the trailing "# vX.Y.Z" comment together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        update-types: [minor, patch]
+
+  # Central package management: versions live in Directory.Packages.props, tools in .config/dotnet-tools.json.
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      nuget-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Versioned with the .NET runtime: their major moves with the target framework and the SDK image of the gate, as
+      # one deliberate change, not package by package.
+      - dependency-name: Microsoft.AspNetCore.*
+        update-types: [version-update:semver-major]
+      - dependency-name: Microsoft.Extensions.*
+        update-types: [version-update:semver-major]
+      - dependency-name: Microsoft.Data.Sqlite
+        update-types: [version-update:semver-major]
+      - dependency-name: System.Reflection.MetadataLoadContext
+        update-types: [version-update:semver-major]
