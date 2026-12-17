@@ -138,6 +138,8 @@ jobs:
     if: inputs.publish && inputs.platform == 'all'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # The environment asks a reviewer to approve before this job starts, and accepts only main.
+    environment: release
     permissions:
       contents: write
       # For the attestation only.
