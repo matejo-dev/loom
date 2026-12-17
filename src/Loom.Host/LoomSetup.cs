@@ -125,10 +125,13 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
 
         using var panel = new PanelSettings(configuration, paths, time, origin, table, NullLogger<PanelSettings>.Instance);
 
-        // A first setup is one without a name. The provider is asked for then, unless the user has chosen one already:
-        // the one shipped as the default needs an endpoint and a key, so on a first setup it is nobody's choice.
-        var first = string.IsNullOrWhiteSpace(configuration["UserName"]);
-        var chosen = new ConfigurationLayers(configuration, paths).SourceOf("Extraction:Provider").Source != SettingSource.Default;
+        // A first setup is one where the user never gave a name: in loom's settings or a LOOM_ variable, not any value at
+        // all, since the unprefixed environment reaches the key too (Windows sets USERNAME to the login name). The
+        // provider is asked for then, unless the user has chosen one already: the one shipped as the default needs an
+        // endpoint and a key, so on a first setup it is nobody's choice.
+        var layers = new ConfigurationLayers(configuration, paths);
+        var first = layers.SourceOf("UserName").Source == SettingSource.Default || string.IsNullOrWhiteSpace(configuration["UserName"]);
+        var chosen = layers.SourceOf("Extraction:Provider").Source != SettingSource.Default;
         var choices = ExtractionChoices.Of(configuration);
 
         var name = arguments.Name;

@@ -4,7 +4,8 @@
 #   docker run --rm --init --network none -v "$PWD/out:/packages:ro" -v "$PWD/scripts:/scripts:ro" ubuntu:24.04 \
 #       bash /scripts/verify-linux.sh <version>
 #
-# Installs it as docs/install.md says, starts it from another folder, and asks it for the panel and for a reading.
+# Installs it with loom setup, as docs/install.md says, starts it from another folder, and asks it for the panel and for a
+# reading.
 set -euo pipefail
 
 version=${1:?usage: verify-linux.sh <version>}
@@ -32,15 +33,27 @@ status() {
 HOME=$(mktemp -d)
 export HOME
 export PATH=$HOME/.local/bin:$PATH
-mkdir -p "$HOME/.local/lib" "$HOME/.local/bin" "$HOME/.config/loom"
+mkdir -p "$HOME/.local/lib"
 tar -xzf "/packages/$package" -C "$HOME/.local/lib"
-ln -s "$HOME/.local/lib/loom/Loom.Host" "$HOME/.local/bin/loom"
-# A provider that calls nothing, and no source read.
-cat > "$HOME/.config/loom/loom.json" <<'JSON'
-{ "UserName": "Dario Conti", "Extraction": { "Provider": "File" },
-  "Sources": { "ClaudeCode": { "Enabled": false }, "Codex": { "Enabled": false } },
-  "Calendar": { "ReadEveryMinutes": 0 }, "Chats": { "ReadEveryMinutes": 0 } }
-JSON
+
+# Set up as docs/install.md says. The image has no systemd, no Claude Code and no browser: those steps say so and are
+# skipped, which is not a failure.
+setup=$("$HOME/.local/lib/loom/Loom.Host" setup --name "Dario Conti" --provider ClaudeSubscription < /dev/null 2>&1) ||
+    fail "loom setup failed: $setup"
+echo "$setup"
+[ "$(readlink "$HOME/.local/bin/loom")" = "$HOME/.local/lib/loom/Loom.Host" ] || fail "setup did not link ~/.local/bin/loom to the program"
+[ -s "$HOME/.config/systemd/user/loom.service" ] || fail "setup did not install the service's unit"
+[ -s "$HOME/.local/share/applications/loom.desktop" ] || fail "setup did not put loom among the applications"
+grep -qF 'Settings: saved your name (Dario Conti)' <<< "$setup" || fail "setup did not say it saved the name"
+grep -qF 'Claude Code: skipped' <<< "$setup" || fail "setup did not say it skipped Claude Code"
+grep -qF 'Start: skipped' <<< "$setup" || fail "setup did not say it skipped the start"
+again=$(loom setup < /dev/null 2>&1) || fail "loom setup run again failed: $again"
+grep -qF 'Settings: set already' <<< "$again" || fail "setup run again did not leave the settings: $again"
+echo "ok: loom setup installs, and run again changes nothing"
+
+# The daemon with a provider that calls nothing and no source read: LOOM_ variables, which win over the settings.
+export LOOM_Extraction__Provider=File LOOM_Sources__ClaudeCode__Enabled=false LOOM_Sources__Codex__Enabled=false \
+    LOOM_Calendar__ReadEveryMinutes=0 LOOM_Chats__ReadEveryMinutes=0
 
 elsewhere=$(mktemp -d)
 cd "$elsewhere"
