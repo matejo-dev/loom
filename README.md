@@ -21,23 +21,12 @@ Windows only. Each release comes with packages that need no .NET: see
 ## Quick start
 
 1. Install the .NET SDK pinned in `global.json`, and Claude Code, logged in.
-2. Create `loom.json` in loom's configuration folder (`%APPDATA%\loom` on Windows, `~/.config/loom` on Linux) with your
-   name as it appears in your sources and a provider for the extraction. `ClaudeSubscription` runs it on your Claude
-   Code login and needs no key; the other providers are listed under "Configuration" below.
-
-   ```json
-   { "UserName": "Dario Conti", "Extraction": { "Provider": "ClaudeSubscription" } }
-   ```
-
-3. Start the daemon from the repository: `dotnet run --project src/Loom.Host`. At its first start it writes the local
-   API token as `LocalApiToken` in `secrets.json`, next to `loom.json`.
-4. Register it in Claude Code for your user, with that token:
-
-   ```
-   claude mcp add --transport http --scope user loom http://127.0.0.1:47821/mcp --header "Authorization: Bearer <token>"
-   ```
-
-5. Open the panel with `dotnet run --project src/Loom.Host -- open`. Its *Settings* tab, and the tables below, say which
+2. Set it up from the repository: `dotnet run --project src/Loom.Host -- setup --no-autostart --no-start`. It asks your
+   name as it appears in your sources and a provider for the extraction (press Enter for `ClaudeSubscription`, which
+   runs it on your Claude Code login and needs no key; the other providers are listed under "Configuration" below), and
+   registers loom in Claude Code for your user. See [docs/install.md](docs/install.md), under "What setup does".
+3. Start the daemon: `dotnet run --project src/Loom.Host`.
+4. Open the panel with `dotnet run --project src/Loom.Host -- open`. Its *Settings* tab, and the tables below, say which
    sources loom reads and how to connect the others: Azure DevOps, GitHub, Linear, the calendar, Teams chats and
    meeting transcripts.
 
@@ -111,7 +100,7 @@ The daemon listens on `127.0.0.1` only, port 47821 by default (set `Port` in `lo
 
 The daemon logs to the console. With the setting `LogToFile` set to `true` (`LOOM_LogToFile=true`), it also writes `loom.log` in the state folder (below): at 5 MB the file becomes `loom.1.log`, replacing the one before. On Windows the tray starts the daemon with this setting, since it has no console there.
 
-The same executable opens the panel: `Loom.Host open` (see "The web panel"), and writes something down: `Loom.Host add "<line>"` (see "Writing something down"). Any other first argument that is a word prints the usage and exits 2; arguments such as `--Port=47900` are settings, as before.
+The same executable opens the panel: `Loom.Host open` (see "The web panel"), and writes something down: `Loom.Host add "<line>"` (see "Writing something down"), and sets loom up after unpacking it: `Loom.Host setup` (see [docs/install.md](docs/install.md)). Any other first argument that is a word prints the usage and exits 2; arguments such as `--Port=47900` are settings, as before.
 
 ### Configuration
 
@@ -190,7 +179,7 @@ The database is `loom.db` in the state folder. A database written by a newer loo
 
 The token is generated at first start and stored as `LocalApiToken` in `secrets.json` in the configuration folder: `ApplicationData/loom` (`%APPDATA%\loom` on Windows, `~/.config/loom` on Linux), overridden by `LOOM_CONFIG_DIR`. On Linux the file is created with mode 0600. State (the instance lock, later the database) lives in `LocalApplicationData/loom`, overridden by `LOOM_DATA_DIR`. A second daemon on the same data folder exits with a message.
 
-Register loom for your user in Claude Code (not in a repository's `.mcp.json`):
+Register loom for your user in Claude Code (not in a repository's `.mcp.json`); `Loom.Host setup` does it for you:
 
 ```
 claude mcp add --transport http --scope user loom http://127.0.0.1:47821/mcp --header "Authorization: Bearer <token>"

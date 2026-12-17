@@ -12,8 +12,13 @@ You need:
 - **A provider for the extraction**: Claude Code, installed and logged in, for `ClaudeSubscription`, as below, or one of
   the others in the README, under "Configuration".
 
-Download the package for your system and `SHA256SUMS` from this repository's Releases page, into the same folder. The
-commands below are for version 0.1.0: write yours instead.
+Download the package for your system and `SHA256SUMS` from the
+[Releases page](https://github.com/matejo-dev/loom/releases), into the same folder. The commands below are for version
+0.1.0: write yours instead.
+
+The checksum below shows that the download is whole. To check also that the package was built by this repository's
+release workflow, and not changed since, use the GitHub CLI: `gh attestation verify loom-0.1.0-linux-x64.tar.gz --repo
+matejo-dev/loom` (or the `.zip` on Windows) must succeed.
 
 ## Windows
 
@@ -32,26 +37,10 @@ Run these in PowerShell, in the folder of the download.
    Expand-Archive .\loom-0.1.0-win-x64.zip "$env:LOCALAPPDATA\Programs"
    ```
 
-3. Tell loom your name, as it appears in your sources, and the provider:
+3. Set it up:
 
    ```powershell
-   New-Item -ItemType Directory -Force "$env:APPDATA\loom"; notepad "$env:APPDATA\loom\loom.json"
-   ```
-
-   ```json
-   { "UserName": "Dario Conti", "Extraction": { "Provider": "ClaudeSubscription" } }
-   ```
-
-4. Start the tray. It starts the daemon, and *Open the panel* in its menu opens loom in the browser:
-
-   ```powershell
-   & "$env:LOCALAPPDATA\Programs\loom-tray\loom-tray.exe"
-   ```
-
-5. To start loom when you log in:
-
-   ```powershell
-   Set-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run loom-tray "`"$env:LOCALAPPDATA\Programs\loom-tray\loom-tray.exe`""
+   & "$env:LOCALAPPDATA\Programs\loom\Loom.Host.exe" setup
    ```
 
 **The programs are not signed.** At the first start Windows may say "Windows protected your PC": once the checksum
@@ -66,56 +55,51 @@ choice, and loom can then only be built from source.
    sha256sum --ignore-missing -c SHA256SUMS
    ```
 
-2. Unpack it, and link the program as `loom`:
+2. Unpack it:
 
    ```sh
-   mkdir -p ~/.local/lib ~/.local/bin ~/.config/loom
+   mkdir -p ~/.local/lib
    tar -xzf loom-0.1.0-linux-x64.tar.gz -C ~/.local/lib
-   ln -sf ~/.local/lib/loom/Loom.Host ~/.local/bin/loom
    ```
 
-3. Write `~/.config/loom/loom.json` with your name, as it appears in your sources, and the provider:
-
-   ```json
-   { "UserName": "Dario Conti", "Extraction": { "Provider": "ClaudeSubscription" } }
-   ```
-
-4. Start the daemon as a service of your user, which also starts it when you log in and after *Restart loom* in the
-   panel:
+3. Set it up:
 
    ```sh
-   mkdir -p ~/.config/systemd/user
-   cp ~/.local/lib/loom/loom.service ~/.config/systemd/user/
-   systemctl --user daemon-reload
-   systemctl --user enable --now loom
+   ~/.local/lib/loom/Loom.Host setup
    ```
 
-   The service finds Claude Code in `~/.local/bin`, `/usr/local/bin` or `/usr/bin`. If `command -v claude` names another
-   folder, run `systemctl --user edit loom`, add these two lines with that folder in front, and restart the service:
+   After it, the program is `loom`: if the terminal does not find it, add `~/.local/bin` to your `PATH`.
 
-   ```ini
-   [Service]
-   Environment=PATH=/path/to/folder:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
-   ```
+## What setup does
 
-   loom's log is `journalctl --user -u loom`. Without systemd, run `loom` in a terminal.
+`setup` asks your name, as it appears in your sources, and the extraction provider (press Enter for your Claude
+subscription, which needs Claude Code installed and logged in; the others need a key, see the README, under
+"Configuration"). Then it:
 
-5. Open the panel with `loom open`. If the terminal does not find `loom`, add `~/.local/bin` to your `PATH`. To have loom
-   among your applications too:
+- makes loom start when you log in: on Windows the tray, in your `Run` key; on Linux the link `~/.local/bin/loom`, the
+  systemd user service `loom` and the entry among your applications;
+- registers loom in Claude Code for your user (`claude mcp add --scope user`), with the token of `secrets.json`, which
+  it never prints;
+- starts loom and opens the panel.
 
-   ```sh
-   mkdir -p ~/.local/share/applications ~/.local/share/icons/hicolor/128x128/apps
-   sed "s|^Exec=loom|Exec=$HOME/.local/bin/loom|" ~/.local/lib/loom/loom.desktop > ~/.local/share/applications/loom.desktop
-   cp ~/.local/lib/loom/loom.png ~/.local/share/icons/hicolor/128x128/apps/
-   ```
+Each step prints one line saying what it did, skipped or could not do; the exit code is 1 only when a step could not do
+its work. Without systemd or without Claude Code, setup says so and goes on: run `loom` in a terminal, or register loom
+later by running setup again. Running it again is safe: it asks only for what is missing, and leaves the settings of a
+loom that is running to the panel's *Settings* tab.
 
-## Register it in Claude Code
+Without a terminal to ask in, pass what it would ask: `setup --name "Dario Conti" --provider ClaudeSubscription`.
+`--no-autostart`, `--no-claude` and `--no-start` leave their step out.
 
-At its first start loom writes `LocalApiToken` in `secrets.json`, beside `loom.json`. With that token:
+On Linux the service finds Claude Code in `~/.local/bin`, `/usr/local/bin` or `/usr/bin`. If `command -v claude` names
+another folder, run `systemctl --user edit loom`, add these two lines with that folder in front, and restart the
+service:
 
+```ini
+[Service]
+Environment=PATH=/path/to/folder:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 ```
-claude mcp add --transport http --scope user loom http://127.0.0.1:47821/mcp --header "Authorization: Bearer <token>"
-```
+
+loom's log is `journalctl --user -u loom` on Linux, `loom.log` in the data folder on Windows.
 
 ## Where your data is
 
@@ -141,7 +125,7 @@ ends at the first error:
     Get-Process Loom.Host, loom-tray -ErrorAction SilentlyContinue | Wait-Process -Timeout 60
     Remove-Item -Recurse "$env:LOCALAPPDATA\Programs\loom", "$env:LOCALAPPDATA\Programs\loom-tray"
     Expand-Archive $package "$env:LOCALAPPDATA\Programs"
-    & "$env:LOCALAPPDATA\Programs\loom-tray\loom-tray.exe"
+    & "$env:LOCALAPPDATA\Programs\loom\Loom.Host.exe" setup
 }
 ```
 
@@ -154,9 +138,7 @@ Linux:
 systemctl --user stop loom
 rm -r ~/.local/lib/loom
 tar -xzf loom-0.1.0-linux-x64.tar.gz -C ~/.local/lib
-cp ~/.local/lib/loom/loom.service ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user start loom
+loom setup
 ```
 
 **Going back to an older version** works only while the newer one has not changed the database: an older loom refuses to

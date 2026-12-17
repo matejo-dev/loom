@@ -16,6 +16,28 @@ namespace Loom.Host;
 internal static class StoredSettings
 {
     /// <summary>
+    /// What a start does with the settings once the store is open, in the one order that is safe: the owner, read before
+    /// the settings since they are that owner's rows; the former session feed's read positions, moved before
+    /// <see cref="Use"/> retires its folder key, so that a start cut in between can finish on the next one; then
+    /// <see cref="Use"/>. The daemon's start and <c>Loom.Host setup</c> both go through here.
+    /// </summary>
+    public static (Loom.Core.OwnerId Owner, SettingTable Table, SettingsOrigin Origin) Start(
+        IConfigurationManager configuration, LoomPaths paths, SqliteStore store, TimeProvider time)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(store);
+        var owner = DaemonSettings.OwnerOf(configuration);
+        var table = store.Settings(owner);
+        var formerSessionsFolder = SessionFeedSettings.FormerFolder(configuration, table);
+        using (var sources = store.ForOwner(owner))
+        {
+            SessionFeedSettings.MoveFormerReadPositions(sources, formerSessionsFolder);
+        }
+
+        return (owner, table, Use(configuration, paths, table, time));
+    }
+
+    /// <summary>
     /// Makes the store the source of the settings in <paramref name="configuration"/>, in place of <c>loom.json</c>, which
     /// <see cref="LoomConfiguration.AddUserSources"/> added; or leaves the file there and answers why.
     /// </summary>

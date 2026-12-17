@@ -24,6 +24,7 @@ if (LoomVerbs.Of(args) is { } verb)
     {
         LoomVerbs.Open => await PanelOpener.RunAsync(args[1..]),
         LoomVerbs.Add => await TerminalCapture.RunAsync(args[1..]),
+        LoomVerbs.Setup => await LoomSetup.RunAsync(args[1..]),
         _ => LoomVerbs.Unknown(verb, Console.Error),
     };
 }
@@ -65,17 +66,7 @@ catch (StoreOpenException ex)
     return 1;
 }
 
-var owner = DaemonSettings.OwnerOf(builder.Configuration);
-var settingsTable = store.Settings(owner);
-
-// Move the former feed's read positions before retiring its folder key, so a start cut here can finish on the next one.
-var formerSessionsFolder = SessionFeedSettings.FormerFolder(builder.Configuration, settingsTable);
-using (var sources = store.ForOwner(owner))
-{
-    SessionFeedSettings.MoveFormerReadPositions(sources, formerSessionsFolder);
-}
-
-var settingsOrigin = StoredSettings.Use(builder.Configuration, paths, settingsTable, TimeProvider.System);
+var (owner, settingsTable, settingsOrigin) = StoredSettings.Start(builder.Configuration, paths, store, TimeProvider.System);
 var port = LoomConfiguration.Port(builder.Configuration);
 builder.WebHost.UseUrls(string.Create(CultureInfo.InvariantCulture, $"http://127.0.0.1:{port}"));
 
