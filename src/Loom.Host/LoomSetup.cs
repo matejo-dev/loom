@@ -64,7 +64,7 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
         var configuration = PanelOpener.Manager([.. arguments.Settings]);
         var paths = LoomPaths.Resolve(configuration);
 
-        var (settings, running) = await SettingsAsync(configuration, paths, arguments, input, output, error, cancellationToken).ConfigureAwait(false);
+        var (settings, running, first) = await SettingsAsync(configuration, paths, arguments, input, output, error, cancellationToken).ConfigureAwait(false);
         if (settings != 0)
         {
             return settings;
@@ -72,9 +72,12 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
 
         var failed = false;
         var service = false;
-        if (arguments.Autostart)
+        if (arguments.Autostart is not false)
         {
-            (var ok, service) = await AutostartAsync(output, cancellationToken).ConfigureAwait(false);
+            // Asked for, or a first setup: set up. Otherwise the user's choice is kept, whatever it was.
+            (var ok, service) = arguments.Autostart is true || first
+                ? await AutostartAsync(output, cancellationToken).ConfigureAwait(false)
+                : await KeepAutostartAsync(output, cancellationToken).ConfigureAwait(false);
             failed |= !ok;
         }
 
@@ -91,8 +94,8 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
         return failed ? 1 : 0;
     }
 
-    // The settings: 0 and whether a daemon runs, or the exit code that ends the setup.
-    private async Task<(int Exit, bool Running)> SettingsAsync(
+    // The settings: 0, whether a daemon runs and whether this is a first setup; or the exit code that ends the setup.
+    private async Task<(int Exit, bool Running, bool First)> SettingsAsync(
         ConfigurationManager configuration, LoomPaths paths, SetupArguments arguments, TextReader input, TextWriter output, TextWriter error,
         CancellationToken cancellationToken)
     {
@@ -104,11 +107,11 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
                 await error.WriteLineAsync(
                     "loom is running, so its settings are the panel's to change: open the Settings tab, or quit loom and run setup again. Nothing was done.")
                     .ConfigureAwait(false);
-                return (1, true);
+                return (1, true, false);
             }
 
             await output.WriteLineAsync("Settings: loom is running, so it is set up; they are left as they are.").ConfigureAwait(false);
-            return (0, true);
+            return (0, true, false);
         }
 
         SettingTable table;
@@ -120,7 +123,7 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
         catch (StoreOpenException ex)
         {
             await error.WriteLineAsync($"loom cannot be set up: {ex.Message}").ConfigureAwait(false);
-            return (1, false);
+            return (1, false, false);
         }
 
         using var panel = new PanelSettings(configuration, paths, time, origin, table, NullLogger<PanelSettings>.Instance);
@@ -140,14 +143,14 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
             if (!system.Interactive)
             {
                 await error.WriteLineAsync("loom setup needs your name, as it appears in your sources: pass --name \"<your name>\".").ConfigureAwait(false);
-                return (LoomVerbs.UsageExitCode, false);
+                return (LoomVerbs.UsageExitCode, false, false);
             }
 
             name = await AskNameAsync(input, output).ConfigureAwait(false);
             if (name is null)
             {
                 await error.WriteLineAsync("loom setup needs your name; nothing was done.").ConfigureAwait(false);
-                return (LoomVerbs.UsageExitCode, false);
+                return (LoomVerbs.UsageExitCode, false, false);
             }
         }
 
@@ -158,7 +161,7 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
                 await error.WriteLineAsync(
                     $"loom setup needs the extraction provider: pass --provider with one of {string.Join(", ", choices.Select(c => c.Value))}.")
                     .ConfigureAwait(false);
-                return (LoomVerbs.UsageExitCode, false);
+                return (LoomVerbs.UsageExitCode, false, false);
             }
 
             provider = await AskProviderAsync(choices, input, output).ConfigureAwait(false);
@@ -181,7 +184,7 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
         if (values.Count == 0)
         {
             await output.WriteLineAsync("Settings: set already; they are left as they are.").ConfigureAwait(false);
-            return (0, false);
+            return (0, false, false);
         }
 
         var change = await panel.ChangeAsync(values, cancellationToken).ConfigureAwait(false);
@@ -193,7 +196,7 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
                 await error.WriteLineAsync($"  {reason.Reason}").ConfigureAwait(false);
             }
 
-            return (1, false);
+            return (1, false, false);
         }
 
         var saved = (name, provider) switch
@@ -208,7 +211,7 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
             await output.WriteLineAsync("  This provider needs its key in secrets.json: see the README, under \"Configuration\".").ConfigureAwait(false);
         }
 
-        return (0, false);
+        return (0, false, first);
     }
 
     private static async Task<string?> AskNameAsync(TextReader input, TextWriter output)
@@ -266,31 +269,18 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
             return (false, false);
         }
 
-        var program = Path.Combine(system.ProgramFolder, "Loom.Host");
-        var link = Path.Combine(system.Home, ".local", "bin", "loom");
-        try
+        if (await LinkAsync(output).ConfigureAwait(false) is not { } link)
         {
-            system.Link(link, program);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            await output.WriteLineAsync($"Start at login: FAILED, {link} could not be linked to the program ({ex.Message}).").ConfigureAwait(false);
             return (false, false);
         }
 
         await DesktopEntryAsync(link, cancellationToken).ConfigureAwait(false);
 
-        var shipped = Path.Combine(system.ProgramFolder, "loom.service");
-        if (!File.Exists(shipped))
+        if (!await WriteUnitAsync(cancellationToken).ConfigureAwait(false))
         {
             await output.WriteLineAsync($"Start at login: {link} links to the program; no service, since loom.service is not beside it (a build from source).").ConfigureAwait(false);
             return (true, false);
         }
-
-        var unit = Path.Combine(system.Home, ".config", "systemd", "user", "loom.service");
-        Directory.CreateDirectory(Path.GetDirectoryName(unit)!);
-        await File.WriteAllTextAsync(unit, ServiceUnit(await File.ReadAllTextAsync(shipped, Encoding.UTF8, cancellationToken).ConfigureAwait(false), program), new UTF8Encoding(false), cancellationToken)
-            .ConfigureAwait(false);
 
         var reloaded = await RunAsync("systemctl", ["--user", "daemon-reload"], cancellationToken).ConfigureAwait(false);
         var enabled = reloaded is { ExitCode: 0 } ? await RunAsync("systemctl", ["--user", "enable", "loom"], cancellationToken).ConfigureAwait(false) : reloaded;
@@ -305,6 +295,95 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
             .ConfigureAwait(false);
         return (true, false);
     }
+
+    /// <summary>
+    /// The start at login on a later run, without <c>--autostart</c>: left as the user has it. On Linux the link is made
+    /// again, and a service that is installed gets the unit of this package and is reloaded, so that it starts this
+    /// program; whether it starts at login is not touched. Whether nothing failed, and whether the service is there.
+    /// </summary>
+    private async Task<(bool Ok, bool Service)> KeepAutostartAsync(TextWriter output, CancellationToken cancellationToken)
+    {
+        if (system.Windows)
+        {
+            await output.WriteLineAsync("Start at login: left as it is; setup --autostart makes the tray start when you log in.").ConfigureAwait(false);
+            return (true, false);
+        }
+
+        if (await LinkAsync(output).ConfigureAwait(false) is not { } link)
+        {
+            return (false, false);
+        }
+
+        // An entry among the applications that is there is kept pointing at the program; one that is not stays away.
+        if (File.Exists(Path.Combine(system.Home, ".local", "share", "applications", "loom.desktop")))
+        {
+            await DesktopEntryAsync(link, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (!File.Exists(UnitPath()))
+        {
+            await output.WriteLineAsync($"Start at login: {link} links to the program; left as it is, with no service: setup --autostart installs it.")
+                .ConfigureAwait(false);
+            return (true, false);
+        }
+
+        if (!await WriteUnitAsync(cancellationToken).ConfigureAwait(false))
+        {
+            await output.WriteLineAsync($"Start at login: {link} links to the program; the service is left as it is, since loom.service is not beside it.")
+                .ConfigureAwait(false);
+            return (true, true);
+        }
+
+        var reloaded = await RunAsync("systemctl", ["--user", "daemon-reload"], cancellationToken).ConfigureAwait(false);
+        if (reloaded is { ExitCode: 0 })
+        {
+            await output.WriteLineAsync(
+                $"Start at login: {link} links to the program; the service loom has this package's unit, and whether it starts when you log in is left as it is.")
+                .ConfigureAwait(false);
+            return (true, true);
+        }
+
+        await output.WriteLineAsync(
+            $"Start at login: {link} links to the program; the service's unit is updated, but systemd does not answer for your user ({Why(reloaded)}).")
+            .ConfigureAwait(false);
+        return (true, false);
+    }
+
+    // ~/.local/bin/loom made a link to the program; its path, or null when it could not be made, with the line that says so.
+    private async Task<string?> LinkAsync(TextWriter output)
+    {
+        var link = Path.Combine(system.Home, ".local", "bin", "loom");
+        try
+        {
+            system.Link(link, ProgramPath());
+            return link;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            await output.WriteLineAsync($"Start at login: FAILED, {link} could not be linked to the program ({ex.Message}).").ConfigureAwait(false);
+            return null;
+        }
+    }
+
+    // The user's unit written from the one shipped beside the program; false when the package has none (a build from source).
+    private async Task<bool> WriteUnitAsync(CancellationToken cancellationToken)
+    {
+        var shipped = Path.Combine(system.ProgramFolder, "loom.service");
+        if (!File.Exists(shipped))
+        {
+            return false;
+        }
+
+        var unit = UnitPath();
+        Directory.CreateDirectory(Path.GetDirectoryName(unit)!);
+        var text = ServiceUnit(await File.ReadAllTextAsync(shipped, Encoding.UTF8, cancellationToken).ConfigureAwait(false), ProgramPath());
+        await File.WriteAllTextAsync(unit, text, new UTF8Encoding(false), cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    private string ProgramPath() => Path.Combine(system.ProgramFolder, "Loom.Host");
+
+    private string UnitPath() => Path.Combine(system.Home, ".config", "systemd", "user", "loom.service");
 
     /// <summary>
     /// The unit to install from the one shipped in the package: as it is when the program is where the unit says,
@@ -494,15 +573,18 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
 /// <summary>What <c>Loom.Host setup</c> was asked.</summary>
 /// <param name="Name">The user's name to save; null to keep the one set, or to ask for it when none is.</param>
 /// <param name="Provider">The extraction provider to save; null likewise.</param>
-/// <param name="Autostart">False with <c>--no-autostart</c>.</param>
+/// <param name="Autostart">
+/// True with <c>--autostart</c>, false with <c>--no-autostart</c>; null leaves it to setup: set up on a first setup,
+/// kept as the user has it on a later run.
+/// </param>
 /// <param name="Claude">False with <c>--no-claude</c>.</param>
 /// <param name="Start">False with <c>--no-start</c>.</param>
 /// <param name="Settings">The daemon's configuration given on the command line (<c>--Port=47900</c>), as the other verbs take it.</param>
-public sealed record SetupArguments(string? Name, string? Provider, bool Autostart, bool Claude, bool Start, IReadOnlyList<string> Settings)
+public sealed record SetupArguments(string? Name, string? Provider, bool? Autostart, bool Claude, bool Start, IReadOnlyList<string> Settings)
 {
     /// <summary>
     /// Reads the arguments after the verb: <c>--name</c> and <c>--provider</c> with their value as the next argument or
-    /// after <c>=</c>, the three <c>--no-…</c> switches, and the daemon's configuration, any other argument that starts
+    /// after <c>=</c>, <c>--autostart</c> and the three <c>--no-…</c> switches, and the daemon's configuration, any other argument that starts
     /// with <c>-</c>. Null, with the reason and the usage on <paramref name="error"/>, for anything else.
     /// </summary>
     public static SetupArguments? Parse(IReadOnlyList<string> args, TextWriter error)
@@ -511,7 +593,8 @@ public sealed record SetupArguments(string? Name, string? Provider, bool Autosta
         ArgumentNullException.ThrowIfNull(error);
         string? name = null;
         string? provider = null;
-        var (autostart, claude, start) = (true, true, true);
+        bool? autostart = null;
+        var (claude, start) = (true, true);
         List<string> settings = [];
         for (var index = 0; index < args.Count; index++)
         {
@@ -528,6 +611,10 @@ public sealed record SetupArguments(string? Name, string? Provider, bool Autosta
                 }
 
                 (name, provider) = Is(option, "--name") ? (value, provider) : (name, value);
+            }
+            else if (Is(argument, "--autostart"))
+            {
+                autostart = true;
             }
             else if (Is(argument, "--no-autostart"))
             {

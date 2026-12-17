@@ -135,6 +135,7 @@
     signedIn();
     notify(panel.now);
     draw(panel, false);
+    await readVersion();
     if (!state.opened) {
       state.opened = true;
       openOn(panel);
@@ -149,6 +150,19 @@
     lastRead.textContent = `Read at ${new Date().toLocaleTimeString()}`;
     lastRead.setAttribute('data-reads', String(state.reads));
     document.dispatchEvent(new CustomEvent('loom:read'));
+  }
+
+  // The version of the loom that answers, at the foot of the page; read with every read, so that a page left open across
+  // an update and its restart shows the new one. A read that fails leaves the line as it was.
+  async function readVersion() {
+    try {
+      const response = await call('GET', '/tray/about');
+      if (!response.ok) return;
+      const about = await response.json();
+      if (typeof about.version === 'string') $('#version').textContent = `loom ${about.version}`;
+    } catch {
+      // The next read tries again.
+    }
   }
 
   // One notification when Now holds a decision or a digest not notified in this page's life, if the user allowed them.

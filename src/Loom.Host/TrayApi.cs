@@ -34,7 +34,8 @@ public static class TrayApi
     /// <summary>
     /// Maps the routes: <c>GET /tray/flyout</c> (200 with the flyout, 204 when nothing must be on screen);
     /// <c>GET /tray/panel</c>, what the web panel shows (200 with the panel, its <c>now</c> null when the flyout would show
-    /// nothing);
+    /// nothing); <c>GET /tray/about</c> (200 with <c>{version, startedAt}</c>, the daemon's version and start, shown at the
+    /// foot of the panel);
     /// <c>POST /tray/flyout/shown</c>, <c>/later</c> and <c>/dismissed</c>, each with the flyout's decision ids and the
     /// digest's end (204); <c>POST /tray/decisions/{id}/answer</c> with one answer per step, none for a notice (200 with
     /// the decision, 409 with the reason when the core refuses it, "already answered" included);
@@ -170,6 +171,9 @@ public static class TrayApi
         // The panel's read: built by the core like the flyout; it presents its candidates, no decision.
         tray.MapGet("/panel", async (LoomApp loom, CancellationToken cancellationToken) =>
             Results.Json(await loom.GetPanelAsync(cancellationToken).ConfigureAwait(false), LoomJson.Options));
+
+        // Which loom answers: the panel shows its version, so that an update can be checked from the page.
+        tray.MapGet("/about", (DaemonInfo info) => Results.Json(info, LoomJson.Options));
 
         tray.MapPost("/flyout/shown", (LoomApp loom, HttpRequest request, CancellationToken cancellationToken) =>
             ReportAsync(request, report => loom.FlyoutShownAsync(report, cancellationToken), cancellationToken));

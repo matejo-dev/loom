@@ -88,6 +88,17 @@ public sealed class PanelPageTests(Chromium chromium) : IClassFixture<Chromium>,
     }
 
     [Fact]
+    public async Task The_foot_of_the_page_shows_the_version_of_the_loom_that_answers()
+    {
+        using var daemon = LoopbackDaemon.Start(_root.Path);
+        await using var panel = await PanelPage.OpenAsync(chromium, daemon);
+        await panel.SignInAsync(daemon.Token);
+
+        await Expect(panel.Page.Locator("footer #version"))
+            .ToHaveTextAsync($"loom {typeof(Loom.Host.DaemonInfo).Assembly.GetName().Version!.ToString(3)}");
+    }
+
+    [Fact]
     public async Task A_decision_due_is_the_flyouts_card_and_one_click_answers_it_at_once()
     {
         using var daemon = LoopbackDaemon.Start(_root.Path);
