@@ -29,7 +29,10 @@ public sealed class PanelOpener(HttpClient http, Action<Uri> openBrowser)
     /// The configuration as the daemon reads it: <c>appsettings.json</c> beside the executable, the environment and
     /// <paramref name="args"/>, then the user's files and the <c>LOOM_</c> variables.
     /// </summary>
-    public static IConfiguration Configuration(string[] args)
+    public static IConfiguration Configuration(string[] args) => Manager(args);
+
+    // The same, as the object the daemon's start changes when it makes the store the source of the settings.
+    internal static ConfigurationManager Manager(string[] args)
     {
         var configuration = new ConfigurationManager();
         configuration
