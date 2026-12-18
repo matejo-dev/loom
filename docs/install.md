@@ -87,7 +87,7 @@ subscription, which needs Claude Code installed and logged in; the others need a
 Each step prints one line saying what it did, skipped or could not do; the exit code is 1 only when a step could not do
 its work. Without systemd or without Claude Code, setup says so and goes on: run `loom` in a terminal, or register loom
 later by running setup again. Running it again is safe: it asks only for what is missing, and leaves the settings of a
-loom that is running to the panel's *Settings* tab.
+loom that is running to the panel's *Settings*, the button at the top.
 
 Without a terminal to ask in, pass what it would ask: `setup --name "Dario Conti" --provider ClaudeSubscription`.
 `--autostart` makes loom start when you log in on a later run too. `--no-autostart`, `--no-claude` and `--no-start`
@@ -103,6 +103,37 @@ Environment=PATH=/path/to/folder:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 ```
 
 loom's log is `journalctl --user -u loom` on Linux, `loom.log` in the data folder on Windows.
+
+## Connect your sources
+
+Claude Code and Codex sessions are read with nothing to set; every other source needs something from you. Settings go in
+*Settings*, the button at the top of the panel. Keys and tokens go in `secrets.json` in the settings folder (see "Where your data is"),
+which loom reads only when it starts: after a change, restart loom (on Windows, *Restart loom* in the tray's menu).
+
+| Source | What loom reads | What you need | Where you set it |
+|---|---|---|---|
+| Claude Code sessions | Your messages and Claude's text replies | Nothing | *Settings*: `Sources:ClaudeCode:Enabled`, `Sources:ClaudeCode:ProjectsFolders` (for Claude Code in WSL, for example) |
+| Codex sessions | Your typed text and Codex's replies | Nothing | *Settings*: `Sources:Codex:Enabled`, `Sources:Codex:SessionsFolders` |
+| Azure DevOps | Pull requests you created or review, and work items assigned to you or created by you | A personal access token for the organisation with Code (Read) and Work Items (Read) | *Settings*: the organisation (`Sources:Ado:Organization`). `secrets.json`: `AdoPat` |
+| GitHub | Pull requests you created, review or were asked to review; issues and pull requests that a step names | One fine-grained token per owner (organisation or user), resource owner that owner, with Pull requests, Issues and Metadata (Read) | *Settings*: the owners (`Sources:GitHub:Organizations`). `secrets.json`: `"GitHubTokens": { "<owner>": "github_pat_..." }` |
+| Linear, with a key | Issues assigned to you or created by you, and those a plan names | A personal API key with only the Read permission | *Settings*: Linear route `key`, Linear workspace. `secrets.json`: `LinearApiKey` |
+| Linear, with the connector | The same issues | The Linear connector in Claude Code (below) | *Settings*: Linear route `connector`, Linear workspace |
+| Outlook calendar | Today's events, to hold flyouts during your meetings and to watch each meeting for its transcript | The Microsoft 365 connector in Claude Code (below) | *Settings*: `Calendar:ReadEveryMinutes` (`30` by default; `0`: never read) |
+| Teams chats | Chats where you wrote since the last read | The Microsoft 365 connector in Claude Code (below) | *Settings*: `Chats:ReadEveryMinutes` (`30` by default; `0`: never read) |
+| Teams meeting transcripts | The transcript of each meeting on your calendar | The Microsoft 365 connector in Claude Code (below), and the calendar read | *Settings*: `Transcripts:Primary`, `Transcripts:WhenMissing`, `Transcripts:GraceMinutes` |
+| Fireflies transcripts | The same meetings, from Fireflies | The Fireflies connector in Claude Code (below), and the calendar read | The same three settings: `Transcripts:Primary` set to `fireflies` tries it first; with `Transcripts:WhenMissing` at `ask` or `other`, it is the second source |
+
+**The connectors.** The calendar, Teams chats, Teams transcripts, Fireflies and the Linear connector route are read
+through Claude Code, whichever provider does the extraction (Foundry, Anthropic and Cursor included). Claude Code must
+be logged in with a Claude subscription, and the connector must be among its servers: Claude Code loads the connectors
+you add at [claude.ai/customize/connectors](https://claude.ai/customize/connectors) only when it is logged in to claude.ai
+that way. loom's own calls leave out every `ANTHROPIC_*` variable, so an API key you set for other uses does not get in
+the way; a `CLAUDE_CODE_OAUTH_TOKEN` you set stays in place, and Claude Code loads no connectors with it. On a Team or
+Enterprise plan an Owner may have to add the connector for the organisation first. `/mcp` in Claude Code lists what it
+has. Without the connector, loom tells you once and keeps running without that source; once Claude Code has the
+connector, loom reads the source again by itself.
+
+Each source's details, and the other settings, are in the README, under "Configuration" and "More sources".
 
 ## Where your data is
 

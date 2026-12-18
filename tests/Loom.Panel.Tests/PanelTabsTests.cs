@@ -7,8 +7,8 @@ namespace Loom.Panel.Tests;
 
 /// <summary>
 /// The panel in tabs, in Chromium against the daemon on a real loopback port: every
-/// section is a tab of its own, Now · Your list · Suggestions · Waiting · Deferred · Answered · People · Meetings · Settings
-/// (WAI-ARIA tabs, the arrow keys, Home and End), the capture box above them. The page opens on the first of Now, Your list,
+/// section is a tab of its own, Now · Your list · Suggestions · Waiting · Deferred · Answered · People · Meetings
+/// (WAI-ARIA tabs, the arrow keys, Home and End), the capture box above them; Settings is a button at the top, not a tab. The page opens on the first of Now, Your list,
 /// Waiting and Deferred that holds something, Now when none does; the read every 30 seconds never changes the tab, a click on
 /// a notification opens Now. Those four tabs show how many cards they hold ("Waiting 4"), Suggestions how many suggestions it
 /// shows, the others none. An answer leaves
@@ -19,7 +19,7 @@ public sealed class PanelTabsTests(Chromium chromium) : IClassFixture<Chromium>,
 {
     // The panels, in the tabs' order (Meetings, the eighth,
     // Suggestions after Your list).
-    private static readonly string[] Panels = ["now", "list", "suggestions", "waiting", "deferred", "answered", "people", "meetings", "settings"];
+    private static readonly string[] Panels = ["now", "list", "suggestions", "waiting", "deferred", "answered", "people", "meetings"];
 
     private readonly TempFolder _root = new();
 
@@ -51,12 +51,12 @@ public sealed class PanelTabsTests(Chromium chromium) : IClassFixture<Chromium>,
     }
 
     [Fact]
-    public async Task Every_section_is_a_tab_of_its_own_in_the_order_now_your_list_waiting_deferred_answered_people_settings_under_the_box()
+    public async Task Every_section_is_a_tab_of_its_own_in_the_order_now_your_list_waiting_deferred_answered_people_meetings_under_the_box()
     {
         using var daemon = LoopbackDaemon.Start(_root.Path);
         await using var panel = await OpenAsync(chromium, daemon);
 
-        await Expect(panel.Page.GetByRole(AriaRole.Tab)).ToHaveTextAsync(["Now", "Your list", "Suggestions", "Waiting", "Deferred", "Answered", "People", "Meetings", "Settings"]);
+        await Expect(panel.Page.GetByRole(AriaRole.Tab)).ToHaveTextAsync(["Now", "Your list", "Suggestions", "Waiting", "Deferred", "Answered", "People", "Meetings"]);
         Assert.True(
             await panel.Page.EvaluateAsync<bool>(
                 "() => document.querySelector('#capture').compareDocumentPosition(document.querySelector('[role=\"tablist\"]')) & Node.DOCUMENT_POSITION_FOLLOWING"),
@@ -98,16 +98,16 @@ public sealed class PanelTabsTests(Chromium chromium) : IClassFixture<Chromium>,
         await SelectedAsync(panel, "now");
 
         await panel.Page.Keyboard.PressAsync("ArrowLeft");
-        await Expect(panel.Tab("settings")).ToBeFocusedAsync();
-        await SelectedAsync(panel, "settings");
+        await Expect(panel.Tab("meetings")).ToBeFocusedAsync();
+        await SelectedAsync(panel, "meetings");
 
         await panel.Page.Keyboard.PressAsync("Home");
         await Expect(panel.Tab("now")).ToBeFocusedAsync();
         await SelectedAsync(panel, "now");
 
         await panel.Page.Keyboard.PressAsync("End");
-        await Expect(panel.Tab("settings")).ToBeFocusedAsync();
-        await SelectedAsync(panel, "settings");
+        await Expect(panel.Tab("meetings")).ToBeFocusedAsync();
+        await SelectedAsync(panel, "meetings");
     }
 
     [Theory]
@@ -160,12 +160,14 @@ public sealed class PanelTabsTests(Chromium chromium) : IClassFixture<Chromium>,
         await Expect(panel.Tab("waiting")).ToHaveTextAsync("Waiting 1");
         await SelectedAsync(panel, "now");
 
-        await panel.Tab("settings").ClickAsync();
+        await panel.SettingsButton.ClickAsync();
         await Holding.WrittenDownAsync(daemon, mcp, new { text = "Comprare il latte", noReminder = true });
         await panel.ReadAgainAsync();
 
         await Expect(panel.Tab("list")).ToHaveTextAsync("Your list 1");
-        await SelectedAsync(panel, "settings");
+        await Expect(panel.Page.Locator("#settings")).ToBeVisibleAsync();
+        await Expect(panel.SettingsButton).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(panel.Now).ToBeHiddenAsync();
     }
 
     // The notification is raised for what Now holds.
@@ -192,7 +194,7 @@ public sealed class PanelTabsTests(Chromium chromium) : IClassFixture<Chromium>,
     // A tab with nothing shows no number, as a card with no push shows
     // no count.
     [Fact]
-    public async Task Now_your_list_waiting_and_deferred_show_how_many_cards_they_hold_and_answered_people_and_settings_none()
+    public async Task Now_your_list_waiting_and_deferred_show_how_many_cards_they_hold_and_answered_people_and_meetings_none()
     {
         using var daemon = LoopbackDaemon.Start(_root.Path);
         await using var mcp = await daemon.ConnectAsync();
@@ -202,11 +204,11 @@ public sealed class PanelTabsTests(Chromium chromium) : IClassFixture<Chromium>,
         await Holding.WrittenDownAsync(daemon, mcp, new { text = "Pagare la bolletta", noReminder = true });
         await using var panel = await OpenAsync(chromium, daemon);
 
-        await Expect(panel.Page.GetByRole(AriaRole.Tab)).ToHaveTextAsync(["Now 1", "Your list 2", "Suggestions", "Waiting 1", "Deferred", "Answered", "People", "Meetings", "Settings"]);
+        await Expect(panel.Page.GetByRole(AriaRole.Tab)).ToHaveTextAsync(["Now 1", "Your list 2", "Suggestions", "Waiting 1", "Deferred", "Answered", "People", "Meetings"]);
 
         await PanelPage.Button(panel.Card(decisionId), "Done").ClickAsync();
 
-        await Expect(panel.Page.GetByRole(AriaRole.Tab)).ToHaveTextAsync(["Now", "Your list 2", "Suggestions", "Waiting 1", "Deferred", "Answered", "People", "Meetings", "Settings"]);
+        await Expect(panel.Page.GetByRole(AriaRole.Tab)).ToHaveTextAsync(["Now", "Your list 2", "Suggestions", "Waiting 1", "Deferred", "Answered", "People", "Meetings"]);
         await Expect(panel.Answered.Locator("article")).ToHaveCountAsync(1);
 
         await Holding.CandidateAsync(daemon, mcp);

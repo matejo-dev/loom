@@ -10,7 +10,7 @@ using Loom.Testing;
 namespace Loom.Scenarios.Tests;
 
 /// <summary>
-/// <c>Loom.Host setup</c> on a fake system: the settings saved as the panel's Settings tab saves them, asked only when
+/// <c>Loom.Host setup</c> on a fake system: the settings saved as the panel's Settings saves them, asked only when
 /// missing and never while loom runs; the start at login on Windows (the tray in the Run key) and on Linux (the link, the
 /// systemd unit, the applications' entry); the registration in Claude Code without the token ever printed; the start
 /// and the panel. Every step says what it did, skipped or could not do, and only a step that could not do its work
@@ -190,7 +190,7 @@ public sealed class SetupScenarios : IDisposable
         var run = await RunAsync(system, Arguments(name: "Dario Conti", autostart: true, claude: true, start: true));
 
         Assert.Equal(1, run.Exit);
-        Assert.Contains("Settings tab", run.Error, StringComparison.Ordinal);
+        Assert.Contains("open Settings at the top of the panel", run.Error, StringComparison.Ordinal);
         Assert.Empty(system.Runs);
         Assert.Empty(system.Opened);
     }

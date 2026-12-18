@@ -110,10 +110,13 @@ internal sealed class PanelPage : IAsyncDisposable
 
     /// <summary>
     /// The tab of a panel by the panel's id: <c>#tab-now</c>, <c>#tab-list</c>, <c>#tab-suggestions</c>, <c>#tab-waiting</c>,
-    /// <c>#tab-deferred</c>, <c>#tab-answered</c>, <c>#tab-people</c>, <c>#tab-settings</c>. By id, since a tab's name carries
+    /// <c>#tab-deferred</c>, <c>#tab-answered</c>, <c>#tab-people</c>, <c>#tab-meetings</c>. By id, since a tab's name carries
     /// its count ("Waiting 4").
     /// </summary>
     public ILocator Tab(string panel) => Page.Locator($"#tab-{panel}");
+
+    /// <summary>The button at the top that opens and closes Settings, in place of the tabs' panels.</summary>
+    public ILocator SettingsButton => Page.Locator("#open-settings");
 
     public ILocator TokenField => Page.GetByLabel("Local API token");
 

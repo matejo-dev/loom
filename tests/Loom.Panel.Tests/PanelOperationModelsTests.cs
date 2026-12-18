@@ -5,7 +5,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Loom.Panel.Tests;
 
 /// <summary>
-/// A model per operation in the Settings tab, in Chromium against the daemon
+/// A model per operation in Settings, in Chromium against the daemon
 /// on a real loopback port: the entries of extraction, mention matching and the calendar read each offer the models measured
 /// for that operation, the chosen one's measurement beside it, as the provider's entry does; off the subscription the
 /// extraction's and the mentions' entries are greyed and show the provider's pin. The page holds no rule: the daemon says
@@ -23,7 +23,7 @@ public sealed class PanelOperationModelsTests(Chromium chromium) : IClassFixture
     {
         var panel = await PanelPage.OpenAsync(chromium, daemon);
         await panel.SignInAsync(daemon.Token);
-        await panel.Tab("settings").ClickAsync();
+        await panel.SettingsButton.ClickAsync();
         return panel;
     }
 
