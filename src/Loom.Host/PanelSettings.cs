@@ -121,16 +121,16 @@ public sealed class PanelSettings : IDisposable
             DefaultInCopy: false,
             Inactive: WithoutCalendar),
 
-        // Read at each poll, as the days an image is kept; inactive with no calendar and left out of the copy in loom.json
-        // until the user sets it, as the transcript sources' order is.
+        // Read at each poll, as the days an image is kept, and left out of the copy in loom.json until the user sets it, as the
+        // transcript sources' order is. Active without the calendar too: no meeting is watched then, but the poll still skips
+        // the missing transcripts kept from before.
         new(DaemonSettings.TranscriptMissingDaysKeptKey, SettingKind.Number, "Days a missing transcript is listed",
             "How many whole days after a meeting's end loom lists it in the Meetings tab as missing its transcript, from 1 to 30; "
             + "then it is skipped, as \"Skip\" does, and loom does not look for it again.",
             Applies: SettingApplies.Now,
             Default: (_, _) => "7",
             Check: (configuration, _) => DaemonSettings.MissingTranscriptDaysKept(configuration[DaemonSettings.TranscriptMissingDaysKeptKey]),
-            DefaultInCopy: false,
-            Inactive: WithoutCalendar),
+            DefaultInCopy: false),
         new("Extraction:Provider", SettingKind.Choice, "Extraction provider",
             "Where the texts loom reads are analysed: one of the providers loom's evaluation measured, each on the model pinned "
             + "with loom. Its key, if it needs one, goes in secrets.json.",

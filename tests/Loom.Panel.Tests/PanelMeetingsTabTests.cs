@@ -302,6 +302,31 @@ public sealed class PanelMeetingsTabTests(Chromium chromium) : IClassFixture<Chr
         await Expect(Missing(panel).Locator("li")).ToHaveCountAsync(0);
     }
 
+    [Fact]
+    public async Task A_refused_dismiss_all_brings_the_rows_back_and_keeps_the_daemons_reason_in_the_band()
+    {
+        using var daemon = StartDaemon(null, Export, Billing);
+        await using var mcp = await daemon.ConnectAsync();
+        await MissingAsync(daemon, mcp, missing: 2);
+        await using var panel = await OpenOnMeetingsAsync(daemon, "meetings-missing");
+        await Expect(Missing(panel).Locator("li")).ToHaveCountAsync(2);
+        await panel.Page.RouteAsync("**/tray/transcripts/skip-all", route => route.FulfillAsync(new RouteFulfillOptions
+        {
+            Status = 500,
+            ContentType = "application/problem+json",
+            Body = """{"status":500,"detail":"The store is busy."}""",
+        }));
+
+        await PanelPage.Button(Meetings(panel), "Dismiss all").ClickAsync();
+        await PanelPage.Button(Meetings(panel), "Yes").ClickAsync();
+
+        // The page reads the list again after the refusal: the rows come back and the reason stays until the next answer.
+        await Expect(Missing(panel).Locator("li")).ToHaveCountAsync(2);
+        await Expect(Refused(panel)).ToHaveTextAsync("The store is busy.");
+        await Expect(Refused(panel)).ToBeVisibleAsync();
+        Assert.Equal(2, (await mcp.CallAsync("list_meetings")).GetProperty("watches").GetArrayLength());
+    }
+
     // The meetings in memory say who was there and how many decisions each holds; the decisions' texts come on a click, read
     // through GET /tray/meetings/{id}, what get_meeting answers, once.
     [Fact]

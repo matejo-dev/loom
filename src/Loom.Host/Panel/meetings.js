@@ -95,7 +95,8 @@
 
   // ---- Reading ----
 
-  async function load() {
+  // A read that follows a refusal keeps the refusal's reason in the band; any other read clears it.
+  async function load(keepRefusal = false) {
     const mine = ++state.asked;
     let response;
     try {
@@ -114,7 +115,7 @@
     }
     const answer = await response.json();
     if (mine !== state.asked) return;
-    refused(null);
+    if (!keepRefusal) refused(null);
     const missing = (answer.watches ?? []).filter((w) => w.state === 'missing');
     for (const event of [...state.answered]) {
       if (!missing.some((w) => w.event === event)) state.answered.delete(event);
@@ -281,7 +282,7 @@
     } catch {
       state.answered.delete(event);
       refused('loom does not answer.');
-      await load();
+      await load(true);
       return;
     }
     if (response.status === 401) {
@@ -291,6 +292,8 @@
     if (!response.ok) {
       state.answered.delete(event);
       refused(await reasonOf(response));
+      await load(true);
+      return;
     }
     await load();
   }
@@ -340,7 +343,7 @@
     } catch {
       for (const event of events) state.answered.delete(event);
       refused('loom does not answer.');
-      await load();
+      await load(true);
       return;
     }
     if (response.status === 401) {
@@ -350,6 +353,8 @@
     if (!response.ok) {
       for (const event of events) state.answered.delete(event);
       refused(await reasonOf(response));
+      await load(true);
+      return;
     }
     await load();
   }
@@ -449,6 +454,6 @@
     closeQuestion();
     $('#meetings-dismiss-all').focus();
   });
-  $('#tab-meetings').addEventListener('loom:selected', load);
+  $('#tab-meetings').addEventListener('loom:selected', () => load());
   document.addEventListener('loom:transcript-added', added);
 })();

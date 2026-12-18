@@ -243,7 +243,7 @@ public sealed class SettingsScenarios : IDisposable
     }
 
     [Fact]
-    public async Task With_the_calendar_never_read_the_transcript_source_choices_and_the_days_a_missing_one_is_listed_are_inactive()
+    public async Task With_the_calendar_never_read_the_transcript_source_choices_are_inactive_and_the_days_a_missing_one_is_listed_still_apply()
     {
         using var daemon = new DaemonFactory(_root.Path, settings: new Dictionary<string, string?> { ["Calendar:ReadEveryMinutes"] = "0" });
         using var tray = Tray(daemon);
@@ -252,7 +252,8 @@ public sealed class SettingsScenarios : IDisposable
 
         Assert.True(Setting(answer, "Transcripts:Primary").GetProperty("inactive").GetBoolean());
         Assert.True(Setting(answer, "Transcripts:WhenMissing").GetProperty("inactive").GetBoolean());
-        Assert.True(Setting(answer, "Transcripts:MissingDaysKept").GetProperty("inactive").GetBoolean());
+        // No meeting is watched without the calendar, but the poll still skips the missing ones kept from before.
+        Assert.False(Setting(answer, "Transcripts:MissingDaysKept").GetProperty("inactive").GetBoolean());
     }
 
     [Fact]
