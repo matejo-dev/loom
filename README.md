@@ -26,9 +26,9 @@ Windows only. Each release comes with packages that need no .NET: see
    runs it on your Claude Code login and needs no key; the other providers are listed under "Configuration" below), and
    registers loom in Claude Code for your user. See [docs/install.md](docs/install.md), under "What setup does".
 3. Start the daemon: `dotnet run --project src/Loom.Host`.
-4. Open the panel with `dotnet run --project src/Loom.Host -- open`. *Settings*, the button at the top of the panel, and the tables below say which
-   sources loom reads and how to connect the others: Azure DevOps, GitHub, Linear, the calendar, Teams chats and
-   meeting transcripts.
+4. Open the panel with `dotnet run --project src/Loom.Host -- open`. *Settings*, the button at the top of the panel, the
+   tables below and [docs/install.md](docs/install.md), "Connect your sources", say which sources loom reads and how to
+   connect the others: Azure DevOps, GitHub, Linear, the calendar, Teams chats and meeting transcripts.
 
 The rest of this page is the reference. To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md); to report a
 vulnerability, [SECURITY.md](SECURITY.md). loom is released under the [MIT License](LICENSE).
