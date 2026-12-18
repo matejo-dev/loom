@@ -33,6 +33,7 @@ public sealed class McpSurfaceTests : IDisposable
         ["preview_transcript_file"] = "the panel's reading of a file it uploads, to propose its title and date before the user confirms them; add_transcript_file takes them from the session, never from the file",
         ["suggestions_shown"] = "the Suggestions tab reports the suggestions it showed, which MCP never shows",
         ["undo_capture"] = "the capture box's \"Undo\" of the line it just saved, which reopens a suggestion the line acted on; MCP keeps drop_step",
+        ["skip_missing_transcripts"] = "the Meetings tab's \"Dismiss all\", kept to the panel; MCP keeps skip_transcript, one meeting at a time",
     };
 
     /// <summary>

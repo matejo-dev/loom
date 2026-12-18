@@ -1,22 +1,32 @@
 // The panel's Meetings tab: read when the tab is
-// selected (GET /tray/meetings, what list_meetings answers), the meetings whose transcript is missing on top, each with its
-// subject, its start as the cards write a time, "Paste it", "Give a file" and "Skip"; then the meetings loom keeps.
+// selected (GET /tray/meetings, what list_meetings answers). Two tabs of its own, switched as the panel's tabs are
+// (panel.js): "In memory", the one it opens on, holds the search box and the meetings loom keeps; "Missing", with its count,
+// holds the meetings whose transcript is missing, "Dismiss all" and the paste and file forms.
+// A missing row gives its subject, its start as the cards write a time, its attendees, "Paste it", "Give a file" and "Skip".
 // "Paste it" opens the paste form of transcript.js filled with the meeting, "Give a file" the file form of transcript-file.js;
 // "Skip" sends the meeting's event to POST /tray/transcripts/skip, the
 // command MCP calls. A row answered leaves the list at once; every reason for a refusal is the daemon's.
+// "Dismiss all" asks first, in the page ("Skip the 2 missing transcripts?", "Yes", "Cancel"); "Yes" sends the events of the
+// rows shown to POST /tray/transcripts/skip-all, a command of the panel alone, which skips them at once: a transcript gone
+// missing since the page last read is not among them and stays, and one answered elsewhere meanwhile is passed over.
 // A missing row also gives what the other transcript source answered: "Take it from Fireflies" (or "from Teams") when it has the meeting, which sends the event to
 // POST /tray/transcripts/fetch, the command fetch_transcript calls; "Fireflies has none" (or "Teams has none") when it has
 // not; nothing when it was not asked or could not answer.
+// A row of either list gives its attendees, the first three then "+N" for the others, nothing when it has none. A meeting in
+// memory also gives how many decisions it holds ("1 decision", "2 decisions"), none when it holds none, as a button that
+// opens and closes their texts under the row: read once, at the first opening, through GET /tray/meetings/{id}, what
+// get_meeting answers; a refusal shows in the tab's band.
 // The watches' times come in the user's zone (list_meetings gives them so), so the page writes their wall-clock part as it is
 // and never converts it with the browser's zone.
-// The search box at the top of the tab sends its words to
+// The search box at the top of In memory sends its words to
 // GET /tray/meetings/search, what search_meetings answers, with no LLM call: the meetings found latest first, each with its
 // subject, its start as the cards write a time and its decisions, then its passages with their speaker, offset and text, a
 // passage shown as the context of one found marked so. Each search replaces the last; the page never calls recall.
 // Under the box, the words one letter apart from a term that the search also looked for: "Also searched: matias (for mathias)", hidden when the answer lists none.
-// The page's own words here: the tab's name and line, "Missing transcripts", "In memory", "No meeting yet.", "Paste it",
+// The page's own words here: the tab's name and line, "In memory", "Missing", "No meeting yet.", "No transcript missing.",
+// "Dismiss all", "Skip the", "missing transcript", "missing transcripts", "Yes", "Cancel", "Paste it",
 // "Give a file", "Skip", "Take it from", "has none", "Teams", "Fireflies", "from Teams", "from Fireflies", "from a file", "pasted",
-// "passage", "passages", "Search meetings", "Search", "Nothing found", "Decisions",
+// "passage", "passages", "decision", "decisions", "Search meetings", "Search", "Nothing found", "Decisions",
 // "Also searched:", "for" and "loom does not answer.".
 'use strict';
 
@@ -31,6 +41,10 @@
     searched: 0,
     // The events answered on this page and not yet gone from a read: their rows stay off the list.
     answered: new Set(),
+    // The decisions' texts of the meetings in memory read so far, by meeting id, and the meetings whose decisions are open:
+    // a row drawn again keeps them.
+    decisions: new Map(),
+    open: new Set(),
   };
 
   const $ = (selector) => document.querySelector(selector);
@@ -113,10 +127,34 @@
   function draw(missing, meetings) {
     const shown = missing.filter((w) => !state.answered.has(w.event));
     $('#meetings-missing').replaceChildren(...shown.map(missingRow));
-    $('#meetings-missing-block').hidden = shown.length === 0;
+    missingCount();
+    for (const id of [...state.open]) {
+      if (!meetings.some((m) => m.id === id && m.decisions > 0)) state.open.delete(id);
+    }
     $('#meetings-list').replaceChildren(...meetings.map(meetingRow));
     $('#meetings-empty').hidden = meetings.length > 0;
   }
+
+  // The Missing tab's count, its line for none and "Dismiss all", from the rows on the list; a question of "Dismiss all"
+  // still open says the new count, or goes with the last row.
+  function missingCount() {
+    const count = $('#meetings-missing').children.length;
+    $('#tab-meetings-missing .count').textContent = count > 0 ? `${count}` : '';
+    $('#meetings-missing-empty').hidden = count > 0;
+    $('#meetings-dismiss').hidden = count === 0;
+    $('#meetings-dismiss-question').textContent =
+      count === 1 ? 'Skip the 1 missing transcript?' : `Skip the ${count} missing transcripts?`;
+    if (count === 0) closeQuestion();
+  }
+
+  // The attendees as a row gives them: the first three, then "+N" for the others; empty for none.
+  function people(names) {
+    const all = names ?? [];
+    const more = all.length > 3 ? ` +${all.length - 3}` : '';
+    return `${all.slice(0, 3).join(', ')}${more}`;
+  }
+
+  const attendees = (names) => (people(names) ? el('span', { class: 'muted attendees', text: people(names) }) : null);
 
   // The source a missing watch has not tried, in words: the one it is not on.
   const otherOf = (watch) => (watch.source === 'fireflies' ? 'Teams' : 'Fireflies');
@@ -128,6 +166,7 @@
       { class: 'meeting', 'data-event': watch.event },
       el('span', { class: 'subject', text: watch.subject }),
       el('span', { class: 'muted', text: when(watch.start) }),
+      attendees(watch.attendees),
       watch.otherAnswer === 'none' ? el('span', { class: 'muted', text: `${other} has none` }) : null,
       el('button', { type: 'button', text: 'Paste it', onclick: () => paste(watch) }),
       el('button', { type: 'button', text: 'Give a file', onclick: () => give(watch) }),
@@ -143,12 +182,65 @@
   function meetingRow(meeting) {
     const passages = meeting.passages === 1 ? '1 passage' : `${meeting.passages} passages`;
     const origin = ORIGINS[meeting.origin] ?? meeting.origin;
-    return el(
+    const row = el(
       'li',
       { class: 'meeting', 'data-meeting': meeting.id },
       el('span', { class: 'subject', text: meeting.subject }),
       el('span', { class: 'muted', text: `${when(meeting.start)} · ${origin} · ${passages}` }),
+      attendees(meeting.attendees),
     );
+    if (meeting.decisions > 0) {
+      const list = el('ul', { class: 'decisions', id: `meeting-decisions-${meeting.id}`, hidden: true });
+      const toggle = el('button', {
+        type: 'button',
+        'aria-expanded': 'false',
+        'aria-controls': list.id,
+        text: meeting.decisions === 1 ? '1 decision' : `${meeting.decisions} decisions`,
+        onclick: () => toggleDecisions(meeting.id, toggle, list),
+      });
+      row.append(toggle, list);
+      if (state.open.has(meeting.id) && state.decisions.has(meeting.id)) showDecisions(meeting.id, toggle, list);
+    }
+    return row;
+  }
+
+  // The decisions' texts under a meeting's row, from what was read.
+  function showDecisions(id, toggle, list) {
+    list.replaceChildren(...state.decisions.get(id).map((text) => el('li', { text })));
+    list.hidden = false;
+    toggle.setAttribute('aria-expanded', 'true');
+    state.open.add(id);
+  }
+
+  // A click on a meeting's decisions: open, read first when they were never read, or closed.
+  async function toggleDecisions(id, toggle, list) {
+    if (toggle.getAttribute('aria-expanded') === 'true') {
+      list.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+      state.open.delete(id);
+      return;
+    }
+    if (!state.decisions.has(id)) {
+      let response;
+      try {
+        response = await fetch(`/tray/meetings/${encodeURIComponent(id)}`, { credentials: 'same-origin', cache: 'no-store' });
+      } catch {
+        refused('loom does not answer.');
+        return;
+      }
+      if (response.status === 401) {
+        window.location.reload();
+        return;
+      }
+      if (!response.ok) {
+        refused(await reasonOf(response));
+        return;
+      }
+      const detail = await response.json();
+      state.decisions.set(id, (detail.decisions ?? []).map((d) => d.text));
+    }
+    refused(null);
+    showDecisions(id, toggle, list);
   }
 
   // ---- Answers ----
@@ -176,7 +268,7 @@
   async function answer(event, route) {
     state.answered.add(event);
     $('#meetings-missing').querySelector(`li[data-event="${CSS.escape(event)}"]`)?.remove();
-    $('#meetings-missing-block').hidden = $('#meetings-missing').children.length === 0;
+    missingCount();
     let response;
     try {
       response = await fetch(route, {
@@ -210,9 +302,56 @@
     if (answered) {
       state.answered.add(answered);
       $('#meetings-missing').querySelector(`li[data-event="${CSS.escape(answered)}"]`)?.remove();
-      $('#meetings-missing-block').hidden = $('#meetings-missing').children.length === 0;
+      missingCount();
     }
     load();
+  }
+
+  // ---- Dismiss all ----
+
+  // "Dismiss all" asks first, with how many it skips (missingCount writes the question).
+  function askDismiss() {
+    $('#meetings-dismiss-all').hidden = true;
+    $('#meetings-dismiss-confirm').hidden = false;
+    $('#meetings-dismiss-yes').focus();
+  }
+
+  function closeQuestion() {
+    $('#meetings-dismiss-confirm').hidden = true;
+    $('#meetings-dismiss-all').hidden = false;
+  }
+
+  // "Yes": the rows shown leave the list at once and their events are sent; a refusal brings them back with the daemon's
+  // reason.
+  async function dismissAll() {
+    const events = [...$('#meetings-missing').children].map((row) => row.dataset.event);
+    for (const event of events) state.answered.add(event);
+    $('#meetings-missing').replaceChildren();
+    missingCount();
+    let response;
+    try {
+      response = await fetch('/tray/transcripts/skip-all', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ events }),
+      });
+    } catch {
+      for (const event of events) state.answered.delete(event);
+      refused('loom does not answer.');
+      await load();
+      return;
+    }
+    if (response.status === 401) {
+      window.location.reload();
+      return;
+    }
+    if (!response.ok) {
+      for (const event of events) state.answered.delete(event);
+      refused(await reasonOf(response));
+    }
+    await load();
   }
 
   // ---- Search ----
@@ -304,6 +443,12 @@
   // ---- Start ----
 
   $('#meetings-search').addEventListener('submit', search);
+  $('#meetings-dismiss-all').addEventListener('click', askDismiss);
+  $('#meetings-dismiss-yes').addEventListener('click', dismissAll);
+  $('#meetings-dismiss-cancel').addEventListener('click', () => {
+    closeQuestion();
+    $('#meetings-dismiss-all').focus();
+  });
   $('#tab-meetings').addEventListener('loom:selected', load);
   document.addEventListener('loom:transcript-added', added);
 })();

@@ -422,6 +422,45 @@ public sealed class LoomApp : IDisposable
         }, cancellationToken);
 
     /// <summary>
+    /// Answers "Skip" at once for the missing transcripts of <paramref name="eventIds"/>, the events of the rows the panel's
+    /// "Dismiss all" shows: each of their watches still missing stops, as <see cref="SkipTranscriptAsync"/> stops one, in one
+    /// transaction. An event whose watch is no longer missing, or that loom does not watch, is passed over with no refusal:
+    /// it was answered elsewhere meanwhile, and a transcript gone missing since the page read its rows is not among them.
+    /// Returns the watches skipped.
+    /// </summary>
+    public Task<IReadOnlyList<TranscriptWatchSummary>> SkipMissingTranscriptsAsync(IReadOnlyList<string> eventIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(eventIds);
+        return OneAtATime<IReadOnlyList<TranscriptWatchSummary>>(() =>
+        {
+            using var tx = _store.Begin();
+            var missing = eventIds
+                .Distinct(StringComparer.Ordinal)
+                .Select(tx.TranscriptWatches.Get)
+                .OfType<TranscriptWatch>()
+                .Where(w => w.State == TranscriptWatchState.Missing);
+            var skipped = SkipWatches(tx, missing, _time.GetUtcNow());
+            tx.Commit();
+            return skipped;
+        }, cancellationToken);
+    }
+
+    // The watches given, skipped at now as "Skip" skips one, in the caller's transaction: by the user's "Dismiss all" or by
+    // the poll once Transcripts:MissingDaysKept days have passed.
+    private List<TranscriptWatchSummary> SkipWatches(IStoreTransaction tx, IEnumerable<TranscriptWatch> watches, DateTimeOffset now)
+    {
+        List<TranscriptWatchSummary> skipped = [];
+        foreach (var watch in watches.ToList())
+        {
+            var closed = TranscriptWatches.Closed(watch, TranscriptWatchState.Skipped, now);
+            tx.TranscriptWatches.Update(closed);
+            skipped.Add(WatchSummary(closed));
+        }
+
+        return skipped;
+    }
+
+    /// <summary>
     /// Answers "Take it from Fireflies" (or "from Teams") for a missing transcript: the watch of the calendar event <paramref name="eventId"/> moves to the source it has not tried, which gets one
     /// look at the next poll. Refused, with nothing changed, for an event loom does not watch, a watch
     /// that is not missing or already moved, an other source that did not answer that it holds the meeting, and an other
@@ -1589,6 +1628,7 @@ public sealed class LoomApp : IDisposable
 
         await OneAtATime(() => Evaluate(startedAt, reads), cancellationToken);
         await OneAtATime(() => DeleteExpiredImages(startedAt), cancellationToken);
+        await OneAtATime(() => SkipExpiredTranscripts(startedAt), cancellationToken);
         if (_calendar is { } calendar)
         {
             await FindMeetingsAsync(calendar, cancellationToken);
@@ -1671,6 +1711,17 @@ public sealed class LoomApp : IDisposable
 
         tx.Commit();
         return deleted;
+    }
+
+    // The missing transcripts whose meeting ended Transcripts:MissingDaysKept days ago or more, the setting asked now so that
+    // a change applies at this poll: each skipped, as "Skip" skips one, and never read again. Returns how many were skipped.
+    private int SkipExpiredTranscripts(DateTimeOffset now)
+    {
+        var daysKept = _settings.MissingTranscriptDaysKept();
+        using var tx = _store.Begin();
+        var skipped = SkipWatches(tx, tx.TranscriptWatches.List().Where(w => TranscriptWatches.Expired(w, daysKept, now)), now).Count;
+        tx.Commit();
+        return skipped;
     }
 
     /// <summary>
@@ -2679,7 +2730,7 @@ public sealed class LoomApp : IDisposable
     private string MeetingContext(Meeting meeting) => $"meeting \"{meeting.Subject}\", {FlyoutBuilder.When(meeting.Start, _settings)}";
 
     private static MeetingSummary Summary(IStoreTransaction tx, Meeting meeting) => new(
-        meeting.Id, meeting.Subject, meeting.Start, meeting.End, meeting.Origin, tx.Meetings.PassageCount(meeting.Id),
+        meeting.Id, meeting.Subject, meeting.Start, meeting.End, meeting.Attendees, meeting.Origin, tx.Meetings.PassageCount(meeting.Id),
         tx.Meetings.Decisions(meeting.Id).Count);
 
     // The decisions kept with a meeting, and those of its answers dropped because their quote is in no passage: what the
@@ -3721,6 +3772,13 @@ public sealed record LoomSettings(string UserName, TimeZoneInfo TimeZone, TimeOn
     /// poll, so that a change applies at the next poll without a restart.
     /// </summary>
     public Func<int> ImageDaysKept { get; init; } = () => ImageRetention.DefaultDaysKept;
+
+    /// <summary>
+    /// How many whole days after its meeting's end a missing transcript is listed before the poll skips it: the setting
+    /// <c>Transcripts:MissingDaysKept</c>, from 1 to 30, by default <see cref="TranscriptWatches.DefaultMissingDaysKept"/>.
+    /// Asked at each poll, so that a change applies at the next poll without a restart.
+    /// </summary>
+    public Func<int> MissingTranscriptDaysKept { get; init; } = () => TranscriptWatches.DefaultMissingDaysKept;
 
     /// <summary>
     /// How many suggestions of one type, ignored with none of that type acted on between them, hide the type from the panel's

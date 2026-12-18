@@ -83,6 +83,7 @@ public sealed class TranscriptScenarios : IDisposable
         Assert.Equal(meetingId, listed.GetProperty("id").GetString());
         Assert.Equal(("Export sync", "pasted", 3, 1), (listed.GetProperty("subject").GetString(), listed.GetProperty("origin").GetString(), listed.GetProperty("passages").GetInt32(), listed.GetProperty("decisions").GetInt32()));
         Assert.Equal(new DateTimeOffset(2026, 11, 3, 13, 0, 0, TimeSpan.Zero), listed.GetProperty("start").GetDateTimeOffset());
+        Assert.Equal(["Dario Conti", "Elena Rossi", "Sara Galli"], listed.GetProperty("attendees").EnumerateArray().Select(a => a.GetString()));
 
         var meeting = await mcp.CallAsync("get_meeting", new { meetingId });
         Assert.Equal(["Dario Conti", "Elena Rossi", "Sara Galli"], meeting.GetProperty("meeting").GetProperty("attendees").EnumerateArray().Select(a => a.GetString()));
@@ -222,6 +223,32 @@ public sealed class TranscriptScenarios : IDisposable
             (HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden, HttpStatusCode.OK),
             (withoutToken.StatusCode, fromAfar.StatusCode, withCookie.StatusCode));
         Assert.Single((await mcp.CallAsync("list_meetings")).GetProperty("meetings").EnumerateArray());
+    }
+
+    // The Meetings tab's row of a meeting with decisions opens them through GET /tray/meetings/{id}: what get_meeting answers,
+    // under the tray routes' rules.
+    [Fact]
+    public async Task The_meeting_route_gives_what_get_meeting_answers_and_answers_404_for_a_meeting_loom_does_not_hold_and_400_for_a_bad_id()
+    {
+        using var daemon = new DaemonFactory(_root.Path);
+        daemon.Extraction.Yields(Answer());
+        await using var mcp = await daemon.ConnectAsync();
+        var meetingId = (await mcp.CallAsync("add_transcript", Transcript())).GetProperty("meeting").GetString()!;
+        using var tray = Bearer(daemon);
+        using var anonymous = Browser(daemon);
+        using var panel = await SignedInAsync(daemon);
+
+        using var read = await panel.GetAsync(new Uri($"/tray/meetings/{meetingId}", UriKind.Relative), Ct);
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+        Assert.Equal((await mcp.CallAsync("get_meeting", new { meetingId })).GetRawText(), (await JsonAsync(read)).GetRawText());
+
+        using var unknown = await tray.GetAsync(new Uri($"/tray/meetings/{Guid.NewGuid()}", UriKind.Relative), Ct);
+        using var bad = await tray.GetAsync(new Uri("/tray/meetings/not-an-id", UriKind.Relative), Ct);
+        using var withoutToken = await anonymous.GetAsync(new Uri($"/tray/meetings/{meetingId}", UriKind.Relative), Ct);
+        Assert.Equal(
+            (HttpStatusCode.NotFound, HttpStatusCode.BadRequest, HttpStatusCode.Unauthorized),
+            (unknown.StatusCode, bad.StatusCode, withoutToken.StatusCode));
+        Assert.False(string.IsNullOrWhiteSpace((await JsonAsync(unknown)).GetProperty("detail").GetString()));
     }
 
     private static Task<HttpResponseMessage> PostAsync(HttpClient http, string route, object body) =>

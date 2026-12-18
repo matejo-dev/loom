@@ -85,6 +85,12 @@ public static class TrayApi
     /// <c>{"type"}</c> (200 with the tab's listing after the change, 409 with the reason when the core refuses it, 400 on a body
     /// that names none or a bad id). <c>POST /tray/capture</c> takes <c>"suggestion"</c>, the id of the suggestion the line acts
     /// on (400 on a bad id); the box's "Undo" puts that suggestion back open.
+    /// The Meetings tab: <c>GET /tray/meetings</c> (200 with what <c>list_meetings</c> answers); <c>GET /tray/meetings/{id}</c>
+    /// (200 with what <c>get_meeting</c> answers, 404 for a meeting loom does not hold, 400 on a bad id);
+    /// <c>POST /tray/transcripts/skip</c> and <c>/fetch</c> with <c>{"event"}</c> (200 with the watch, 409 with the reason when
+    /// the core refuses it, 400 with no event); <c>POST /tray/transcripts/skip-all</c> with <c>{"events"}</c>, the events of
+    /// the missing rows the page shows, "Dismiss all" (200 with the watches skipped; an event no longer missing or not watched
+    /// is passed over; 400 when the events are missing or empty).
     /// </summary>
     public static void MapTray(this IEndpointRouteBuilder endpoints)
     {
@@ -308,8 +314,28 @@ public static class TrayApi
             request.Query.TryGetValue("q", out var query) && query.Count > 0
                 ? Results.Json(await loom.SearchMeetingsAsync(query.ToString(), cancellationToken).ConfigureAwait(false), LoomJson.Options)
                 : Results.Problem(detail: "The search needs its words, as q.", statusCode: StatusCodes.Status400BadRequest));
+        // A meeting's row opened in the Meetings tab: get_meeting's answer, for its decisions' texts.
+        tray.MapGet("/meetings/{id}", async (string id, LoomApp loom, CancellationToken cancellationToken) =>
+        {
+            MeetingId meeting;
+            try
+            {
+                meeting = MeetingId.Parse(id);
+            }
+            catch (FormatException ex)
+            {
+                return Results.Problem(detail: ex.Message, statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            return await loom.GetMeetingAsync(meeting, cancellationToken).ConfigureAwait(false) is { } detail
+                ? Results.Json(detail, LoomJson.Options)
+                : Results.Problem(detail: "loom keeps no such meeting.", statusCode: StatusCodes.Status404NotFound);
+        });
         tray.MapPost("/transcripts/skip", (LoomApp loom, HttpRequest request, CancellationToken cancellationToken) =>
             WatchAnswerAsync(request, "skipped", loom.SkipTranscriptAsync, cancellationToken));
+        // "Dismiss all": "Skip" at once for the missing transcripts the page shows, by their events; the panel's alone, no MCP tool.
+        tray.MapPost("/transcripts/skip-all", (LoomApp loom, HttpRequest request, CancellationToken cancellationToken) =>
+            SkipAllAsync(loom, request, cancellationToken));
         // "Take it from Fireflies" (or "from Teams"), as "Skip" is answered.
         tray.MapPost("/transcripts/fetch", (LoomApp loom, HttpRequest request, CancellationToken cancellationToken) =>
             WatchAnswerAsync(request, "taken from its other source", loom.FetchTranscriptAsync, cancellationToken));
@@ -473,6 +499,25 @@ public static class TrayApi
         {
             return Results.Problem(detail: ex.Message, statusCode: StatusCodes.Status409Conflict);
         }
+    }
+
+    // "Dismiss all" with the events of the rows the page shows: the watches skipped, and a bad request without events.
+    private static async Task<IResult> SkipAllAsync(LoomApp loom, HttpRequest request, CancellationToken cancellationToken)
+    {
+        string[] events;
+        try
+        {
+            events = await request.ReadFromJsonAsync<TraySkipAll>(LoomJson.Options, cancellationToken).ConfigureAwait(false) is { Events: { Length: > 0 } given }
+                && given.All(e => !string.IsNullOrEmpty(e))
+                ? [.. given.OfType<string>()]
+                : throw new JsonException("\"Dismiss all\" is sent with {\"events\": [\"...\"]}, the events of the missing transcripts list_meetings gives.");
+        }
+        catch (JsonException ex)
+        {
+            return Results.Problem(detail: ex.Message, statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Results.Json(await loom.SkipMissingTranscriptsAsync(events, cancellationToken).ConfigureAwait(false), LoomJson.Options);
     }
 
     // A transcript file's proposal: the file read and nothing kept.
@@ -820,3 +865,6 @@ public sealed record TrayTranscript(
 /// source: its calendar event.
 /// </summary>
 public sealed record TraySkip(string? Event);
+
+/// <summary>"Dismiss all" on the Meetings tab: the events of the missing transcripts the page shows.</summary>
+public sealed record TraySkipAll(string?[]? Events);

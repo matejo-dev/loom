@@ -6,7 +6,8 @@ namespace Loom.Core.MeetingMemory;
 /// The transcript watch's rules over what the store keeps: which meetings of the calendar's last read are watched, which watches a poll tries, how a calendar read moves or ends
 /// a watch, what a try's answer makes of it, and the meeting a transcript found becomes. A watch has two
 /// sources: it opens on the primary one and, past its grace period, the order the user
-/// set moves it to the other source or makes it missing; one watch, whichever source it is trying.
+/// set moves it to the other source or makes it missing; one watch, whichever source it is trying. A missing watch is
+/// skipped by the poll once the days the user set have passed since its meeting's end.
 /// </summary>
 public static class TranscriptWatches
 {
@@ -175,6 +176,28 @@ public static class TranscriptWatches
         ArgumentNullException.ThrowIfNull(watch);
         return watch is { State: TranscriptWatchState.Missing, MovedAt: null, OtherAnswer: OtherSourceAnswer.Unknown }
             && now < watch.End + grace + grace;
+    }
+
+    /// <summary>The days a missing transcript is listed when the user sets none, <c>Transcripts:MissingDaysKept</c>.</summary>
+    public const int DefaultMissingDaysKept = 7;
+
+    /// <summary>The fewest days a user may set.</summary>
+    public const int LeastMissingDaysKept = 1;
+
+    /// <summary>The most days a user may set.</summary>
+    public const int MostMissingDaysKept = 30;
+
+    /// <summary>
+    /// True when a poll at <paramref name="now"/> skips the watch, as "Skip" would: it is missing, and
+    /// <paramref name="daysKept"/> whole days have passed since its meeting's end. A waiting watch is never skipped so.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="daysKept"/> is outside 1 to 30.</exception>
+    public static bool Expired(TranscriptWatch watch, int daysKept, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(watch);
+        ArgumentOutOfRangeException.ThrowIfLessThan(daysKept, LeastMissingDaysKept);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(daysKept, MostMissingDaysKept);
+        return watch.State == TranscriptWatchState.Missing && now >= watch.End + TimeSpan.FromDays(daysKept);
     }
 
     /// <summary>

@@ -281,7 +281,7 @@ public sealed class LoomTools(LoomApp app, DaemonInfo info, SettingsOrigin setti
         Run(() => app.ListPeopleAsync(search, cancellationToken));
 
     [McpServerTool(Name = "list_meetings", ReadOnly = true)]
-    [Description("The meetings of meeting memory, latest start first, each with its id, subject, start and end, where its transcript came from, and how many passages and decisions it holds; and the meetings of the calendar whose Teams transcript loom is still waiting for or found missing, each with its event, subject, start, end, attendees, state and tries.")]
+    [Description("The meetings of meeting memory, latest start first, each with its id, subject, start and end, its attendees, where its transcript came from, and how many passages and decisions it holds; and the meetings of the calendar whose Teams transcript loom is still waiting for or found missing, each with its event, subject, start, end, attendees, state and tries.")]
     public Task<MeetingList> ListMeetings(CancellationToken cancellationToken) =>
         Run(() => app.ListMeetingsAsync(cancellationToken));
 
