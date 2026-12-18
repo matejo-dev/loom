@@ -180,13 +180,13 @@ public sealed record SettingsOrigin(string Source, string? Reason)
     [JsonIgnore]
     public bool IsStore => string.Equals(Source, Store, StringComparison.Ordinal);
 
-    /// <summary>The line the Settings tab heads with on the fallback; null while the store is the source.</summary>
+    /// <summary>The line the panel's Settings heads with on the fallback; null while the store is the source.</summary>
     [JsonIgnore]
     public string? Notice => IsStore ? null : $"Settings from the file: {Reason}";
 
     /// <summary>The line the tray's tooltip gains on the fallback (at most 127 characters in all); null while the store is the source.</summary>
     [JsonIgnore]
-    public string? TrayLine => IsStore ? null : "Settings from loom.json: see the panel's Settings tab";
+    public string? TrayLine => IsStore ? null : "Settings from loom.json: see Settings in the panel";
 
     public static SettingsOrigin FromFile(string reason) => new(File, reason);
 }

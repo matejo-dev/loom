@@ -70,6 +70,40 @@ public sealed class PanelAnsweredTests(Chromium chromium) : IClassFixture<Chromi
         Assert.Equal("due", await Holding.StepStateAsync(mcp, planId));
     }
 
+    // Settings opened while the undo is on its way stays open; its button then goes back to the tab where the card is.
+    [Fact]
+    public async Task Settings_opened_while_an_undo_is_on_its_way_stays_open_and_its_button_goes_back_to_the_card()
+    {
+        using var daemon = LoopbackDaemon.Start(_root.Path);
+        await using var mcp = await daemon.ConnectAsync();
+        var (decisionId, _, _) = await Holding.DueAsync(daemon, mcp);
+        await using var panel = await PanelPage.OpenAsync(chromium, daemon);
+        await panel.SignInAsync(daemon.Token);
+        await PanelPage.Button(panel.Card(decisionId), "Drop").ClickAsync();
+        var answered = Answered(panel).Locator($"article[data-card=\"{decisionId}\"]");
+        await Expect(answered).ToHaveCountAsync(1);
+        await panel.Tab("answered").ClickAsync();
+        var held = new TaskCompletionSource();
+        await panel.Page.RouteAsync("**/tray/answers/*/undo", async route =>
+        {
+            await held.Task;
+            await route.ContinueAsync();
+        });
+
+        await PanelPage.Button(answered, "Undo").ClickAsync();
+        await panel.SettingsButton.ClickAsync();
+        held.SetResult();
+
+        await Expect(answered).ToHaveCountAsync(0);
+        await Expect(panel.Page.Locator("#settings")).ToBeVisibleAsync();
+        await Expect(panel.SettingsButton).ToHaveAttributeAsync("aria-expanded", "true");
+
+        await panel.SettingsButton.ClickAsync();
+
+        await Expect(panel.Tab("now")).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(PanelPage.Button(panel.Now.Locator($"article[data-decision=\"{decisionId}\"]"), "Drop")).ToBeEnabledAsync();
+    }
+
     [Fact]
     public async Task An_undo_a_later_answer_built_on_is_not_undone_and_the_answered_card_says_why_naming_that_answer()
     {

@@ -1,4 +1,4 @@
-/* The tabs, the Settings tab's layout and the People tab's; the colours
+/* The tabs, the Settings button and layout, and the People tab's; the colours
    are panel.css's. */
 .tabs {
   display: flex;
@@ -6,6 +6,12 @@
   gap: 4px;
   margin-top: 16px;
   border-bottom: 1px solid var(--border);
+}
+
+/* Settings is open: its button reads as pressed. */
+#open-settings[aria-expanded="true"] {
+  font-weight: 600;
+  border-color: var(--accent);
 }
 
 .tabs [role="tab"] {

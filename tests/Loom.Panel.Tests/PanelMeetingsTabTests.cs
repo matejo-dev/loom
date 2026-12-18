@@ -142,6 +142,29 @@ public sealed class PanelMeetingsTabTests(Chromium chromium) : IClassFixture<Chr
     }
 
     [Fact]
+    public async Task Settings_opened_and_closed_over_the_meetings_tab_leaves_its_own_tab_as_it_was()
+    {
+        using var daemon = StartDaemon();
+        await using var mcp = await daemon.ConnectAsync();
+        await MissingAsync(daemon, mcp);
+        await using var panel = await PanelPage.OpenAsync(chromium, daemon);
+        await panel.SignInAsync(daemon.Token);
+        await panel.ReadAsync();
+        await panel.Tab("meetings").ClickAsync();
+        await panel.Tab("meetings-missing").ClickAsync();
+        await Expect(MissingRow(panel, "evt-export")).ToBeVisibleAsync();
+
+        await panel.SettingsButton.ClickAsync();
+        await Expect(Meetings(panel)).ToBeHiddenAsync();
+        await panel.SettingsButton.ClickAsync();
+
+        // Settings hides the panel's tabs alone: the Meetings tab comes back on its own tab, Missing, with its rows.
+        await Expect(panel.Tab("meetings")).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(panel.Tab("meetings-missing")).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(MissingRow(panel, "evt-export")).ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task Paste_it_opens_the_form_filled_with_the_meeting_and_adding_the_transcript_links_it_and_the_meeting_leaves_the_missing_list()
     {
         using var daemon = StartDaemon();

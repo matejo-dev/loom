@@ -136,7 +136,7 @@ public sealed class PanelFolderViewTests(Chromium chromium) : IClassFixture<Chro
     }
 
     [Fact]
-    public async Task Saving_the_setting_in_the_settings_tab_turns_the_folder_view_on_at_once_in_every_tab_of_cards()
+    public async Task Saving_the_setting_in_settings_turns_the_folder_view_on_at_once_in_every_tab_of_cards()
     {
         using var daemon = LoopbackDaemon.Start(_root.Path);
         await using var mcp = await daemon.ConnectAsync();
@@ -146,7 +146,7 @@ public sealed class PanelFolderViewTests(Chromium chromium) : IClassFixture<Chro
         await Box(panel, "list").CheckAsync();
         await Box(panel, "list").UncheckAsync();
 
-        await panel.Tab("settings").ClickAsync();
+        await panel.SettingsButton.ClickAsync();
         var settings = panel.Page.Locator("#settings");
         await settings.GetByLabel("Folder view", new LocatorGetByLabelOptions { Exact = true }).SelectOptionAsync("true");
         await PanelPage.Button(settings, "Save").ClickAsync();

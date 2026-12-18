@@ -1,7 +1,8 @@
 // The panel page: a second client of the tray API. It renders what the daemon
 // sends (GET /tray/panel) and forwards the user's clicks; every label, option and rule comes from the daemon.
-// The page is in tabs, the box above them; this script owns the tabs, and the Settings and People tabs'
-// scripts read their own panel when it is selected. After each read it tells the other scripts (loom:read), so that the
+// The page is in tabs, the box above them, and Settings opens from its button at the top in place of the tabs' panels;
+// this script owns the tabs and that button, and the Settings, People and Meetings scripts read their own panel when it
+// is shown. After each read it tells the other scripts (loom:read), so that the
 // Suggestions tab counts what it shows wherever the user is, and its box takes a suggestion
 // handed to it (loom:write-suggestion) and saves the line with it.
 // The page's own words are few: the tabs' names and their sections' headings, "Digest", "Details", "Send", "Undo", "Not
@@ -42,6 +43,8 @@
     opened: false,
     // The card an undo just put back, by id, whose tab the next read opens; null otherwise.
     reveal: null,
+    // The tab that was selected when Settings opened, which closing it selects again; null before.
+    beforeSettings: null,
     // The cards whose answer, or the answers whose undo, is on its way, by id: while any is, the page is not drawn again.
     pending: new Set(),
     // Why an answer was not taken, by card id, shown on its card until the daemon no longer lists it.
@@ -143,7 +146,9 @@
     if (state.reveal !== null && state.pending.size === 0) {
       const back = tabHolding(panel, state.reveal);
       state.reveal = null;
-      if (back) select($(`#tab-${back}`), false);
+      // Settings opened meanwhile stays open: the tab of the card is the one its button goes back to.
+      if (back && $('#open-settings').getAttribute('aria-expanded') === 'true') state.beforeSettings = $(`#tab-${back}`);
+      else if (back) select($(`#tab-${back}`), false);
     }
     state.reads += 1;
     const lastRead = $('#last-read');
@@ -314,7 +319,7 @@
     redraw();
   }
 
-  // Once per page opened or signed in to, and again when the Settings tab saves, the setting decides whether every tab of
+  // Once per page opened or signed in to, and again when Settings saves, the setting decides whether every tab of
   // cards is in the folder view, but a tab whose box the user changed meanwhile; a setting that cannot be read
   // leaves the view off. The page is drawn again only when a tab's view changes: drawing again replaces every card, so
   // their thumbnails would load again for nothing.
@@ -343,7 +348,7 @@
     if (changed) redraw();
   }
 
-  // The Settings tab saved: the setting applies at once to every tab of cards, boxes changed before included.
+  // Settings saved: the setting applies at once to every tab of cards, boxes changed before included.
   function settingsSaved() {
     state.folderSettingRead = false;
     state.folderBoxesChanged.clear();
@@ -1078,9 +1083,14 @@
   // work as the panel's do.
   const tabsBeside = (tab) => [...(tab.closest('[role="tablist"]')?.querySelectorAll('[role="tab"]') ?? [])];
 
-  // The tab's panel is the element its aria-controls names; the other tabs' panels of its list are hidden. A tab's own script
-  // reads its panel when it is selected (Settings, settings.js; People, people.js; Meetings, meetings.js).
+  // The panel's own tabs, Now to Meetings, which Settings takes the place of; never the Meetings tab's two, which keep
+  // their state under it.
+  const tabs = () => tabsBeside($('#tab-now'));
+
+  // The tab's panel is the element its aria-controls names; the other tabs' panels of its list are hidden, and Settings
+  // closes. A tab's own script reads its panel when it is selected (People, people.js; Meetings, meetings.js).
   function select(tab, focus) {
+    closeSettings();
     for (const other of tabsBeside(tab)) {
       const selected = other === tab;
       other.setAttribute('aria-selected', String(selected));
@@ -1090,6 +1100,32 @@
     }
     if (focus) tab.focus();
     tab.dispatchEvent(new CustomEvent('loom:selected'));
+  }
+
+  // Settings opens from its button at the top, in place of the tabs' panels, and no tab is selected meanwhile; settings.js
+  // reads it each time. The button again, or a tab, closes it: the button goes back to the tab that was selected.
+  function toggleSettings() {
+    const button = $('#open-settings');
+    if (button.getAttribute('aria-expanded') === 'true') {
+      select(state.beforeSettings ?? $('#tab-now'), false);
+      return;
+    }
+
+    const selected = tabs().find((tab) => tab.getAttribute('aria-selected') === 'true');
+    if (selected) state.beforeSettings = selected;
+    for (const tab of tabs()) {
+      tab.setAttribute('aria-selected', 'false');
+      const panel = document.getElementById(tab.getAttribute('aria-controls') ?? '');
+      if (panel) panel.hidden = true;
+    }
+    $('#settings').hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    button.dispatchEvent(new CustomEvent('loom:selected'));
+  }
+
+  function closeSettings() {
+    $('#settings').hidden = true;
+    $('#open-settings').setAttribute('aria-expanded', 'false');
   }
 
   // The arrow keys move between tabs, wrapping round; Home and End go to the first and the last (WAI-ARIA tabs pattern).
@@ -1131,12 +1167,15 @@
     $('#sign-in').hidden = true;
     $('#panel').hidden = false;
     $('#sign-out').hidden = false;
+    $('#open-settings').hidden = false;
     showNotificationChoice();
   }
 
   function signedOut() {
     $('#panel').hidden = true;
     $('#sign-out').hidden = true;
+    $('#open-settings').hidden = true;
+    closeSettings();
     $('#notifications').hidden = true;
     $('#sign-in').hidden = false;
     state.panel = null;
@@ -1200,6 +1239,7 @@
 
   $('#token-form').addEventListener('submit', signIn);
   $('#sign-out').addEventListener('click', signOut);
+  $('#open-settings').addEventListener('click', toggleSettings);
   $('#allow-notifications').addEventListener('click', allowNotifications);
   $('#merge').addEventListener('click', merge);
   for (const tab of CARD_TABS) {
