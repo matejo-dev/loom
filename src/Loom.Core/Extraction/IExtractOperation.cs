@@ -46,6 +46,12 @@ public enum SourceKind
     /// extraction as <c>codex_session</c>.
     /// </summary>
     CodexSession,
+
+    /// <summary>
+    /// The new messages of one Slack thread, or of one channel's day of messages without replies, with the messages just
+    /// before them as context; told to the extraction as <c>slack_thread</c>.
+    /// </summary>
+    SlackThread,
 }
 
 /// <summary>
