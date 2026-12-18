@@ -21,9 +21,10 @@ public sealed class PanelSettings : IDisposable
     /// sets it, its fixed choices if any, and the daemon's own check of it at start.
     /// </summary>
     /// <remarks>
-    /// Every setting below but three is read once, when the daemon starts (a singleton built from the configuration, which
-    /// does not reload <c>loom.json</c>), so each applies at the next start. The days an image is kept are read live, at each
-    /// poll (<see cref="ImageDaysKept"/>), the ignored suggestions that hide a type at each listing
+    /// Every setting below but four is read once, when the daemon starts (a singleton built from the configuration, which
+    /// does not reload <c>loom.json</c>), so each applies at the next start. The days an image is kept and the days a missing
+    /// transcript is listed are read live, at each poll (<see cref="ImageDaysKept"/>, <see cref="MissingTranscriptDaysKept"/>),
+    /// the ignored suggestions that hide a type at each listing
     /// (<see cref="HideSuggestionsAfterIgnored"/>), and the folder view when the page opens; they say
     /// <see cref="SettingApplies.Now"/>. The postpone box's start (2 hours) is the
     /// core's constant, not a setting.
@@ -119,6 +120,17 @@ public sealed class PanelSettings : IDisposable
             Normalize: text => text.ToLowerInvariant(),
             DefaultInCopy: false,
             Inactive: WithoutCalendar),
+
+        // Read at each poll, as the days an image is kept, and left out of the copy in loom.json until the user sets it, as the
+        // transcript sources' order is. Active without the calendar too: no meeting is watched then, but the poll still skips
+        // the missing transcripts kept from before.
+        new(DaemonSettings.TranscriptMissingDaysKeptKey, SettingKind.Number, "Days a missing transcript is listed",
+            "How many whole days after a meeting's end loom lists it in the Meetings tab as missing its transcript, from 1 to 30; "
+            + "then it is skipped, as \"Skip\" does, and loom does not look for it again.",
+            Applies: SettingApplies.Now,
+            Default: (_, _) => "7",
+            Check: (configuration, _) => DaemonSettings.MissingTranscriptDaysKept(configuration[DaemonSettings.TranscriptMissingDaysKeptKey]),
+            DefaultInCopy: false),
         new("Extraction:Provider", SettingKind.Choice, "Extraction provider",
             "Where the texts loom reads are analysed: one of the providers loom's evaluation measured, each on the model pinned "
             + "with loom. Its key, if it needs one, goes in secrets.json.",
@@ -546,6 +558,25 @@ public sealed class PanelSettings : IDisposable
         catch (Exception ex) when (ex is SettingsFileException or StoreOpenException or JsonException or DaemonConfigurationException)
         {
             return DaemonSettings.ImageDaysKept(_configuration[DaemonSettings.ImageDaysKeptKey]);
+        }
+    }
+
+    /// <summary>
+    /// <c>Transcripts:MissingDaysKept</c> as the user's settings say now, asked by the poll so that a change applies at the
+    /// next poll without a restart, read as <see cref="ImageDaysKept"/> is: from loom's store, or <c>loom.json</c> on the
+    /// fallback, under the layers that win over them; the value the daemon started with when they cannot be read or hold a
+    /// value the daemon cannot use.
+    /// </summary>
+    public int MissingTranscriptDaysKept()
+    {
+        try
+        {
+            var user = _origin.IsStore ? StoredSettings.Over([], _table.Read()) : _file.Read().Json;
+            return DaemonSettings.MissingTranscriptDaysKept(_layers.WithUserFile(user)[DaemonSettings.TranscriptMissingDaysKeptKey]);
+        }
+        catch (Exception ex) when (ex is SettingsFileException or StoreOpenException or JsonException or DaemonConfigurationException)
+        {
+            return DaemonSettings.MissingTranscriptDaysKept(_configuration[DaemonSettings.TranscriptMissingDaysKeptKey]);
         }
     }
 

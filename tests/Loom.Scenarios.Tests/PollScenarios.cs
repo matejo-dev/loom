@@ -30,6 +30,11 @@ public sealed class PollScenarios : IDisposable
         await Eventually.HoldsAsync(
             async () => (await again.CallAsync("list_candidates")).GetArrayLength() == 1,
             "the poll at start analysed the pending text");
+
+        // The candidate is made halfway through the poll; lastPollAt is written when the whole poll has ended.
+        await Eventually.HoldsAsync(
+            async () => (await again.CallAsync("get_status")).GetProperty("lastPollAt").ValueKind != System.Text.Json.JsonValueKind.Null,
+            "the poll at start ended");
         var status = await again.CallAsync("get_status");
         Assert.Equal(0, status.GetProperty("excerptsPending").GetInt32());
         Assert.Equal(second.Time.GetUtcNow(), status.GetProperty("lastPollAt").GetDateTimeOffset());

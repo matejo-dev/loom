@@ -156,6 +156,31 @@ public sealed class DaemonSettingsTests
         Assert.Contains(choices, ex.Message, StringComparison.Ordinal);
     }
 
+    // Checked at start like every setting; the poll asks the panel's settings again each time.
+    [Theory]
+    [InlineData(null, 7)]
+    [InlineData("1", 1)]
+    [InlineData(" 30 ", 30)]
+    public void The_days_a_missing_transcript_is_listed_are_read_from_transcripts_missing_days_kept_seven_by_default(string? text, int expected)
+    {
+        var settings = Read(new() { ["UserName"] = "Dario Conti", ["Transcripts:MissingDaysKept"] = text }).Settings;
+
+        Assert.Equal(expected, settings.MissingTranscriptDaysKept());
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("31")]
+    [InlineData("a week")]
+    [InlineData("1.5")]
+    public void Days_a_missing_transcript_is_listed_outside_one_to_thirty_stop_the_daemon_and_name_the_key(string value)
+    {
+        var ex = Assert.Throws<DaemonConfigurationException>(() => Read(new() { ["UserName"] = "Dario Conti", ["Transcripts:MissingDaysKept"] = value }));
+
+        Assert.Contains("Transcripts:MissingDaysKept", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("1 to 30", ex.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_no_date_choice_loom_does_not_know_stops_the_daemon_and_names_the_key_and_the_choices()
     {

@@ -36,10 +36,11 @@ public sealed class PanelTranscriptTests(Chromium chromium) : IClassFixture<Chro
         return panel;
     }
 
-    // The form sits in the Meetings tab, no longer under the box.
+    // The form sits in the Meetings tab, under Missing, no longer under the box.
     private static async Task FillAsync(PanelPage panel, string subject)
     {
         await panel.Tab("meetings").ClickAsync();
+        await panel.Tab("meetings-missing").ClickAsync();
         await panel.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Paste a transcript", Exact = true }).ClickAsync();
         await Field(panel, "Subject").FillAsync(subject);
         await Field(panel, "Start").FillAsync("2026-11-03T14:00");

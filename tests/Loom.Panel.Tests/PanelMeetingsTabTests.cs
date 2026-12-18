@@ -10,11 +10,14 @@ namespace Loom.Panel.Tests;
 
 /// <summary>
 /// The panel's Meetings tab, in Chromium
-/// against the daemon on a real loopback port with a fake calendar and fake Teams transcripts: the missing transcripts on
-/// top, each with the meeting's subject and time and two answers, "Paste it", which opens the paste form filled
-/// with the meeting and sends it with the meeting's event, and "Skip"; then the meetings in memory; the paste form moved
-/// there from under the box. Every answer goes through the tray API to the command MCP calls. The daemon's zone is
-/// UTC and it is Wednesday 4 November 2026, 09:30; the export sync runs from 10:00 to 11:00 and is missing from 12:00.
+/// against the daemon on a real loopback port with a fake calendar and fake Teams transcripts. Two tabs of its own: In
+/// memory, the one it opens on, holds the search box and the meetings loom keeps, each with its first three attendees and
+/// how many decisions it holds, which a click opens; Missing, with its count, holds the missing transcripts, each with the
+/// meeting's subject, time and attendees and its answers, "Paste it", which opens the paste form filled with the meeting
+/// and sends it with the meeting's event, and "Skip"; "Dismiss all", which skips them all once confirmed; and the paste
+/// form, moved there from under the box. Every answer goes through the tray API to the command MCP calls, "Dismiss all"
+/// to one the panel alone has. The daemon's zone is UTC and it is Wednesday 4 November 2026, 09:30; the export sync runs
+/// from 10:00 to 11:00 and is missing from 12:00.
 /// </summary>
 public sealed class PanelMeetingsTabTests(Chromium chromium) : IClassFixture<Chromium>, IDisposable
 {
@@ -26,6 +29,13 @@ public sealed class PanelMeetingsTabTests(Chromium chromium) : IClassFixture<Chr
     private static readonly DateTimeOffset Today = new(2026, 11, 4, 0, 0, 0, TimeSpan.Zero);
     private static readonly CalendarEvent Export =
         FakeCalendar.Meeting("evt-export", "Export sync", Today.AddHours(10), TimeSpan.FromHours(1), [FakeCalendar.Sara]);
+
+    // Missing from 11:30, with Paolo Neri and Dario Conti alone.
+    private static readonly CalendarEvent Billing =
+        FakeCalendar.Meeting("evt-billing", "Billing sync", Today.AddHours(10), TimeSpan.FromMinutes(30), []);
+
+    private static readonly string[] FiveAttendees = ["Elena Rossi", "Dario Conti", "Sara Galli", "Marco Bianchi", "Paolo Neri"];
+    private static readonly string[] TwoAttendees = ["Elena Rossi", "Dario Conti"];
 
     private readonly TempFolder _root = new();
 
@@ -39,21 +49,26 @@ public sealed class PanelMeetingsTabTests(Chromium chromium) : IClassFixture<Chr
 
     private static ILocator InMemory(PanelPage panel) => panel.Page.Locator("#meetings-list");
 
+    private static ILocator MeetingRow(PanelPage panel, string meetingId) => InMemory(panel).Locator($"li[data-meeting=\"{meetingId}\"]");
+
+    private static ILocator Refused(PanelPage panel) => panel.Page.Locator("#meetings-refused");
+
     private static ILocator Form(PanelPage panel) => panel.Page.Locator("#transcript-form");
 
     private static ILocator Field(PanelPage panel, string label) =>
         Form(panel).GetByLabel(label, new LocatorGetByLabelOptions { Exact = true });
 
-    private DaemonFactory StartDaemon(FakeTranscripts? fireflies = null)
+    private DaemonFactory StartDaemon(FakeTranscripts? fireflies = null, params CalendarEvent[] meetings)
     {
         var daemon = LoopbackDaemon.Start(
-            _root.Path, calendar: new FakeCalendar().Holding(Export), transcripts: new FakeTranscripts(), fireflies: fireflies);
+            _root.Path, calendar: new FakeCalendar().Holding(meetings.Length > 0 ? meetings : [Export]), transcripts: new FakeTranscripts(), fireflies: fireflies);
         daemon.Extraction.AlwaysYields(Extracted.Nothing());
         return daemon;
     }
 
-    // The calendar read at start, then polls until the export sync is missing, 60 minutes after its end.
-    private static async Task MissingAsync(DaemonFactory daemon, LoomMcp mcp)
+    // The calendar read at start, then polls until the export sync is missing, 60 minutes after its end, and the other
+    // meetings of the calendar with it.
+    private static async Task MissingAsync(DaemonFactory daemon, LoomMcp mcp, int missing = 1)
     {
         await Eventually.HoldsAsync(
             async () => (await mcp.CallAsync("get_status")).GetProperty("calendarReadAt").ValueKind == JsonValueKind.String,
@@ -64,43 +79,89 @@ public sealed class PanelMeetingsTabTests(Chromium chromium) : IClassFixture<Chr
             await Polls.AtAsync(daemon, mcp, Today.AddHours(10).AddMinutes(minutes));
         }
 
-        Assert.Equal(
-            "missing",
-            Assert.Single((await mcp.CallAsync("list_meetings")).GetProperty("watches").EnumerateArray()).GetProperty("state").GetString());
+        var watches = (await mcp.CallAsync("list_meetings")).GetProperty("watches").EnumerateArray().ToList();
+        Assert.Equal(missing, watches.Count);
+        Assert.All(watches, w => Assert.Equal("missing", w.GetProperty("state").GetString()));
     }
 
-    private async Task<PanelPage> OpenOnMeetingsAsync(DaemonFactory daemon)
+    // The Meetings tab, on the tab of its own given: In memory, the one it opens on, or Missing.
+    private async Task<PanelPage> OpenOnMeetingsAsync(DaemonFactory daemon, string tab = "meetings-memory")
     {
         var panel = await PanelPage.OpenAsync(chromium, daemon);
         await panel.SignInAsync(daemon.Token);
         await panel.ReadAsync();
         await panel.Tab("meetings").ClickAsync();
+        await panel.Tab(tab).ClickAsync();
         return panel;
     }
 
+    private static ILocator Decisions(PanelPage panel, string meetingId, string name) => PanelPage.Button(MeetingRow(panel, meetingId), name);
+
     [Fact]
-    public async Task The_meetings_tab_lists_the_missing_transcripts_on_top_with_paste_it_and_skip_then_the_meetings_in_memory()
+    public async Task The_meetings_tab_opens_on_in_memory_and_missing_shows_its_count_and_holds_the_missing_transcripts_with_their_attendees_and_answers()
     {
         using var daemon = StartDaemon();
         await using var mcp = await daemon.ConnectAsync();
         await MissingAsync(daemon, mcp);
         await mcp.CallAsync("add_transcript", new { text = Pasted, subject = "Release review", start = "2026-11-03T14:00:00+00:00" });
-        await using var panel = await OpenOnMeetingsAsync(daemon);
+        await using var panel = await PanelPage.OpenAsync(chromium, daemon);
+        await panel.SignInAsync(daemon.Token);
+        await panel.ReadAsync();
+
+        await panel.Tab("meetings").ClickAsync();
 
         await Expect(Meetings(panel)).ToBeVisibleAsync();
-        var row = MissingRow(panel, "evt-export");
-        await Expect(row).ToContainTextAsync("Export sync");
-        await Expect(row).ToContainTextAsync("Wed 4 Nov, 10:00");
-        await Expect(PanelPage.Button(row, "Paste it")).ToBeVisibleAsync();
-        await Expect(PanelPage.Button(row, "Skip")).ToBeVisibleAsync();
-        // With no second source, the row names no other source.
-        await Expect(row.GetByText("Fireflies")).ToHaveCountAsync(0);
+        await Expect(panel.Tab("meetings-memory")).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(panel.Tab("meetings-missing")).ToHaveAttributeAsync("aria-selected", "false");
+        await Expect(panel.Tab("meetings-missing")).ToHaveTextAsync("Missing 1");
         await Expect(InMemory(panel).Locator("li[data-meeting]")).ToHaveCountAsync(1);
         await Expect(InMemory(panel)).ToContainTextAsync("Release review");
-        Assert.True(
-            await panel.Page.EvaluateAsync<bool>(
-                "() => document.querySelector('#meetings-missing').compareDocumentPosition(document.querySelector('#meetings-list')) & Node.DOCUMENT_POSITION_FOLLOWING"),
-            "the missing transcripts are above the meetings in memory");
+        await Expect(InMemory(panel)).ToBeVisibleAsync();
+        await Expect(MissingRow(panel, "evt-export")).ToBeHiddenAsync();
+        await Expect(panel.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Paste a transcript", Exact = true })).ToBeHiddenAsync();
+
+        // The arrow keys move between the two, as between the panel's own tabs; the panel's tabs stay as they are.
+        await panel.Tab("meetings-memory").FocusAsync();
+        await panel.Page.Keyboard.PressAsync("ArrowRight");
+
+        await Expect(panel.Tab("meetings-missing")).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(panel.Tab("meetings-missing")).ToBeFocusedAsync();
+        await Expect(panel.Tab("meetings")).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(InMemory(panel)).ToBeHiddenAsync();
+        var row = MissingRow(panel, "evt-export");
+        await Expect(row).ToBeVisibleAsync();
+        await Expect(row).ToContainTextAsync("Export sync");
+        await Expect(row).ToContainTextAsync("Wed 4 Nov, 10:00");
+        await Expect(row).ToContainTextAsync("Paolo Neri, Dario Conti, Sara Galli");
+        await Expect(PanelPage.Button(row, "Paste it")).ToBeVisibleAsync();
+        await Expect(PanelPage.Button(row, "Skip")).ToBeVisibleAsync();
+        await Expect(PanelPage.Button(Meetings(panel), "Dismiss all")).ToBeVisibleAsync();
+        await Expect(panel.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Paste a transcript", Exact = true })).ToBeVisibleAsync();
+        // With no second source, the row names no other source.
+        await Expect(row.GetByText("Fireflies")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Settings_opened_and_closed_over_the_meetings_tab_leaves_its_own_tab_as_it_was()
+    {
+        using var daemon = StartDaemon();
+        await using var mcp = await daemon.ConnectAsync();
+        await MissingAsync(daemon, mcp);
+        await using var panel = await PanelPage.OpenAsync(chromium, daemon);
+        await panel.SignInAsync(daemon.Token);
+        await panel.ReadAsync();
+        await panel.Tab("meetings").ClickAsync();
+        await panel.Tab("meetings-missing").ClickAsync();
+        await Expect(MissingRow(panel, "evt-export")).ToBeVisibleAsync();
+
+        await panel.SettingsButton.ClickAsync();
+        await Expect(Meetings(panel)).ToBeHiddenAsync();
+        await panel.SettingsButton.ClickAsync();
+
+        // Settings hides the panel's tabs alone: the Meetings tab comes back on its own tab, Missing, with its rows.
+        await Expect(panel.Tab("meetings")).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(panel.Tab("meetings-missing")).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(MissingRow(panel, "evt-export")).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -109,7 +170,7 @@ public sealed class PanelMeetingsTabTests(Chromium chromium) : IClassFixture<Chr
         using var daemon = StartDaemon();
         await using var mcp = await daemon.ConnectAsync();
         await MissingAsync(daemon, mcp);
-        await using var panel = await OpenOnMeetingsAsync(daemon);
+        await using var panel = await OpenOnMeetingsAsync(daemon, "meetings-missing");
 
         await PanelPage.Button(MissingRow(panel, "evt-export"), "Paste it").ClickAsync();
 
@@ -136,7 +197,7 @@ public sealed class PanelMeetingsTabTests(Chromium chromium) : IClassFixture<Chr
         using var daemon = StartDaemon();
         await using var mcp = await daemon.ConnectAsync();
         await MissingAsync(daemon, mcp);
-        await using var panel = await OpenOnMeetingsAsync(daemon);
+        await using var panel = await OpenOnMeetingsAsync(daemon, "meetings-missing");
 
         await PanelPage.Button(MissingRow(panel, "evt-export"), "Skip").ClickAsync();
 
@@ -157,7 +218,7 @@ public sealed class PanelMeetingsTabTests(Chromium chromium) : IClassFixture<Chr
         using var daemon = StartDaemon(FakeTranscripts.Fireflies().AlwaysCheck("evt-export", FakeTranscripts.HasIt));
         await using var mcp = await daemon.ConnectAsync();
         await MissingAsync(daemon, mcp);
-        await using var panel = await OpenOnMeetingsAsync(daemon);
+        await using var panel = await OpenOnMeetingsAsync(daemon, "meetings-missing");
         var row = MissingRow(panel, "evt-export");
         await Expect(PanelPage.Button(row, "Paste it")).ToBeVisibleAsync();
         await Expect(PanelPage.Button(row, "Skip")).ToBeVisibleAsync();
@@ -177,7 +238,7 @@ public sealed class PanelMeetingsTabTests(Chromium chromium) : IClassFixture<Chr
         using var daemon = StartDaemon(FakeTranscripts.Fireflies());
         await using var mcp = await daemon.ConnectAsync();
         await MissingAsync(daemon, mcp);
-        await using var panel = await OpenOnMeetingsAsync(daemon);
+        await using var panel = await OpenOnMeetingsAsync(daemon, "meetings-missing");
         var row = MissingRow(panel, "evt-export");
 
         await Expect(row).ToContainTextAsync("Fireflies has none");
@@ -200,8 +261,149 @@ public sealed class PanelMeetingsTabTests(Chromium chromium) : IClassFixture<Chr
         await Expect(panel.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Paste a transcript", Exact = true })).ToBeHiddenAsync();
 
         await panel.Tab("meetings").ClickAsync();
+        await panel.Tab("meetings-missing").ClickAsync();
 
         await Expect(panel.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Paste a transcript", Exact = true })).ToBeVisibleAsync();
         await Expect(Missing(panel).Locator("li")).ToHaveCountAsync(0);
+        await Expect(panel.Tab("meetings-missing")).ToHaveTextAsync("Missing");
+        await Expect(PanelPage.Button(Meetings(panel), "Dismiss all")).ToBeHiddenAsync();
+    }
+
+    // "Dismiss all" asks first, in the page; "Cancel" leaves every missing transcript as it was, "Yes" answers "Skip" for all
+    // of them through POST /tray/transcripts/skip-all with the events of the rows shown.
+    [Fact]
+    public async Task Dismiss_all_asks_first_cancel_keeps_the_missing_transcripts_and_yes_skips_them_all()
+    {
+        using var daemon = StartDaemon(null, Export, Billing);
+        await using var mcp = await daemon.ConnectAsync();
+        await MissingAsync(daemon, mcp, missing: 2);
+        await using var panel = await OpenOnMeetingsAsync(daemon, "meetings-missing");
+        await Expect(Missing(panel).Locator("li")).ToHaveCountAsync(2);
+        await Expect(MissingRow(panel, "evt-billing")).ToContainTextAsync("Paolo Neri, Dario Conti");
+
+        await PanelPage.Button(Meetings(panel), "Dismiss all").ClickAsync();
+        await Expect(Meetings(panel)).ToContainTextAsync("Skip the 2 missing transcripts?");
+        await PanelPage.Button(Meetings(panel), "Cancel").ClickAsync();
+
+        await Expect(PanelPage.Button(Meetings(panel), "Dismiss all")).ToBeVisibleAsync();
+        await Expect(Missing(panel).Locator("li")).ToHaveCountAsync(2);
+        Assert.Equal(2, (await mcp.CallAsync("list_meetings")).GetProperty("watches").GetArrayLength());
+
+        await PanelPage.Button(Meetings(panel), "Dismiss all").ClickAsync();
+        await PanelPage.Button(Meetings(panel), "Yes").ClickAsync();
+
+        await Expect(Missing(panel).Locator("li")).ToHaveCountAsync(0);
+        await Expect(panel.Tab("meetings-missing")).ToHaveTextAsync("Missing");
+        await Expect(PanelPage.Button(Meetings(panel), "Dismiss all")).ToBeHiddenAsync();
+        Assert.Empty((await mcp.CallAsync("list_meetings")).GetProperty("watches").EnumerateArray());
+        await panel.ReadAgainAsync();
+        await panel.Tab("meetings-memory").ClickAsync();
+        await panel.Tab("meetings-missing").ClickAsync();
+        await Expect(Missing(panel).Locator("li")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task A_refused_dismiss_all_brings_the_rows_back_and_keeps_the_daemons_reason_in_the_band()
+    {
+        using var daemon = StartDaemon(null, Export, Billing);
+        await using var mcp = await daemon.ConnectAsync();
+        await MissingAsync(daemon, mcp, missing: 2);
+        await using var panel = await OpenOnMeetingsAsync(daemon, "meetings-missing");
+        await Expect(Missing(panel).Locator("li")).ToHaveCountAsync(2);
+        await panel.Page.RouteAsync("**/tray/transcripts/skip-all", route => route.FulfillAsync(new RouteFulfillOptions
+        {
+            Status = 500,
+            ContentType = "application/problem+json",
+            Body = """{"status":500,"detail":"The store is busy."}""",
+        }));
+
+        await PanelPage.Button(Meetings(panel), "Dismiss all").ClickAsync();
+        await PanelPage.Button(Meetings(panel), "Yes").ClickAsync();
+
+        // The page reads the list again after the refusal: the rows come back and the reason stays until the next answer.
+        await Expect(Missing(panel).Locator("li")).ToHaveCountAsync(2);
+        await Expect(Refused(panel)).ToHaveTextAsync("The store is busy.");
+        await Expect(Refused(panel)).ToBeVisibleAsync();
+        Assert.Equal(2, (await mcp.CallAsync("list_meetings")).GetProperty("watches").GetArrayLength());
+    }
+
+    // The meetings in memory say who was there and how many decisions each holds; the decisions' texts come on a click, read
+    // through GET /tray/meetings/{id}, what get_meeting answers, once.
+    [Fact]
+    public async Task A_meeting_in_memory_shows_its_first_three_attendees_and_how_many_more_and_its_decisions_open_on_a_click()
+    {
+        using var daemon = StartDaemon();
+        await using var mcp = await daemon.ConnectAsync();
+        await Polls.StartedAsync(mcp);
+        daemon.Extraction.Yields(Extracted.Nothing() with
+        {
+            Decisions =
+            [
+                new ExtractedDecision("Retention stays at 90 days", "we keep the retention at ninety days"),
+                new ExtractedDecision("Dario writes the ADR", "I will write the ADR tomorrow"),
+            ],
+        });
+        var retention = (await mcp.CallAsync("add_transcript", new
+        {
+            text = Pasted,
+            subject = "Retention review",
+            start = "2026-11-03T14:00:00+00:00",
+            attendees = FiveAttendees,
+        })).GetProperty("meeting").GetString()!;
+        daemon.Extraction.Yields(Extracted.Nothing() with { Decisions = [new ExtractedDecision("Retention stays at 90 days", "we keep the retention at ninety days")] });
+        var single = (await mcp.CallAsync("add_transcript", new { text = Pasted, subject = "Quick sync", start = "2026-11-02T09:00:00+00:00" }))
+            .GetProperty("meeting").GetString()!;
+        var none = (await mcp.CallAsync("add_transcript", new
+        {
+            text = Pasted,
+            subject = "Badge check",
+            start = "2026-11-01T09:00:00+00:00",
+            attendees = TwoAttendees,
+        })).GetProperty("meeting").GetString()!;
+        await using var panel = await OpenOnMeetingsAsync(daemon);
+
+        await Expect(MeetingRow(panel, retention)).ToContainTextAsync("Elena Rossi, Dario Conti, Sara Galli +2");
+        await Expect(Decisions(panel, retention, "2 decisions")).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(MeetingRow(panel, retention)).Not.ToContainTextAsync("Retention stays at 90 days");
+        await Expect(Decisions(panel, single, "1 decision")).ToBeVisibleAsync();
+        await Expect(MeetingRow(panel, none)).ToContainTextAsync("Elena Rossi, Dario Conti");
+        await Expect(MeetingRow(panel, none).GetByRole(AriaRole.Button)).ToHaveCountAsync(0);
+        await Expect(MeetingRow(panel, none)).Not.ToContainTextAsync("decision");
+        await Expect(MeetingRow(panel, none)).Not.ToContainTextAsync("+");
+
+        await Decisions(panel, retention, "2 decisions").ClickAsync();
+
+        await Expect(Decisions(panel, retention, "2 decisions")).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(MeetingRow(panel, retention).Locator(".decisions li")).ToHaveTextAsync(["Retention stays at 90 days", "Dario writes the ADR"]);
+
+        await Decisions(panel, retention, "2 decisions").ClickAsync();
+        await Expect(MeetingRow(panel, retention).Locator(".decisions")).ToBeHiddenAsync();
+        await Expect(Decisions(panel, retention, "2 decisions")).ToHaveAttributeAsync("aria-expanded", "false");
+
+        // From the keyboard, as any button.
+        await Decisions(panel, single, "1 decision").FocusAsync();
+        await panel.Page.Keyboard.PressAsync("Enter");
+        await Expect(MeetingRow(panel, single).Locator(".decisions li")).ToHaveTextAsync(["Retention stays at 90 days"]);
+        await Expect(Refused(panel)).ToBeHiddenAsync();
+    }
+
+    [Fact]
+    public async Task The_decisions_of_a_meeting_loom_no_longer_holds_show_the_daemons_reason_in_the_tabs_band()
+    {
+        using var daemon = StartDaemon();
+        await using var mcp = await daemon.ConnectAsync();
+        await Polls.StartedAsync(mcp);
+        daemon.Extraction.Yields(Extracted.Nothing() with { Decisions = [new ExtractedDecision("Retention stays at 90 days", "we keep the retention at ninety days")] });
+        var meetingId = (await mcp.CallAsync("add_transcript", new { text = Pasted, subject = "Retention review", start = "2026-11-03T14:00:00+00:00" }))
+            .GetProperty("meeting").GetString()!;
+        await using var panel = await OpenOnMeetingsAsync(daemon);
+        await Expect(Decisions(panel, meetingId, "1 decision")).ToBeVisibleAsync();
+        await mcp.CallAsync("delete_meeting", new { meetingId });
+
+        await Decisions(panel, meetingId, "1 decision").ClickAsync();
+
+        await Expect(Refused(panel)).ToBeVisibleAsync();
+        await Expect(Refused(panel)).ToContainTextAsync("no such meeting");
+        await Expect(Decisions(panel, meetingId, "1 decision")).ToHaveAttributeAsync("aria-expanded", "false");
     }
 }

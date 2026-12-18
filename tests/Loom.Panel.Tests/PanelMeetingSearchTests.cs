@@ -8,7 +8,7 @@ namespace Loom.Panel.Tests;
 
 /// <summary>
 /// The search box of the Meetings tab, in Chromium against the daemon on a
-/// real loopback port: at the top of the tab, over the lists; the passages found grouped by meeting, latest first,
+/// real loopback port: at the top of the In memory tab of the Meetings tab, over the meetings in memory; the passages found grouped by meeting, latest first,
 /// each meeting with its subject, its date as the cards write a time and its decisions, each passage with its speaker and
 /// offset, the passages around one found shown as its context; "Nothing found" when the search finds nothing. The page sends
 /// the query to <c>GET /tray/meetings/search</c>, what <c>search_meetings</c> answers, and never calls the recall operation.
@@ -75,17 +75,24 @@ public sealed class PanelMeetingSearchTests(Chromium chromium) : IClassFixture<C
         await PanelPage.Button(Search(panel), "Search").ClickAsync();
     }
 
+    // The search box searches the meetings in memory only: it is on the In memory tab, the one the Meetings tab opens on,
+    // over their list, and not on Missing.
     [Fact]
-    public async Task The_search_box_is_at_the_top_of_the_meetings_tab_over_the_lists()
+    public async Task The_search_box_is_at_the_top_of_the_in_memory_tab_over_the_meetings_in_memory()
     {
         using var daemon = LoopbackDaemon.Start(_root.Path);
         await using var panel = await OpenOnMeetingsAsync(daemon);
 
         await Expect(Query(panel)).ToBeVisibleAsync();
+        Assert.Equal(1, await panel.Page.Locator("#meetings-memory #meetings-search").CountAsync());
         Assert.True(
             await panel.Page.EvaluateAsync<bool>(
-                "() => ['#meetings-missing-block', '#meetings-list'].every(s => document.querySelector('#meetings-search').compareDocumentPosition(document.querySelector(s)) & Node.DOCUMENT_POSITION_FOLLOWING)"),
-            "the search box is above the missing transcripts and the meetings in memory");
+                "() => document.querySelector('#meetings-search').compareDocumentPosition(document.querySelector('#meetings-list')) & Node.DOCUMENT_POSITION_FOLLOWING"),
+            "the search box is above the meetings in memory");
+
+        await panel.Tab("meetings-missing").ClickAsync();
+
+        await Expect(Query(panel)).ToBeHiddenAsync();
     }
 
     [Fact]

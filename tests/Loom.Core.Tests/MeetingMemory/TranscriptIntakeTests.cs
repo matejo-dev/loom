@@ -196,7 +196,7 @@ public sealed class TranscriptIntakeTests : IDisposable
     }
 
     [Fact]
-    public async Task Meetings_are_listed_latest_start_first_with_their_counts_and_where_they_came_from()
+    public async Task Meetings_are_listed_latest_start_first_with_their_attendees_their_counts_and_where_they_came_from()
     {
         _h.Extraction
             .Yields(Answer(decisions: [new ExtractedDecision("Retention stays", "We keep the retention at ninety days")]))
@@ -208,8 +208,8 @@ public sealed class TranscriptIntakeTests : IDisposable
 
         Assert.Equal(
             [
-                new MeetingSummary(later.Meeting, "Release review", Start.AddDays(1), End, MeetingOrigin.Pasted, 1, 0),
-                new MeetingSummary(earlier.Meeting, Subject, Start, End, MeetingOrigin.Pasted, 3, 1),
+                new MeetingSummary(later.Meeting, "Release review", Start.AddDays(1), End, Attendees, MeetingOrigin.Pasted, 1, 0),
+                new MeetingSummary(earlier.Meeting, Subject, Start, End, Attendees, MeetingOrigin.Pasted, 3, 1),
             ],
             meetings);
         var detail = Assert.IsType<MeetingDetail>(await _h.App.GetMeetingAsync(earlier.Meeting, Ct));

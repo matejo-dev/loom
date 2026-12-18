@@ -90,7 +90,7 @@ public sealed class TranscriptFileTests : IDisposable
             request.Text);
         Assert.Equal((3, ExcerptStatus.Analysed), (intake.Passages, intake.Status));
         var meeting = Assert.Single((await _h.App.ListMeetingsAsync(Ct)).Meetings);
-        Assert.Equal(new MeetingSummary(intake.Meeting, Subject, Start, End, MeetingOrigin.File, 3, 0), meeting);
+        Assert.Equal(new MeetingSummary(intake.Meeting, Subject, Start, End, Attendees, MeetingOrigin.File, 3, 0), meeting);
         var detail = Assert.IsType<MeetingDetail>(await _h.App.GetMeetingAsync(intake.Meeting, Ct));
         // Two assertions, since a tuple compares the attendee lists by reference.
         Assert.Equal(Attendees, detail.Meeting.Attendees);

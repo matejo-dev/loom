@@ -1079,13 +1079,19 @@
 
   // ---- Tabs ----
 
-  const tabs = () => [...document.querySelectorAll('[role="tab"]')];
+  // The tabs of the tab list that holds a tab: the panel's own, or the two of the Meetings tab (In memory, Missing), which
+  // work as the panel's do.
+  const tabsBeside = (tab) => [...(tab.closest('[role="tablist"]')?.querySelectorAll('[role="tab"]') ?? [])];
 
-  // The tab's panel is the element its aria-controls names; the other tabs' panels are hidden, and Settings closes. A tab's
-  // own script reads its panel when it is selected (People, people.js; Meetings, meetings.js).
+  // The panel's own tabs, Now to Meetings, which Settings takes the place of; never the Meetings tab's two, which keep
+  // their state under it.
+  const tabs = () => tabsBeside($('#tab-now'));
+
+  // The tab's panel is the element its aria-controls names; the other tabs' panels of its list are hidden, and Settings
+  // closes. A tab's own script reads its panel when it is selected (People, people.js; Meetings, meetings.js).
   function select(tab, focus) {
     closeSettings();
-    for (const other of tabs()) {
+    for (const other of tabsBeside(tab)) {
       const selected = other === tab;
       other.setAttribute('aria-selected', String(selected));
       other.tabIndex = selected ? 0 : -1;
@@ -1124,7 +1130,7 @@
 
   // The arrow keys move between tabs, wrapping round; Home and End go to the first and the last (WAI-ARIA tabs pattern).
   function onTabKey(event) {
-    const all = tabs();
+    const all = tabsBeside(event.target);
     const at = all.indexOf(event.target);
     if (at < 0) return;
     let next = null;
@@ -1244,8 +1250,8 @@
   // Something added outside the box, a transcript from its form (transcript.js), is read at once.
   document.addEventListener('loom:changed', () => read());
   document.addEventListener('loom:write-suggestion', writeSuggestion);
-  for (const tab of tabs()) tab.addEventListener('click', () => select(tab, false));
-  $('[role="tablist"]').addEventListener('keydown', onTabKey);
+  for (const tab of document.querySelectorAll('[role="tab"]')) tab.addEventListener('click', () => select(tab, false));
+  for (const list of document.querySelectorAll('[role="tablist"]')) list.addEventListener('keydown', onTabKey);
   $('#capture-line').addEventListener('input', typed);
   $('#capture-line').addEventListener('keydown', captureKey);
   $('#capture-line').addEventListener('paste', pasted);

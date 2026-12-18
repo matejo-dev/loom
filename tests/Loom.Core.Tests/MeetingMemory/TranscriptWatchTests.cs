@@ -500,6 +500,93 @@ public sealed class TranscriptWatchTests : IDisposable
         Assert.Equal(TranscriptWatchState.Waiting, (await WatchAsync(Export.Id)).State);
     }
 
+    // The panel's "Dismiss all": the missing transcripts the page shows answered "Skip" at once, in one command. An event
+    // answered elsewhere meanwhile, or never watched, is passed over; a watch still waiting is left to its tries.
+    [Fact]
+    public async Task Skipping_the_missing_transcripts_shown_ends_their_watches_at_once_and_passes_over_any_other_event()
+    {
+        await MissingAsync();
+        await _h.PollAtAsync(At(12, 35));
+        Assert.Equal(TranscriptWatchState.Waiting, (await WatchAsync(Review.Id)).State);
+
+        var skipped = await _h.App.SkipMissingTranscriptsAsync([Export.Id, Review.Id, "evt-unknown"], Ct);
+
+        var export = Assert.Single(skipped);
+        Assert.Equal((Export.Id, TranscriptWatchState.Skipped), (export.Event, export.State));
+        Assert.Equal(Review.Id, Assert.Single(await WatchesAsync()).Event);
+        var stored = await StoredWatchAsync(Export.Id);
+        Assert.Equal((TranscriptWatchState.Skipped, (DateTimeOffset?)At(12, 35)), (stored?.State, stored?.ClosedAt));
+        Assert.Empty(await _h.App.SkipMissingTranscriptsAsync([Export.Id], Ct));
+        Assert.Equal(At(12, 35), (await StoredWatchAsync(Export.Id))?.ClosedAt);
+        Assert.Equal(5, _transcripts.ReadsOf(Export.Id));
+    }
+
+    // The page's events were taken before the review went missing: the review is not among them and stays missing.
+    [Fact]
+    public async Task A_transcript_that_went_missing_after_the_events_were_taken_stays_missing()
+    {
+        await MissingAsync();
+        IReadOnlyList<string> shown = [.. (await WatchesAsync()).Where(w => w.State == TranscriptWatchState.Missing).Select(w => w.Event)];
+        foreach (var minutes in new[] { 5, 20, 35, 50, 65 })
+        {
+            await _h.PollAtAsync(At(12, 30).AddMinutes(minutes));
+        }
+
+        Assert.Equal(TranscriptWatchState.Missing, (await WatchAsync(Review.Id)).State);
+
+        Assert.Equal([Export.Id], (await _h.App.SkipMissingTranscriptsAsync(shown, Ct)).Select(w => w.Event));
+
+        Assert.Equal(TranscriptWatchState.Missing, Assert.Single(await WatchesAsync()).State);
+        Assert.Equal(Review.Id, Assert.Single(await WatchesAsync()).Event);
+    }
+
+    // Transcripts:MissingDaysKept, asked at each poll: a missing transcript is skipped by the first poll at or after its
+    // meeting's end plus the days set, as "Skip" would, and never read again.
+    [Fact]
+    public async Task A_missing_transcript_is_skipped_by_the_first_poll_once_the_days_set_have_passed_since_its_meetings_end()
+    {
+        var days = 7;
+        using var h = new CoreHarness(
+            calendar: _calendar, transcripts: _transcripts, settings: CoreHarness.Settings with { MissingTranscriptDaysKept = () => days });
+        h.Extraction.AlwaysYields(Extracted.Nothing());
+        await h.App.ReadCalendarAsync(Ct);
+        await h.PollAtAsync(Now);
+        foreach (var minutes in new[] { 65, 80, 95, 110, 125 })
+        {
+            await h.PollAtAsync(At(10, 0).AddMinutes(minutes));
+        }
+
+        await h.PollAtAsync(Export.End.AddDays(3));
+        Assert.Equal(TranscriptWatchState.Missing, Assert.Single((await h.App.ListMeetingsAsync(Ct)).Watches, w => w.Event == Export.Id).State);
+
+        days = 3;
+        await h.PollAtAsync(Export.End.AddDays(3).AddMinutes(15));
+
+        Assert.DoesNotContain((await h.App.ListMeetingsAsync(Ct)).Watches, w => w.Event == Export.Id);
+        using var store = h.Store.ForOwner(h.Owner);
+        using var tx = store.Begin();
+        var stored = tx.TranscriptWatches.Get(Export.Id);
+        Assert.Equal((TranscriptWatchState.Skipped, (DateTimeOffset?)Export.End.AddDays(3).AddMinutes(15)), (stored?.State, stored?.ClosedAt));
+        Assert.Equal(5, _transcripts.ReadsOf(Export.Id));
+    }
+
+    [Fact]
+    public async Task A_transcript_still_waiting_is_never_skipped_by_the_days_set_for_a_missing_one()
+    {
+        using var h = new CoreHarness(
+            calendar: _calendar,
+            transcripts: _transcripts,
+            settings: CoreHarness.Settings with { TranscriptGrace = TimeSpan.FromDays(30), MissingTranscriptDaysKept = () => 1 });
+        h.Extraction.AlwaysYields(Extracted.Nothing());
+        await h.App.ReadCalendarAsync(Ct);
+        await h.PollAtAsync(Now);
+        await h.PollAtAsync(At(11, 5));
+
+        await h.PollAtAsync(Export.End.AddDays(2));
+
+        Assert.Equal(TranscriptWatchState.Waiting, Assert.Single((await h.App.ListMeetingsAsync(Ct)).Watches, w => w.Event == Export.Id).State);
+    }
+
     [Fact]
     public async Task Pasting_a_missing_transcript_with_its_event_links_the_meeting_to_the_event_and_the_watch_stops()
     {
