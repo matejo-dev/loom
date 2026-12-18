@@ -77,6 +77,14 @@ public sealed class SlackConnectorTests : IDisposable
         var denied = Flag(read, "--disallowedTools").Split(',');
         Assert.Contains("mcp__claude_ai_Example_Notes", denied);
         Assert.All(Writes, write => Assert.Contains(write, denied));
+
+        // Probe and read load the Slack connector alone, by its URL, and Claude Code waits for it before its init event.
+        Assert.All(process.Invocations, call =>
+        {
+            AssertFlag(call, "--settings", """{"allowedMcpServers":[{"serverUrl":"https://mcp.slack.com/*"}]}""");
+            Assert.Equal("0", call.AddedVariables["MCP_CONNECTION_NONBLOCKING"]);
+            Assert.Contains("MCP_CONNECTION_NONBLOCKING", call.RemovedVariables);
+        });
     }
 
     [Fact]

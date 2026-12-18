@@ -21,9 +21,10 @@ other source: your commitments become candidates, a change to a confirmed step i
 ## What is read, and what it costs
 
 - Each channel is read every `Sources:Slack:ReadEveryMinutes` minutes, 15 by default. A read is one Claude Code run on your
-  plan for the channels' listings and one for the threads with new replies, each costing more the more was written. Only
-  the reading tools are allowed in those runs: every tool that writes, and every other connector, is denied, and loom checks
-  each call's arguments, so a run can read only the channels you listed, never your direct messages.
+  plan for the channels' listings and one for the threads with new replies, each costing more the more was written. Those
+  runs load the Slack connector alone and wait for it to connect. Only the reading tools are allowed in them: every tool
+  that writes is denied, and loom checks each call's arguments, so a run can read only the channels you listed, never your
+  direct messages.
 - **A thread** is one text: its new messages, marked `(new)`, after its first message as context. A reply to a thread up
   to 2 days old is read; a reply to an older one is not.
 - **Messages outside threads** are one text per channel and day, in your time zone.

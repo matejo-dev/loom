@@ -27,6 +27,9 @@ internal sealed class SlackConnector : ISlackReader
     /// <summary>The connector's name as claude.ai gives it.</summary>
     public const string Server = "Slack";
 
+    /// <summary>The connector's URL pattern, by which Claude Code loads it alone.</summary>
+    public const string ServerUrl = "https://mcp.slack.com/*";
+
     /// <summary>The prefix of the Slack connector's tools in Claude Code.</summary>
     public const string ServerPrefix = "mcp__claude_ai_Slack__";
 
@@ -59,7 +62,7 @@ internal sealed class SlackConnector : ISlackReader
         ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(options);
         _connector = new ReadOnlyConnector(
-            runner, options.Model, Server, [ReadChannelTool, ReadThreadTool, ProfileTool, ChannelsTool], options.ProjectsFolder);
+            runner, options.Model, Server, [ReadChannelTool, ReadThreadTool, ProfileTool, ChannelsTool], options.ProjectsFolder, ServerUrl);
     }
 
     public async Task<SlackAnswer<SlackMe>> MeAsync(CancellationToken cancellationToken)

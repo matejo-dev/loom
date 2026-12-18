@@ -57,6 +57,11 @@ public sealed class M365CalendarTests : IDisposable
             Assert.Contains("CLAUDE*", call.RemovedVariables);
             Assert.Contains("MCP_CONNECTION_NONBLOCKING", call.RemovedVariables);
             Assert.NotNull(call.StopAtLine);
+
+            // Only the connector is loaded, by its URL, and Claude Code waits for it before its init event (Claude Code
+            // 2.1.332 otherwise prints the init before any claude.ai connector has connected).
+            AssertFlag(call, "--settings", """{"allowedMcpServers":[{"serverUrl":"https://microsoft365.mcp.claude.com/*"}]}""");
+            Assert.Equal("0", call.AddedVariables["MCP_CONNECTION_NONBLOCKING"]);
         }
 
         Assert.DoesNotContain("--allowedTools", probe.Arguments);

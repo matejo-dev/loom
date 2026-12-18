@@ -15,12 +15,15 @@ internal static class ConnectorAnswers
     /// <summary>The connector's name as claude.ai gives it.</summary>
     public const string Server = "Microsoft 365";
 
+    /// <summary>The connector's URL pattern, by which Claude Code loads it alone.</summary>
+    public const string ServerUrl = "https://microsoft365.mcp.claude.com/*";
+
     // Claude Code reports a plan's calls with what they would cost on the API.
     private const string Provider = "ClaudeSubscription";
 
     /// <summary>A read-only connector allowing <paramref name="tool"/> alone.</summary>
     public static ReadOnlyConnector Of(ClaudeCodeRunner runner, string model, string tool, string projectsFolder) =>
-        new(runner, model, Server, [tool], projectsFolder);
+        new(runner, model, Server, [tool], projectsFolder, ServerUrl);
 
     /// <summary>What a call printed, its cost added to <paramref name="calls"/>: its events, or the failure.</summary>
     public static (ClaudeCodeEvents? Events, SourceFailure? Failure) Checked(this ReadOnlyConnector connector, ClaudeCodeStreamCall call, List<ProviderCall> calls)
