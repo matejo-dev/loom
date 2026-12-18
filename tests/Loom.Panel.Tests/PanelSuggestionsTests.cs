@@ -63,7 +63,7 @@ public sealed class PanelSuggestionsTests(Chromium chromium) : IClassFixture<Chr
         await panel.SignInAsync(daemon.Token);
         await panel.ReadAsync();
 
-        await Expect(panel.Page.GetByRole(AriaRole.Tab)).ToHaveTextAsync(["Now", "Your list", "Suggestions 2", "Waiting", "Deferred", "Answered", "People", "Meetings", "Settings"]);
+        await Expect(panel.Page.GetByRole(AriaRole.Tab)).ToHaveTextAsync(["Now", "Your list", "Suggestions 2", "Waiting", "Deferred", "Answered", "People", "Meetings"]);
         await panel.ReadAgainAsync();
         Assert.Equal(0, await ShownAsync(mcp));
 

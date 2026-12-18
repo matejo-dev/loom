@@ -1,4 +1,4 @@
-// The panel's Settings tab, read each time its tab is selected (the tabs are panel.js's). It renders
+// The panel's Settings, read each time its button at the top opens it (the button and the tabs are panel.js's). It renders
 // what the daemon sends (GET /tray/settings): every label, help line, source, "applies" mark and choice is the daemon's.
 // It sends the values the user changed (PUT /tray/settings) and shows the daemon's reasons beside their fields;
 // "Reset to default" sends the setting cleared, which deletes what is saved for it; "Restart loom" asks
@@ -308,7 +308,7 @@
 
   // ---- Start ----
 
-  $('#tab-settings').addEventListener('loom:selected', load);
+  $('#open-settings').addEventListener('loom:selected', load);
   $('#settings-form').addEventListener('submit', save);
   $('#restart-loom').addEventListener('click', restart);
 })();

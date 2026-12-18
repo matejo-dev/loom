@@ -87,7 +87,7 @@ subscription, which needs Claude Code installed and logged in; the others need a
 Each step prints one line saying what it did, skipped or could not do; the exit code is 1 only when a step could not do
 its work. Without systemd or without Claude Code, setup says so and goes on: run `loom` in a terminal, or register loom
 later by running setup again. Running it again is safe: it asks only for what is missing, and leaves the settings of a
-loom that is running to the panel's *Settings* tab.
+loom that is running to the panel's *Settings*, the button at the top.
 
 Without a terminal to ask in, pass what it would ask: `setup --name "Dario Conti" --provider ClaudeSubscription`.
 `--autostart` makes loom start when you log in on a later run too. `--no-autostart`, `--no-claude` and `--no-start`
@@ -107,7 +107,7 @@ loom's log is `journalctl --user -u loom` on Linux, `loom.log` in the data folde
 ## Connect your sources
 
 Claude Code and Codex sessions are read with nothing to set; every other source needs something from you. Settings go in
-the panel's *Settings* tab. Keys and tokens go in `secrets.json` in the settings folder (see "Where your data is"),
+*Settings*, the button at the top of the panel. Keys and tokens go in `secrets.json` in the settings folder (see "Where your data is"),
 which loom reads only when it starts: after a change, restart loom (on Windows, *Restart loom* in the tray's menu).
 
 | Source | What loom reads | What you need | Where you set it |

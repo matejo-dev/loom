@@ -13,7 +13,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Loom.Panel.Tests;
 
 /// <summary>
-/// The panel's Settings tab end to end: Chromium against the daemon on a real loopback port. Every
+/// The panel's Settings, opened from its button at the top, end to end: Chromium against the daemon on a real loopback port. Every
 /// label, source and "applies" mark comes from the daemon; the page sends the values changed and shows the daemon's
 /// reasons beside their fields.
 /// </summary>
@@ -26,24 +26,26 @@ public sealed class SettingsTabTests(Chromium chromium) : IClassFixture<Chromium
     private string UserFile => Path.Combine(_root.Path, "config", "loom.json");
 
     [Fact]
-    public async Task The_settings_tab_shows_each_setting_with_where_it_comes_from_and_when_it_applies_and_the_tabs_move_with_the_arrow_keys()
+    public async Task Settings_open_from_the_button_at_the_top_with_each_setting_where_it_comes_from_and_when_it_applies_and_a_tab_or_the_button_closes_them()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(UserFile)!);
         await File.WriteAllTextAsync(UserFile, """{ "PollIntervalMinutes": 10 }""", TestContext.Current.CancellationToken);
         using var daemon = LoopbackDaemon.Start(_root.Path, environment: new Dictionary<string, string?> { ["Sources:Ado:Organization"] = "example-org" });
         await using var panel = await PanelPage.OpenAsync(chromium, daemon);
         await panel.SignInAsync(daemon.Token);
-        // The tabs are Now · Your list · Waiting · Deferred · Answered · People · Settings, and
-        // the page opens on Now when nothing is waiting.
+        // The page opens on Now when nothing is waiting. Settings is a button at the top, beside "Sign out", and no tab.
         var now = panel.Tab("now");
         var meetings = panel.Tab("meetings");
-        var settings = Tab(panel, "Settings");
+        var settings = panel.SettingsButton;
         await Expect(now).ToHaveAttributeAsync("aria-selected", "true");
         await Expect(panel.Page.Locator("#settings")).ToBeHiddenAsync();
+        await Expect(panel.Page.Locator("header").GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Settings", Exact = true })).ToBeVisibleAsync();
+        await Expect(panel.Page.GetByRole(AriaRole.Tab, new PageGetByRoleOptions { Name = "Settings" })).ToHaveCountAsync(0);
+        await Expect(settings).ToHaveAttributeAsync("aria-expanded", "false");
 
         await settings.ClickAsync();
 
-        await Expect(settings).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(settings).ToHaveAttributeAsync("aria-expanded", "true");
         await Expect(now).ToHaveAttributeAsync("aria-selected", "false");
         await Expect(panel.Now).ToBeHiddenAsync();
         await Expect(panel.Waiting).ToBeHiddenAsync();
@@ -70,21 +72,34 @@ public sealed class SettingsTabTests(Chromium chromium) : IClassFixture<Chromium
         await provider.SelectOptionAsync("Cursor");
         await Expect(Field(panel, "Extraction:Provider")).ToContainTextAsync("grok-4.7-high");
 
-        await settings.FocusAsync();
-        await panel.Page.Keyboard.PressAsync("ArrowLeft");
+        // The button again goes back to the tab that was selected: Now.
+        await settings.ClickAsync();
 
-        // Meetings sits between People and Settings.
-        await Expect(meetings).ToBeFocusedAsync();
+        await Expect(settings).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(page).ToBeHiddenAsync();
+        await Expect(now).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(panel.Now).ToBeVisibleAsync();
+
+        // Opened from Meetings, the button goes back to Meetings.
+        await meetings.ClickAsync();
+        await settings.ClickAsync();
+        await Expect(page).ToBeVisibleAsync();
+        await Expect(panel.Page.Locator("#meetings")).ToBeHiddenAsync();
+
+        await settings.ClickAsync();
+
         await Expect(meetings).ToHaveAttributeAsync("aria-selected", "true");
         await Expect(panel.Page.Locator("#meetings")).ToBeVisibleAsync();
         await Expect(page).ToBeHiddenAsync();
 
-        await panel.Page.Keyboard.PressAsync("Home");
+        // A tab closes Settings too, and shows its own panel.
+        await settings.ClickAsync();
+        await now.ClickAsync();
 
-        await Expect(now).ToBeFocusedAsync();
+        await Expect(settings).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(page).ToBeHiddenAsync();
         await Expect(now).ToHaveAttributeAsync("aria-selected", "true");
         await Expect(panel.Now).ToBeVisibleAsync();
-        await Expect(page).ToBeHiddenAsync();
     }
 
     [Fact]
@@ -93,7 +108,7 @@ public sealed class SettingsTabTests(Chromium chromium) : IClassFixture<Chromium
         using var daemon = LoopbackDaemon.Start(_root.Path);
         await using var panel = await PanelPage.OpenAsync(chromium, daemon);
         await panel.SignInAsync(daemon.Token);
-        await Tab(panel, "Settings").ClickAsync();
+        await panel.SettingsButton.ClickAsync();
         var copy = await File.ReadAllTextAsync(UserFile, TestContext.Current.CancellationToken);
 
         await panel.Page.GetByLabel("Start of day", new PageGetByLabelOptions { Exact = true }).FillAsync("9am");
@@ -115,7 +130,7 @@ public sealed class SettingsTabTests(Chromium chromium) : IClassFixture<Chromium
         using var daemon = LoopbackDaemon.Start(_root.Path);
         await using var panel = await PanelPage.OpenAsync(chromium, daemon);
         await panel.SignInAsync(daemon.Token);
-        await Tab(panel, "Settings").ClickAsync();
+        await panel.SettingsButton.ClickAsync();
         var settings = panel.Page.Locator("#settings");
         var noDate = Field(panel, "QuickAdd:NoDate");
         await Expect(PanelPage.Button(noDate, "Reset to default")).ToBeHiddenAsync();
@@ -142,7 +157,7 @@ public sealed class SettingsTabTests(Chromium chromium) : IClassFixture<Chromium
         using var daemon = LoopbackDaemon.Start(_root.Path);
         await using var panel = await PanelPage.OpenAsync(chromium, daemon);
         await panel.SignInAsync(daemon.Token);
-        await Tab(panel, "Settings").ClickAsync();
+        await panel.SettingsButton.ClickAsync();
         var handEdits = panel.Page.Locator("#settings-hand-edits");
         await Expect(handEdits).ToBeHiddenAsync();
         await Expect(panel.Page.Locator("#settings-source")).ToBeHiddenAsync();
@@ -152,7 +167,7 @@ public sealed class SettingsTabTests(Chromium chromium) : IClassFixture<Chromium
         file["StartOfDay"] = "10:00";
         await File.WriteAllTextAsync(UserFile, file.ToJsonString(), TestContext.Current.CancellationToken);
         await panel.Tab("now").ClickAsync();
-        await Tab(panel, "Settings").ClickAsync();
+        await panel.SettingsButton.ClickAsync();
 
         await Expect(handEdits).ToBeVisibleAsync();
         await Expect(handEdits).ToContainTextAsync("Hand edits to loom.json are not used: the store is the source");
@@ -173,7 +188,7 @@ public sealed class SettingsTabTests(Chromium chromium) : IClassFixture<Chromium
         await using var panel = await PanelPage.OpenAsync(chromium, daemon);
         await panel.SignInAsync(daemon.Token);
 
-        await Tab(panel, "Settings").ClickAsync();
+        await panel.SettingsButton.ClickAsync();
 
         var source = panel.Page.Locator("#settings-source");
         await Expect(source).ToBeVisibleAsync();
@@ -190,7 +205,7 @@ public sealed class SettingsTabTests(Chromium chromium) : IClassFixture<Chromium
         using var first = LoopbackDaemon.Start(_root.Path, port: port);
         await using var panel = await PanelPage.OpenAsync(chromium, first);
         await panel.SignInAsync(first.Token);
-        await Tab(panel, "Settings").ClickAsync();
+        await panel.SettingsButton.ClickAsync();
         var settings = panel.Page.Locator("#settings");
         var poll = Field(panel, "PollIntervalMinutes");
 
@@ -220,9 +235,6 @@ public sealed class SettingsTabTests(Chromium chromium) : IClassFixture<Chromium
         await Expect(poll).Not.ToContainTextAsync("15");
         await Expect(restart).ToBeHiddenAsync();
     }
-
-    private static ILocator Tab(PanelPage panel, string name) =>
-        panel.Page.GetByRole(AriaRole.Tab, new PageGetByRoleOptions { Name = name, Exact = true });
 
     private static ILocator Field(PanelPage panel, string key) => panel.Page.Locator($"#settings [data-key=\"{key}\"]");
 
