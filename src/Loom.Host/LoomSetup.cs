@@ -12,7 +12,7 @@ namespace Loom.Host;
 /// <summary>
 /// <c>Loom.Host setup</c>: the steps of an installation that <c>docs/install.md</c> used to ask for by hand, in one
 /// command that can be run again. In order: the settings without which the daemon does not start (the user's name) or
-/// does nothing useful (the extraction provider), saved as the panel's Settings tab saves them
+/// does nothing useful (the extraction provider), saved as the panel's Settings saves them
 /// (<see cref="PanelSettings.ChangeAsync"/>), so that a valid setting has one rule; the start at login; loom's
 /// registration in Claude Code; the start, and the panel. Every step prints one line: what it did, skipped or could not
 /// do.
@@ -105,7 +105,7 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
             if (arguments.Name is not null || arguments.Provider is not null)
             {
                 await error.WriteLineAsync(
-                    "loom is running, so its settings are the panel's to change: open the Settings tab, or quit loom and run setup again. Nothing was done.")
+                    "loom is running, so its settings are the panel's to change: open Settings at the top of the panel, or quit loom and run setup again. Nothing was done.")
                     .ConfigureAwait(false);
                 return (1, true, false);
             }

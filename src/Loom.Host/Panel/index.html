@@ -22,6 +22,7 @@
         <button type="button" id="allow-notifications" hidden>Allow notifications</button>
         <span id="notifications-blocked" class="muted" hidden>Notifications are blocked in this browser.</span>
       </span>
+      <button type="button" id="open-settings" aria-controls="settings" aria-expanded="false" hidden><span aria-hidden="true">⚙</span> Settings</button>
       <button type="button" id="sign-out" hidden>Sign out</button>
     </div>
   </header>
@@ -61,7 +62,6 @@
       <button type="button" role="tab" id="tab-answered" aria-selected="false" aria-controls="answered" tabindex="-1">Answered</button>
       <button type="button" role="tab" id="tab-people" aria-selected="false" aria-controls="people" tabindex="-1">People</button>
       <button type="button" role="tab" id="tab-meetings" aria-selected="false" aria-controls="meetings" tabindex="-1">Meetings</button>
-      <button type="button" role="tab" id="tab-settings" aria-selected="false" aria-controls="settings" tabindex="-1">Settings</button>
     </div>
     <section id="now" role="tabpanel" aria-labelledby="tab-now">
       <div class="section-head">
@@ -184,8 +184,8 @@
       <ul id="meetings-list"></ul>
       <p id="meetings-empty" class="muted" hidden>No meeting yet.</p>
     </section>
-    <section id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
-      <h2>Settings</h2>
+    <section id="settings" aria-labelledby="settings-heading" hidden>
+      <h2 id="settings-heading">Settings</h2>
       <p id="settings-source" class="refused" role="alert" hidden></p>
       <p id="settings-hand-edits" class="notice" hidden></p>
       <p id="settings-problem" class="refused" role="alert" hidden></p>

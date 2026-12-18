@@ -45,6 +45,7 @@ body {
 
 header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -57,8 +58,15 @@ header h1 {
 
 .tools {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
+}
+
+/* On a narrow page the header's buttons go to the next line whole, never broken inside. */
+.tools button {
+  white-space: nowrap;
 }
 
 h2 {
