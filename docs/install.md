@@ -118,8 +118,8 @@ which loom reads only when it starts: after a change, restart loom (on Windows, 
 | GitHub | Pull requests you created, review or were asked to review; issues and pull requests that a step names | One fine-grained token per owner (organisation or user), resource owner that owner, with Pull requests, Issues and Metadata (Read) | *Settings*: the owners (`Sources:GitHub:Organizations`). `secrets.json`: `"GitHubTokens": { "<owner>": "github_pat_..." }` |
 | Linear, with a key | Issues assigned to you or created by you, and those a plan names | A personal API key with only the Read permission | *Settings*: Linear route `key`, Linear workspace. `secrets.json`: `LinearApiKey` |
 | Linear, with the connector | The same issues | The Linear connector in Claude Code (below) | *Settings*: Linear route `connector`, Linear workspace |
-| Outlook calendar | Today's events, to hold flyouts during your meetings and to watch each meeting for its transcript | The Microsoft 365 connector in Claude Code (below) | *Settings*: `Calendar:ReadEveryMinutes` (`0`: never read) |
-| Teams chats | Chats where you wrote since the last read | The Microsoft 365 connector in Claude Code (below) | *Settings*: `Chats:ReadEveryMinutes` (`0`: never read) |
+| Outlook calendar | Today's events, to hold flyouts during your meetings and to watch each meeting for its transcript | The Microsoft 365 connector in Claude Code (below) | *Settings*: `Calendar:ReadEveryMinutes` (`30` by default; `0`: never read) |
+| Teams chats | Chats where you wrote since the last read | The Microsoft 365 connector in Claude Code (below) | *Settings*: `Chats:ReadEveryMinutes` (`30` by default; `0`: never read) |
 | Teams meeting transcripts | The transcript of each meeting on your calendar | The Microsoft 365 connector in Claude Code (below), and the calendar read | *Settings*: `Transcripts:Primary`, `Transcripts:WhenMissing`, `Transcripts:GraceMinutes` |
 | Fireflies transcripts | The same meetings, from Fireflies | The Fireflies connector in Claude Code (below), and the calendar read | The same three settings: `Transcripts:Primary` set to `fireflies` tries it first; with `Transcripts:WhenMissing` at `ask` or `other`, it is the second source |
 
@@ -128,9 +128,10 @@ through Claude Code, whichever provider does the extraction (Foundry, Anthropic 
 be logged in with a Claude subscription, and the connector must be among its servers: Claude Code loads the connectors
 you add at [claude.ai/customize/connectors](https://claude.ai/customize/connectors) only when it is logged in to claude.ai
 that way. loom's own calls leave out every `ANTHROPIC_*` variable, so an API key you set for other uses does not get in
-the way. On a Team or Enterprise
-plan an Owner may have to add the connector for the organisation first. `/mcp` in Claude Code lists what it has. Without
-the connector, loom tells you once and keeps running with that source off.
+the way; a `CLAUDE_CODE_OAUTH_TOKEN` you set stays in place, and Claude Code loads no connectors with it. On a Team or
+Enterprise plan an Owner may have to add the connector for the organisation first. `/mcp` in Claude Code lists what it
+has. Without the connector, loom tells you once and keeps running without that source; once Claude Code has the
+connector, loom reads the source again by itself.
 
 Each source's details, and the other settings, are in the README, under "Configuration" and "More sources".
 
