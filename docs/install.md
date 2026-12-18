@@ -122,8 +122,9 @@ which loom reads only when it starts: after a change, restart loom (on Windows, 
 | Teams chats | Chats where you wrote since the last read | The Microsoft 365 connector in Claude Code (below) | *Settings*: `Chats:ReadEveryMinutes` (`30` by default; `0`: never read) |
 | Teams meeting transcripts | The transcript of each meeting on your calendar | The Microsoft 365 connector in Claude Code (below), and the calendar read | *Settings*: `Transcripts:Primary`, `Transcripts:WhenMissing`, `Transcripts:GraceMinutes` |
 | Fireflies transcripts | The same meetings, from Fireflies | The Fireflies connector in Claude Code (below), and the calendar read | The same three settings: `Transcripts:Primary` set to `fireflies` tries it first; with `Transcripts:WhenMissing` at `ask` or `other`, it is the second source |
+| Slack channels | Threads and messages in the channels you list, from when you add them | The Slack connector in Claude Code (below), and membership of each channel | *Settings*: Slack channels (`#foo` or `C0123ABCD`), Slack read interval (`15` minutes by default). See [slack.md](slack.md) |
 
-**The connectors.** The calendar, Teams chats, Teams transcripts, Fireflies and the Linear connector route are read
+**The connectors.** The calendar, Teams chats, Teams transcripts, Fireflies, Slack and the Linear connector route are read
 through Claude Code, whichever provider does the extraction (Foundry, Anthropic and Cursor included). Claude Code must
 be logged in with a Claude subscription, and the connector must be among its servers: Claude Code loads the connectors
 you add at [claude.ai/customize/connectors](https://claude.ai/customize/connectors) only when it is logged in to claude.ai

@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\src\Loom.Sources.M365\Loom.Sources.M365.csproj" />
     <ProjectReference Include="..\..\src\Loom.Sources.Fireflies\Loom.Sources.Fireflies.csproj" />
     <ProjectReference Include="..\..\src\Loom.Sources.Linear\Loom.Sources.Linear.csproj" />
+    <ProjectReference Include="..\..\src\Loom.Sources.Slack\Loom.Sources.Slack.csproj" />
     <ProjectReference Include="..\..\src\Loom.Sources.Files\Loom.Sources.Files.csproj" />
     <ProjectReference Include="..\..\src\Loom.Core\Loom.Core.csproj" />
     <ProjectReference Include="..\Loom.Testing\Loom.Testing.csproj" />

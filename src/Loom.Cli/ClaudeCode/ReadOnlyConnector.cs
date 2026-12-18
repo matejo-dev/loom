@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Loom.Cli.ClaudeCode;
 
 /// <summary>
@@ -26,6 +28,10 @@ public sealed class ReadOnlyConnector
     private readonly ClaudeCodeRunner _runner;
     private readonly string _model;
 
+    // With a connector URL: the --settings of every call, and the variable that makes Claude Code wait for the connector.
+    private readonly string? _onlyTheConnector;
+    private readonly IReadOnlyDictionary<string, string>? _waitForServers;
+
     // The deny list the last probe built, null until one did or after a call found it wrong.
     private string? _denied;
 
@@ -34,7 +40,13 @@ public sealed class ReadOnlyConnector
     /// <param name="server">The connector's name as claude.ai gives it.</param>
     /// <param name="reads">The tools a call may use, by their full names; nothing else is ever allowed.</param>
     /// <param name="projectsFolder">Claude Code's projects folder.</param>
-    public ReadOnlyConnector(ClaudeCodeRunner runner, string model, string server, IReadOnlyList<string> reads, string projectsFolder)
+    /// <param name="serverUrl">
+    /// The connector's URL pattern (for example <c>https://mcp.slack.com/*</c>), or null. Given, every call loads that connector
+    /// alone, named by its URL in an MCP allowlist passed with <c>--settings</c> (a claude.ai connector is matched only by its
+    /// URL), and sets <c>MCP_CONNECTION_NONBLOCKING</c> to <c>0</c> so that Claude Code waits for it before its init event:
+    /// print mode otherwise connects the claude.ai connectors in the background, and the init offers none of their tools.
+    /// </param>
+    public ReadOnlyConnector(ClaudeCodeRunner runner, string model, string server, IReadOnlyList<string> reads, string projectsFolder, string? serverUrl = null)
     {
         ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(model);
@@ -47,6 +59,11 @@ public sealed class ReadOnlyConnector
         Reads = reads;
         ServerPrefix = new ClaudeCodeMcpServer(ClaudeAiName, "").ToolPrefix;
         Oversized = new OversizedResults(projectsFolder);
+        if (serverUrl is not null)
+        {
+            _onlyTheConnector = $$"""{"allowedMcpServers":[{"serverUrl":"{{JsonEncodedText.Encode(serverUrl)}}"}]}""";
+            _waitForServers = new Dictionary<string, string>(StringComparer.Ordinal) { ["MCP_CONNECTION_NONBLOCKING"] = "0" };
+        }
     }
 
     /// <summary>
@@ -81,7 +98,7 @@ public sealed class ReadOnlyConnector
     public async Task<ConnectorFailure?> ProbeAsync(CancellationToken cancellationToken)
     {
         Oversized.SweepOnce();
-        var probe = await _runner.RunStreamAsync(Flags(denied: null), "Reply with exactly: OK", RemovedVariables, _ => false, cancellationToken)
+        var probe = await _runner.RunStreamAsync(Flags(denied: null), "Reply with exactly: OK", RemovedVariables, _ => false, cancellationToken, _waitForServers)
             .ConfigureAwait(false);
         if (probe.RefusedInit is not { } init)
         {
@@ -106,7 +123,7 @@ public sealed class ReadOnlyConnector
     public Task<ClaudeCodeStreamCall> CallAsync(string prompt, int toolCallCount, CancellationToken cancellationToken)
     {
         Oversized.SweepOnce();
-        return _runner.RunStreamAsync(Flags(_denied, toolCallCount), prompt, RemovedVariables, ReadOnly, cancellationToken);
+        return _runner.RunStreamAsync(Flags(_denied, toolCallCount), prompt, RemovedVariables, ReadOnly, cancellationToken, _waitForServers);
     }
 
     /// <summary>
@@ -182,6 +199,11 @@ public sealed class ReadOnlyConnector
             toolCallCount == 1 ? SystemPrompt : BatchSystemPrompt, "--permission-mode", "dontAsk",
             "--no-session-persistence",
         ];
+        if (_onlyTheConnector is not null)
+        {
+            flags.AddRange(["--settings", _onlyTheConnector]);
+        }
+
         if (denied is not null)
         {
             flags.AddRange(["--allowedTools", string.Join(",", Reads)]);

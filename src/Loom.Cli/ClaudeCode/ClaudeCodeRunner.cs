@@ -134,12 +134,14 @@ public sealed class ClaudeCodeRunner(ICliProcess process, ClaudeCodeCli cli, Tim
     /// <param name="removedVariables">Variables to remove besides <see cref="AlwaysRemoved"/>.</param>
     /// <param name="acceptInit">True to let the call go on past its init event.</param>
     /// <param name="cancellationToken">Cancels the call and kills its process tree.</param>
+    /// <param name="addedVariables">Variables set for this call only, after the removals; none by default.</param>
     public async Task<ClaudeCodeStreamCall> RunStreamAsync(
         IReadOnlyList<string> flags,
         string standardInput,
         IReadOnlyList<string> removedVariables,
         Func<ClaudeCodeInit, bool> acceptInit,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? addedVariables = null)
     {
         ArgumentNullException.ThrowIfNull(flags);
         ArgumentNullException.ThrowIfNull(acceptInit);
@@ -158,7 +160,7 @@ public sealed class ClaudeCodeRunner(ICliProcess process, ClaudeCodeCli cli, Tim
         }
 
         var (result, failure) = await RunProcessAsync(
-            ["-p", "--output-format", "stream-json", "--verbose", .. flags], standardInput, removedVariables, StopAt, cancellationToken).ConfigureAwait(false);
+            ["-p", "--output-format", "stream-json", "--verbose", .. flags], standardInput, removedVariables, StopAt, cancellationToken, addedVariables).ConfigureAwait(false);
         if (refused is not null)
         {
             return new ClaudeCodeStreamCall(null, "Claude Code was stopped at its init event, which the caller refused.", refused);
@@ -181,7 +183,8 @@ public sealed class ClaudeCodeRunner(ICliProcess process, ClaudeCodeCli cli, Tim
         string standardInput,
         IReadOnlyList<string> removedVariables,
         Func<string, bool>? stopAtLine,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, string>? addedVariables = null)
     {
         ArgumentNullException.ThrowIfNull(removedVariables);
         var invocation = new CliInvocation(
@@ -189,7 +192,7 @@ public sealed class ClaudeCodeRunner(ICliProcess process, ClaudeCodeCli cli, Tim
             [.. _cli.LeadingArguments, .. arguments],
             standardInput,
             [.. AlwaysRemoved, .. removedVariables],
-            new Dictionary<string, string>(),
+            addedVariables ?? new Dictionary<string, string>(),
             _timeout,
             stopAtLine);
 

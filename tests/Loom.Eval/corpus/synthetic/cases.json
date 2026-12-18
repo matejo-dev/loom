@@ -1903,5 +1903,40 @@
       "steps": []
     },
     "notes": "Negative: an exploration that reaches no decision and holds no commitment."
+  },
+  {
+    "id": "P91",
+    "tags": [
+      "slack-commitment"
+    ],
+    "source": "slack_thread",
+    "timestamp": "2026-11-04T10:20:00+01:00",
+    "context": "Slack #foo-team, thread started on 2026-11-04",
+    "input": "Channel: #foo-team\nPosting as: Dario Conti\nThread started on 2026-11-04\n\n[2026-11-04 10:05] Foo Example (new): Can someone send the release notes to the support team? They need them for Friday.\n[2026-11-04 10:20] Dario Conti (new): I'll send them tomorrow morning.",
+    "expected": {
+      "steps": [
+        {
+          "action": "send_message",
+          "trigger": "time",
+          "references": [],
+          "due_date": "2026-11-05"
+        }
+      ]
+    },
+    "notes": "In a Slack thread as the feed writes it: Foo's request is open to anyone, Dario takes it in a new line. One step: send the release notes, due tomorrow, 2026-11-05."
+  },
+  {
+    "id": "P92",
+    "tags": [
+      "slack-no-commitment"
+    ],
+    "source": "slack_thread",
+    "timestamp": "2026-11-04T14:12:00+01:00",
+    "context": "Slack #foo-team, thread started on 2026-11-04",
+    "input": "Channel: #foo-team\nPosting as: Dario Conti\nThread started on 2026-11-04\n\n[2026-11-04 09:40] Dario Conti: I'll check the staging logs after lunch.\n[2026-11-04 14:10] Foo Example (new): Staging looks fine on my side.\n[2026-11-04 14:12] Bar Example (new): Same here, thanks.",
+    "expected": {
+      "steps": []
+    },
+    "notes": "Negative: Dario's commitment is an earlier line, context read before; the new lines are others' status updates with nothing for Dario."
   }
 ]
