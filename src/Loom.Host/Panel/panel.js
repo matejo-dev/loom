@@ -146,7 +146,9 @@
     if (state.reveal !== null && state.pending.size === 0) {
       const back = tabHolding(panel, state.reveal);
       state.reveal = null;
-      if (back) select($(`#tab-${back}`), false);
+      // Settings opened meanwhile stays open: the tab of the card is the one its button goes back to.
+      if (back && $('#open-settings').getAttribute('aria-expanded') === 'true') state.beforeSettings = $(`#tab-${back}`);
+      else if (back) select($(`#tab-${back}`), false);
     }
     state.reads += 1;
     const lastRead = $('#last-read');
