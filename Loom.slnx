@@ -15,6 +15,7 @@
     <Project Path="src/Loom.Sources.Fireflies/Loom.Sources.Fireflies.csproj" />
     <Project Path="src/Loom.Sources.GitHub/Loom.Sources.GitHub.csproj" />
     <Project Path="src/Loom.Sources.Linear/Loom.Sources.Linear.csproj" />
+    <Project Path="src/Loom.Sources.Slack/Loom.Sources.Slack.csproj" />
     <Project Path="src/Loom.Sources.M365/Loom.Sources.M365.csproj" />
     <Project Path="src/Loom.Sources.Files/Loom.Sources.Files.csproj" />
     <Project Path="src/Loom.Store.Sqlite/Loom.Store.Sqlite.csproj" />

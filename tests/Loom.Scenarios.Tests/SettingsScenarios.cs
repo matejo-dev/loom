@@ -55,6 +55,8 @@ public sealed class SettingsScenarios : IDisposable
         "Operations:ReadCalendar:Model",
         "Sources:Ado:Organization",
         "Sources:GitHub:Organizations",
+        "Sources:Slack:Channels",
+        "Sources:Slack:ReadEveryMinutes",
         "Sources:Linear:Route",
         "Sources:Linear:Workspace",
         "Sources:ClaudeCode:ProjectsFolders",

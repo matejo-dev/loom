@@ -48,6 +48,12 @@ public enum LlmOperation
     /// for an excerpt's analysis serve that excerpt; every other read serves none.
     /// </summary>
     ReadLinear,
+
+    /// <summary>
+    /// A read of the listed Slack channels and their threads through Claude Code's Slack connector, on its own model
+    /// (<c>Operations:ReadSlack:Model</c>); it serves no excerpt.
+    /// </summary>
+    ReadSlack,
 }
 
 /// <summary>

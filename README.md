@@ -35,7 +35,7 @@ vulnerability, [SECURITY.md](SECURITY.md). loom is released under the [MIT Licen
 
 ## Overview
 
-loom is a local daemon that watches the places where work gets decided (Claude Code and Codex sessions, pull requests and work items on Azure DevOps and GitHub, Linear issues, Teams chats, meeting transcripts, pasted text), proposes commitments and decisions as candidates, and lets the user confirm them through MCP, the web panel or the Windows tray. The main architecture decisions are recorded in `docs/adr/`. Every source is read-only: loom never writes to a shared system.
+loom is a local daemon that watches the places where work gets decided (Claude Code and Codex sessions, pull requests and work items on Azure DevOps and GitHub, Linear issues, Teams chats, Slack channels, meeting transcripts, pasted text), proposes commitments and decisions as candidates, and lets the user confirm them through MCP, the web panel or the Windows tray. The main architecture decisions are recorded in `docs/adr/`. Every source is read-only: loom never writes to a shared system.
 
 ## Layout
 
@@ -197,6 +197,8 @@ Each of these is set in the panel's *Settings* tab, which also describes each se
 | `Sources:Codex:Enabled` | `true` | `false` reads no Codex session. Switched on again, loom reads what is written from then on. |
 | `Sources:Linear:Route` | `"none"` | How loom reads Linear issues: `"none"`, `"key"` (a personal API key with only the Read permission, in `secrets.json` as `LinearApiKey`) or `"connector"` (Claude Code's Linear connector, through the same read-only guard as the calendar). |
 | `Sources:Linear:Workspace` | none | The workspace's URL key, as in `https://linear.app/<workspace>`. Required when a route is chosen. |
+| `Sources:Slack:Channels` | none | The Slack channels loom reads through Claude Code's Slack connector, by name (`#foo`) or id (`C0123ABCD`). Nothing else on Slack is read; a channel is read from when it is added, never its older messages. See [docs/slack.md](docs/slack.md). |
+| `Sources:Slack:ReadEveryMinutes` | `15` | How often each Slack channel is read. Each read is a Claude Code run on your plan. |
 | `Chats:ReadEveryMinutes` | `30` | How often loom reads your Teams chats through Claude Code's Microsoft 365 connector, besides once at start. Only the chats where you wrote since the last read are read: your own messages for steps, the others' around them only as context. What you seem to have agreed to in a chat comes as a suggestion, never as a step on its own. `0` never reads them. |
 | `Transcripts:GraceMinutes` | `60` | How long after a meeting's end loom keeps looking for its transcript; then the meeting is listed in the *Meetings* tab as missing its transcript, to paste it, give its file or skip it. |
 | `Transcripts:Primary` | `"teams"` | Where loom looks first for a meeting's transcript, through Claude Code's connectors: `"teams"` or `"fireflies"`. A meeting already watched keeps the source it started on. |

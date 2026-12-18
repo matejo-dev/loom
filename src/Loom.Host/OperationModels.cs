@@ -21,6 +21,7 @@ internal static class OperationModels
     public const string ReadCalendarKey = "Operations:ReadCalendar:Model";
     public const string ReadFirefliesKey = "Operations:ReadFireflies:Model";
     public const string ReadLinearKey = "Operations:ReadLinear:Model";
+    public const string ReadSlackKey = "Operations:ReadSlack:Model";
 
     private const string Sonnet = "claude-sonnet-5-5";
     private const string Haiku = "claude-haiku-5-5";
@@ -80,6 +81,15 @@ internal static class OperationModels
     public static readonly IReadOnlyList<SettingChoice> ReadLinear =
     [
         new(Haiku, "Claude Haiku 5.5", "the calendar read's model, tested for the Linear read"),
+    ];
+
+    /// <summary>
+    /// The Slack connector read's models: the calendar read's, Haiku, for a read whose result code checks; tested through
+    /// the runner.
+    /// </summary>
+    public static readonly IReadOnlyList<SettingChoice> ReadSlack =
+    [
+        new(Haiku, "Claude Haiku 5.5", "the calendar read's model, tested for the Slack read"),
     ];
 
     /// <summary>
