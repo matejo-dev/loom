@@ -130,7 +130,30 @@ input[type="text"] {
   margin-top: 20px;
 }
 
-/* The Meetings tab: the missing transcripts, then the meetings in memory, one row each. */
+/* The Meetings tab: its own two tabs, In memory and Missing, each a list of meetings, one row each; a meeting's decisions
+   open under its row, across it. */
+#meetings .tabs {
+  margin-top: 8px;
+}
+
+#meetings-dismiss {
+  margin-top: 12px;
+}
+
+#meetings-dismiss-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+#meetings .meeting .decisions {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: 20px;
+}
+
 #meetings-missing,
 #meetings-list {
   display: grid;

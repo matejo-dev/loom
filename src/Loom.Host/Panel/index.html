@@ -128,61 +128,74 @@
     </section>
     <section id="meetings" role="tabpanel" aria-labelledby="tab-meetings" hidden>
       <h2>Meetings</h2>
-      <p class="muted">Search what was said in the meetings loom keeps; below, the meetings of your calendar whose Teams transcript loom did not find, then the meetings loom keeps with their transcript.</p>
-      <form id="meetings-search" role="search" autocomplete="off">
-        <label for="meetings-query">Search meetings</label>
-        <input id="meetings-query" name="q" type="search" spellcheck="false">
-        <button type="submit">Search</button>
-      </form>
-      <p id="meetings-variants" class="muted" hidden></p>
-      <div id="meetings-found" aria-live="polite"></div>
-      <div id="meetings-missing-block" hidden>
-        <h3>Missing transcripts</h3>
-        <ul id="meetings-missing"></ul>
+      <p class="muted">In memory: the meetings loom keeps with their transcript, and a search of what was said in them. Missing: the meetings of your calendar whose transcript loom did not find, to paste it, give its file or skip it.</p>
+      <div class="tabs" role="tablist" aria-label="Meetings">
+        <button type="button" role="tab" id="tab-meetings-memory" aria-selected="true" aria-controls="meetings-memory">In memory</button>
+        <button type="button" role="tab" id="tab-meetings-missing" aria-selected="false" aria-controls="meetings-missing-panel" tabindex="-1">Missing <span class="count"></span></button>
       </div>
       <p id="meetings-refused" class="refused" role="alert" hidden></p>
-      <div id="transcript">
-        <button type="button" id="transcript-open" aria-expanded="false" aria-controls="transcript-form">Paste a transcript</button>
-        <button type="button" id="transcript-file-open" aria-expanded="false" aria-controls="transcript-file-form">Add a file</button>
-        <form id="transcript-form" autocomplete="off" novalidate hidden>
-          <div class="fields">
-            <label for="transcript-subject">Subject</label>
-            <input id="transcript-subject" name="subject" type="text" spellcheck="false">
-            <label for="transcript-start">Start</label>
-            <input id="transcript-start" name="start" type="datetime-local">
-            <label for="transcript-end">End</label>
-            <input id="transcript-end" name="end" type="datetime-local">
-            <label for="transcript-attendees">Attendees</label>
-            <textarea id="transcript-attendees" name="attendees" rows="3" spellcheck="false" placeholder="One name per line"></textarea>
-            <label for="transcript-text">Transcript</label>
-            <textarea id="transcript-text" name="text" rows="10" spellcheck="false"></textarea>
-          </div>
-          <button type="submit">Add</button>
+      <div id="meetings-memory" role="tabpanel" aria-labelledby="tab-meetings-memory">
+        <form id="meetings-search" role="search" autocomplete="off">
+          <label for="meetings-query">Search meetings</label>
+          <input id="meetings-query" name="q" type="search" spellcheck="false">
+          <button type="submit">Search</button>
         </form>
-        <p id="transcript-refused" class="refused" role="alert" hidden></p>
-        <p id="transcript-added" class="confirmation" role="status" hidden></p>
-        <form id="transcript-file-form" autocomplete="off" novalidate hidden>
-          <div class="fields">
-            <label for="transcript-file-file">File</label>
-            <input id="transcript-file-file" name="file" type="file" accept=".vtt,.docx,.pdf">
-            <label for="transcript-file-subject">Subject</label>
-            <input id="transcript-file-subject" name="subject" type="text" spellcheck="false">
-            <label for="transcript-file-start">Start</label>
-            <input id="transcript-file-start" name="start" type="datetime-local">
-            <label for="transcript-file-end">End</label>
-            <input id="transcript-file-end" name="end" type="datetime-local">
-            <label for="transcript-file-attendees">Attendees</label>
-            <textarea id="transcript-file-attendees" name="attendees" rows="3" spellcheck="false" placeholder="One name per line"></textarea>
-          </div>
-          <p id="transcript-file-read" class="muted" role="status" hidden></p>
-          <button type="submit">Add</button>
-        </form>
-        <p id="transcript-file-refused" class="refused" role="alert" hidden></p>
-        <p id="transcript-file-added" class="confirmation" role="status" hidden></p>
+        <p id="meetings-variants" class="muted" hidden></p>
+        <div id="meetings-found" aria-live="polite"></div>
+        <ul id="meetings-list"></ul>
+        <p id="meetings-empty" class="muted" hidden>No meeting yet.</p>
       </div>
-      <h3>In memory</h3>
-      <ul id="meetings-list"></ul>
-      <p id="meetings-empty" class="muted" hidden>No meeting yet.</p>
+      <div id="meetings-missing-panel" role="tabpanel" aria-labelledby="tab-meetings-missing" hidden>
+        <div id="meetings-dismiss" hidden>
+          <button type="button" id="meetings-dismiss-all">Dismiss all</button>
+          <p id="meetings-dismiss-confirm" hidden>
+            <span id="meetings-dismiss-question"></span>
+            <button type="button" id="meetings-dismiss-yes">Yes</button>
+            <button type="button" id="meetings-dismiss-cancel">Cancel</button>
+          </p>
+        </div>
+        <ul id="meetings-missing"></ul>
+        <p id="meetings-missing-empty" class="muted" hidden>No transcript missing.</p>
+        <div id="transcript">
+          <button type="button" id="transcript-open" aria-expanded="false" aria-controls="transcript-form">Paste a transcript</button>
+          <button type="button" id="transcript-file-open" aria-expanded="false" aria-controls="transcript-file-form">Add a file</button>
+          <form id="transcript-form" autocomplete="off" novalidate hidden>
+            <div class="fields">
+              <label for="transcript-subject">Subject</label>
+              <input id="transcript-subject" name="subject" type="text" spellcheck="false">
+              <label for="transcript-start">Start</label>
+              <input id="transcript-start" name="start" type="datetime-local">
+              <label for="transcript-end">End</label>
+              <input id="transcript-end" name="end" type="datetime-local">
+              <label for="transcript-attendees">Attendees</label>
+              <textarea id="transcript-attendees" name="attendees" rows="3" spellcheck="false" placeholder="One name per line"></textarea>
+              <label for="transcript-text">Transcript</label>
+              <textarea id="transcript-text" name="text" rows="10" spellcheck="false"></textarea>
+            </div>
+            <button type="submit">Add</button>
+          </form>
+          <p id="transcript-refused" class="refused" role="alert" hidden></p>
+          <p id="transcript-added" class="confirmation" role="status" hidden></p>
+          <form id="transcript-file-form" autocomplete="off" novalidate hidden>
+            <div class="fields">
+              <label for="transcript-file-file">File</label>
+              <input id="transcript-file-file" name="file" type="file" accept=".vtt,.docx,.pdf">
+              <label for="transcript-file-subject">Subject</label>
+              <input id="transcript-file-subject" name="subject" type="text" spellcheck="false">
+              <label for="transcript-file-start">Start</label>
+              <input id="transcript-file-start" name="start" type="datetime-local">
+              <label for="transcript-file-end">End</label>
+              <input id="transcript-file-end" name="end" type="datetime-local">
+              <label for="transcript-file-attendees">Attendees</label>
+              <textarea id="transcript-file-attendees" name="attendees" rows="3" spellcheck="false" placeholder="One name per line"></textarea>
+            </div>
+            <p id="transcript-file-read" class="muted" role="status" hidden></p>
+            <button type="submit">Add</button>
+          </form>
+          <p id="transcript-file-refused" class="refused" role="alert" hidden></p>
+          <p id="transcript-file-added" class="confirmation" role="status" hidden></p>
+        </div>
+      </div>
     </section>
     <section id="settings" aria-labelledby="settings-heading" hidden>
       <h2 id="settings-heading">Settings</h2>

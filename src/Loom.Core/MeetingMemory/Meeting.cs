@@ -88,17 +88,29 @@ public sealed record TranscriptIntake(
 /// <param name="Subject">Its subject.</param>
 /// <param name="Start">When it started.</param>
 /// <param name="End">When it ended, or null when not given.</param>
+/// <param name="Attendees">The people invited, by name, as the meeting keeps them; empty when none was given.</param>
 /// <param name="Origin">Where its transcript came from.</param>
 /// <param name="Passages">How many passages it holds.</param>
 /// <param name="Decisions">How many decisions it holds.</param>
+/// <remarks>Two summaries are equal when their fields are, the attendees compared name by name in order.</remarks>
 public sealed record MeetingSummary(
     MeetingId Id,
     string Subject,
     DateTimeOffset Start,
     DateTimeOffset? End,
+    IReadOnlyList<string> Attendees,
     MeetingOrigin Origin,
     int Passages,
-    int Decisions);
+    int Decisions)
+{
+    public bool Equals(MeetingSummary? other) =>
+        other is not null
+        && Id == other.Id && Subject == other.Subject && Start == other.Start && End == other.End
+        && Attendees.SequenceEqual(other.Attendees, StringComparer.Ordinal) && Origin == other.Origin
+        && Passages == other.Passages && Decisions == other.Decisions;
+
+    public override int GetHashCode() => HashCode.Combine(Id, Subject, Start, End, Attendees.Count, Origin, Passages, Decisions);
+}
 
 /// <summary>One meeting as <c>get_meeting</c> reads it.</summary>
 /// <param name="Meeting">The meeting.</param>

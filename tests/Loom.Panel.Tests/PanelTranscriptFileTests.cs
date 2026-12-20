@@ -60,12 +60,14 @@ public sealed class PanelTranscriptFileTests(Chromium chromium) : IClassFixture<
         return daemon;
     }
 
+    // The Meetings tab, on Missing, where the forms and the missing transcripts are.
     private async Task<PanelPage> OpenOnMeetingsAsync(DaemonFactory daemon)
     {
         var panel = await PanelPage.OpenAsync(chromium, daemon);
         await panel.SignInAsync(daemon.Token);
         await panel.ReadAsync();
         await panel.Tab("meetings").ClickAsync();
+        await panel.Tab("meetings-missing").ClickAsync();
         return panel;
     }
 

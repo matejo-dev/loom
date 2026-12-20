@@ -203,12 +203,13 @@ builder.Services.AddSingleton(sp =>
             sp.GetRequiredService<CalendarPort>().Fireflies),
         // A step is late when the poll that made it due started more than one poll interval after its time.
         // The calendar's interval is the core's to apply, which knows when the day's last meeting ends.
-        // The days an image is kept are asked of the settings at each poll, so that a change applies at once, and so are the ignored suggestions that hide a type, at each listing.
+        // The days an image is kept and the days a missing transcript is listed are asked of the settings at each poll, so that a change applies at once, and so are the ignored suggestions that hide a type, at each listing.
         settings.Settings with
         {
             PollInterval = sp.GetRequiredService<PollSchedule>().Interval,
             CalendarReadEvery = sp.GetRequiredService<CalendarSettings>().ReadEvery,
             ImageDaysKept = sp.GetRequiredService<PanelSettings>().ImageDaysKept,
+            MissingTranscriptDaysKept = sp.GetRequiredService<PanelSettings>().MissingTranscriptDaysKept,
             HideSuggestionsAfterIgnored = sp.GetRequiredService<PanelSettings>().HideSuggestionsAfterIgnored,
         });
 });

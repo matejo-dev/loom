@@ -31,7 +31,8 @@ public sealed class SettingsScenarios : IDisposable
     // mentions'; rewrite model after recall's; the
     // ignored suggestions that hide a type after the days an image is kept; Teams chats
     // read interval right after the calendar's settings; first transcript source and
-    // what loom does when it has none right after the grace period; Linear route and
+    // what loom does when it has none right after the grace period, then the days a missing
+    // transcript is listed; Linear route and
     // workspace right after the GitHub owners; Codex sessions folders and switch
     // right after the Claude Code sessions' two.
     private static readonly string[] Keys =
@@ -47,6 +48,7 @@ public sealed class SettingsScenarios : IDisposable
         "Transcripts:GraceMinutes",
         "Transcripts:Primary",
         "Transcripts:WhenMissing",
+        "Transcripts:MissingDaysKept",
         "Extraction:Provider",
         "Operations:Extract:Model",
         "Operations:MatchMentions:Model",
@@ -121,9 +123,10 @@ public sealed class SettingsScenarios : IDisposable
         Assert.Equal("Ctrl+Alt+L", Setting(answer, "QuickAddHotkey").GetProperty("value").GetString());
         Assert.Equal(JsonValueKind.Null, Setting(answer, "Sources:Ado:Organization").GetProperty("value").ValueKind);
 
-        // Every setting is read once, at start, but the days an image is kept, which apply at
-        // once, the ignored suggestions that hide a type, read at each listing, and the folder view, which the page reads when it opens.
-        string[] now = ["Capture:ImageDaysKept", "Suggestions:HideAfterIgnored", "Panel:FolderView"];
+        // Every setting is read once, at start, but the days an image is kept and the days a missing transcript is listed,
+        // which apply at the next poll, the ignored suggestions that hide a type, read at each listing, and the folder view,
+        // which the page reads when it opens.
+        string[] now = ["Transcripts:MissingDaysKept", "Capture:ImageDaysKept", "Suggestions:HideAfterIgnored", "Panel:FolderView"];
         Assert.All(
             settings,
             s => Assert.Equal(now.Contains(s.GetProperty("key").GetString()) ? "now" : "restart", s.GetProperty("applies").GetString()));
@@ -242,7 +245,7 @@ public sealed class SettingsScenarios : IDisposable
     }
 
     [Fact]
-    public async Task With_the_calendar_never_read_the_transcript_source_choices_are_inactive()
+    public async Task With_the_calendar_never_read_the_transcript_source_choices_are_inactive_and_the_days_a_missing_one_is_listed_still_apply()
     {
         using var daemon = new DaemonFactory(_root.Path, settings: new Dictionary<string, string?> { ["Calendar:ReadEveryMinutes"] = "0" });
         using var tray = Tray(daemon);
@@ -251,6 +254,8 @@ public sealed class SettingsScenarios : IDisposable
 
         Assert.True(Setting(answer, "Transcripts:Primary").GetProperty("inactive").GetBoolean());
         Assert.True(Setting(answer, "Transcripts:WhenMissing").GetProperty("inactive").GetBoolean());
+        // No meeting is watched without the calendar, but the poll still skips the missing ones kept from before.
+        Assert.False(Setting(answer, "Transcripts:MissingDaysKept").GetProperty("inactive").GetBoolean());
     }
 
     [Fact]

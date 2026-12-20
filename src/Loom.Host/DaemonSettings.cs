@@ -51,6 +51,13 @@ public sealed record DaemonSettings(OwnerId Owner, LoomSettings Settings)
     public const string TranscriptWhenMissingKey = "Transcripts:WhenMissing";
 
     /// <summary>
+    /// The key of how many whole days after its meeting's end a missing transcript is listed before the poll skips it, 1 to
+    /// 30, 7 by default. Checked at start like every setting; read live by the poll
+    /// (<see cref="PanelSettings.MissingTranscriptDaysKept"/>).
+    /// </summary>
+    public const string TranscriptMissingDaysKeptKey = "Transcripts:MissingDaysKept";
+
+    /// <summary>
     /// The key of how many suggestions of one type, ignored with none of that type acted on between them, hide the type from
     /// the panel's default view: a whole number of at least 1, 8 by default. Checked at
     /// start like every setting; read live at each listing (<see cref="PanelSettings.HideSuggestionsAfterIgnored"/>).
@@ -88,6 +95,9 @@ public sealed record DaemonSettings(OwnerId Owner, LoomSettings Settings)
                 // The order of the transcript sources.
                 TranscriptPrimary = TranscriptPrimary(configuration[TranscriptPrimaryKey]),
                 WhenTranscriptMissing = WhenTranscriptMissing(configuration[TranscriptWhenMissingKey]),
+
+                // The days a missing transcript is listed as the daemon starts; the daemon asks its settings again at each poll.
+                MissingTranscriptDaysKept = Fixed(MissingTranscriptDaysKept(configuration[TranscriptMissingDaysKeptKey])),
 
                 // The ignored suggestions that hide a type as the daemon starts; the daemon asks its settings again at each
                 // listing.
@@ -135,6 +145,21 @@ public sealed record DaemonSettings(OwnerId Owner, LoomSettings Settings)
                 ? days
                 : throw new DaemonConfigurationException(
                     $"{ImageDaysKeptKey} \"{text}\" is not a whole number of days from 1 to 30; remove the key for 2.");
+    }
+
+    // A whole number of days from 1 to 30; 7 without a value.
+    internal static int MissingTranscriptDaysKept(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return TranscriptWatches.DefaultMissingDaysKept;
+        }
+
+        return int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var days)
+            && days is >= TranscriptWatches.LeastMissingDaysKept and <= TranscriptWatches.MostMissingDaysKept
+                ? days
+                : throw new DaemonConfigurationException(
+                    $"{TranscriptMissingDaysKeptKey} \"{text}\" is not a whole number of days from 1 to 30; remove the key for 7.");
     }
 
     // A whole number of minutes, at least 1; 30 without a value.
