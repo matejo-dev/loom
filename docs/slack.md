@@ -26,7 +26,8 @@ other source: your commitments become candidates, a change to a confirmed step i
   that writes is denied, and loom checks each call's arguments, so a run can read only the channels you listed, never your
   direct messages.
 - **A thread** is one text: its new messages, marked `(new)`, after its first message as context. A reply to a thread up
-  to 2 days old is read; a reply to an older one is not.
+  to 2 days old is read; a reply to an older one is not. To find those replies, each read lists the channel's last 2 days
+  (up to 1,000 messages), so a busy channel costs more per read than a quiet one.
 - **Messages outside threads** are one text per channel and day, in your time zone.
 - Mentions of people are written as their names and links as `label (url)`. Joins and leaves are left out. A message
   edited after loom read it is not read again.

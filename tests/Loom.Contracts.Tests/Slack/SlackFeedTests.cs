@@ -70,6 +70,9 @@ public sealed class SlackFeedTests
     // Past the interval, so that the next poll reads.
     private void Due() => _time.Advance(Every);
 
+    // The thread reads the feed asked for so far.
+    private int ThreadReads() => _slack.Reads.Count(r => r.Thread is not null);
+
     [Fact]
     public async Task The_baseline_places_each_channel_at_now_and_reads_nothing_of_its_past()
     {
@@ -93,9 +96,12 @@ public sealed class SlackFeedTests
         Due();
 
         var poll = await PollAsync(Feed());
+        var threadReads = ThreadReads();
         Due();
         var again = await PollAsync(Feed());
 
+        Assert.Equal(1, threadReads);
+        Assert.Equal(threadReads, ThreadReads());
         var excerpt = Assert.Single(Excerpts(poll));
         Assert.Equal(SourceKind.SlackThread, excerpt.Kind);
         Assert.Equal(
@@ -106,6 +112,33 @@ public sealed class SlackFeedTests
         Assert.Equal("Slack #foo-team, thread of 2026-12-18", excerpt.Context);
         Assert.Contains(poll.Sources, s => s.Source == SlackFeed.ThreadOf(General, root));
         Assert.Empty(Excerpts(again));
+    }
+
+    [Fact]
+    public async Task A_quiet_thread_is_not_read_again_until_a_reply_comes()
+    {
+        await BaselineAsync(Feed());
+        var root = _slack.Post(General, Later(1), Bar, "Bar Example", "Who takes the release?");
+        _slack.Reply(General, root, Later(1), Baz, "Baz Example", "I do.");
+        List<int> perPoll = [];
+        for (var i = 0; i < 6; i++)
+        {
+            Due();
+            var before = ThreadReads();
+            await PollAsync(Feed());
+            perPoll.Add(ThreadReads() - before);
+        }
+
+        _slack.Reply(General, root, Later(1), Bar, "Bar Example", "Thanks.");
+        Due();
+        var before2 = ThreadReads();
+        var text = Assert.Single(Excerpts(await PollAsync(Feed()))).Text;
+
+        // The listing gives the latest reply only to the second: the thread is read once, then only when a reply comes.
+        Assert.Equal([1, 0, 0, 0, 0, 0], perPoll);
+        Assert.Equal(1, ThreadReads() - before2);
+        Assert.Contains("Bar Example (new): Thanks.", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Baz Example (new)", text, StringComparison.Ordinal);
     }
 
     [Fact]

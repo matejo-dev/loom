@@ -25,11 +25,12 @@ internal sealed record SlackFeedOptions(IReadOnlyList<string> Channels, TimeSpan
 /// <remarks>
 /// <para>
 /// Each channel's record, <c>slack-channel:{id}</c>, keeps where reading started, the newest message listed and when the
-/// channel was last read; each thread's, <c>slack-thread:{id}/{ts}</c>, its newest reply read; each day's,
-/// <c>slack-day:{id}/{date}</c>, the newest of its messages read. A channel is read when <see cref="SlackFeedOptions.ReadEvery"/>
-/// has passed since its last read: its listing goes back to the newest message listed, or <see cref="ReplyWindow"/> when that is
-/// longer ago, and every thread whose latest reply is newer than its record is read from there. So a reply to a thread up to
-/// <see cref="ReplyWindow"/> old is read, and a read after downtime reads everything written meanwhile, once.
+/// channel was last read; each thread's, <c>slack-thread:{id}/{ts}</c>, its newest reply read and how many replies the listing
+/// counted; each day's, <c>slack-day:{id}/{date}</c>, the newest of its messages read. A channel is read when
+/// <see cref="SlackFeedOptions.ReadEvery"/> has passed since its last read: its listing goes back to the newest message listed,
+/// or <see cref="ReplyWindow"/> when that is longer ago, and every thread whose count of replies differs from its record is
+/// read from its newest reply read. So a reply to a thread up to <see cref="ReplyWindow"/> old is read, and a read after
+/// downtime reads everything written meanwhile, once.
 /// </para>
 /// <para>
 /// Every read costs a Claude Code run; the runs are recorded under <see cref="LlmOperation.ReadSlack"/>. A message edited after
@@ -192,18 +193,23 @@ internal sealed partial class SlackFeed : ISourceFeed
             work.Add(new ChannelWork(channel, pages[0].ChannelName ?? channel, mark, [.. pages.SelectMany(page => page.Posts)]));
         }
 
-        // The threads with something new: a new first message with replies, or a latest reply newer than the thread's record.
-        // A latest reply whose time could not be told is read: the record keeps a reply from being read twice.
+        // The threads with something new. A thread read before is read again when the listing counts a different number of
+        // replies than its record: the listing gives the latest reply's time only to the second, so a time compared with the
+        // record's would find every thread new at every poll. A thread never read is read when its first message is new, or
+        // when its latest reply is not older than the channel's last read or could not be told; the record then written keeps
+        // it from being read again until a reply comes, and keeps a reply from being read twice.
         var threads = new List<(ChannelWork Work, SlackPost Parent, SlackTs? From)>();
         foreach (var w in work)
         {
             foreach (var post in w.Posts.Where(p => p.Replies > 0))
             {
-                var record = since.TryGetValue(ThreadOf(w.Channel, post.Ts), out var t) ? SlackTs.TryParse(t.Value) : null;
-                var from = post.Ts > w.Mark.Seen ? record : record ?? w.Mark.Seen;
-                if (from is null || post.LatestReply is not { } latest || latest > from.Value.Instant.AddSeconds(-1))
+                var record = since.TryGetValue(ThreadOf(w.Channel, post.Ts), out var t) ? ThreadMark.TryParse(t.Value) : null;
+                var read = record is { } known
+                    ? known.Replies != post.Replies
+                    : post.Ts > w.Mark.Seen || post.LatestReply is not { } latest || latest > w.Mark.Seen.Instant.AddSeconds(-1);
+                if (read)
                 {
-                    threads.Add((w, post, from));
+                    threads.Add((w, post, post.Ts > w.Mark.Seen ? record?.Newest : record?.Newest ?? w.Mark.Seen));
                 }
             }
         }
@@ -231,9 +237,10 @@ internal sealed partial class SlackFeed : ISourceFeed
             var fresh = replies.Where(p => from is not { } f || p.Ts > f).ToList();
             var parentIsNew = parent.Ts > w.Mark.Seen;
             var newest = replies.Count == 0 ? from ?? parent.Ts : SlackTs.Max(replies.Max(p => p.Ts), from ?? parent.Ts);
+            var mark = new Watermark(new ThreadMark(newest, parent.Replies).ToString());
             if (fresh.Count == 0 && !parentIsNew)
             {
-                answers.Add(SourcePoll.Ok(key, new Watermark(newest.ToString())));
+                answers.Add(SourcePoll.Ok(key, mark));
                 continue;
             }
 
@@ -245,7 +252,7 @@ internal sealed partial class SlackFeed : ISourceFeed
             }
 
             var header = $"Thread started by {AuthorOf(first, people)} on {Local(first.Ts).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
-            answers.Add(SourcePoll.Ok(key, new Watermark(newest.ToString()),
+            answers.Add(SourcePoll.Ok(key, mark,
                 Excerpt(w, header, $"Slack #{w.Name}, thread of {Local(first.Ts).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}", lines, isNew, people)));
         }
 
@@ -393,6 +400,22 @@ internal sealed partial class SlackFeed : ISourceFeed
 
     [GeneratedRegex("^[CG][A-Z0-9]{4,}$", RegexOptions.CultureInvariant)]
     private static partial Regex ChannelId();
+
+    // A thread's record: its newest reply read, and how many replies the listing counted when it was read; written
+    // "{ts} {count}".
+    private readonly record struct ThreadMark(SlackTs Newest, int Replies)
+    {
+        public static ThreadMark? TryParse(string text)
+        {
+            var parts = text.Split(' ');
+            return parts.Length == 2 && SlackTs.TryParse(parts[0]) is { } newest
+                && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var replies)
+                ? new ThreadMark(newest, replies)
+                : null;
+        }
+
+        public override string ToString() => Newest + " " + Replies.ToString(CultureInfo.InvariantCulture);
+    }
 
     private sealed record ChannelWork(string Channel, string Name, Mark Mark, IReadOnlyList<SlackPost> Posts);
 
