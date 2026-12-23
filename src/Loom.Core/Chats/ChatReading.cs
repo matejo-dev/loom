@@ -8,7 +8,7 @@ namespace Loom.Core.Chats;
 /// <summary>
 /// The core's rules for one read of the chats: which chats hold new messages of the user
 /// and which of them are read now, the watermarks of the chats and of the search, the excerpt's lines and the chat's name.
-/// No I/O: <see cref="Application.LoomApp.ReadChatsAsync"/> asks the adapter and the store.
+/// No I/O: <see cref="ChatReader"/> asks the adapter and the store.
 /// </summary>
 internal static class ChatReading
 {
