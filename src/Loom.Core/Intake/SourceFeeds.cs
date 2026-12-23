@@ -109,11 +109,15 @@ public sealed record FeedPoll(IReadOnlyList<SourcePoll> Sources, SourceFailure? 
     /// <summary>
     /// The provider calls the read cost, failed or not: one per Claude Code run of a
     /// feed that reads through a connector, none for a feed that reads over HTTP or from disk. They serve no excerpt. The core
-    /// records them under <see cref="LlmOperation.ReadLinear"/>, as it does a work tracker's calls.
+    /// records them under <see cref="Operation"/>.
     /// </summary>
-    // NOTE: the Linear issue feed is the only feed that reports calls. A second feed that reads through a connector
-    // must say which operation its calls are, or the core files them as Linear reads.
     public IReadOnlyList<ProviderCall> Calls { get; init; } = [];
+
+    /// <summary>
+    /// The operation <see cref="Calls"/> served: <see cref="LlmOperation.ReadLinear"/> by default, the Linear issue feed's,
+    /// as a work tracker's calls are; <see cref="LlmOperation.ReadSlack"/> for the Slack channels.
+    /// </summary>
+    public LlmOperation Operation { get; init; } = LlmOperation.ReadLinear;
 }
 
 /// <summary>

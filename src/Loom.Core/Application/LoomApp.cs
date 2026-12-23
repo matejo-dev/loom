@@ -1999,7 +1999,7 @@ public sealed class LoomApp : IDisposable
         // Feed reads serve no excerpt, including failed reads and baselines.
         foreach (var call in poll.Calls)
         {
-            tx.ProviderCalls.Add(new ProviderCallRecord(null, now, LlmOperation.ReadLinear, call));
+            tx.ProviderCalls.Add(new ProviderCallRecord(null, now, poll.Operation, call));
         }
 
         if (poll.Failure is { } feedFailure)

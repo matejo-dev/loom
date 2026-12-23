@@ -178,6 +178,15 @@ public sealed class PanelSettings : IDisposable
         new("Sources:GitHub:Organizations", SettingKind.List, "GitHub owners",
             "The organisations or user accounts whose pull requests loom reads, separated by commas; each needs its token in "
             + "secrets.json. Empty: nothing on GitHub is read."),
+        new(SlackSettings.ChannelsKey, SettingKind.List, "Slack channels",
+            "The Slack channels loom reads through Claude Code's Slack connector, by name (#foo) or id (C0123ABCD), separated by "
+            + "commas; nothing else on Slack is read, and a channel is read from when it is added, never its older messages. "
+            + "Connect Slack on claude.ai first, and be a member of each channel. Empty: nothing on Slack is read."),
+        new(SlackSettings.ReadEveryKey, SettingKind.Number, "Slack read interval (minutes)",
+            "How often loom reads each Slack channel, in whole minutes, at least 1. Each read is a Claude Code run on your plan, "
+            + "costing more the more was written.",
+            Default: (_, _) => "15",
+            Check: (configuration, _) => SlackSettings.Read(configuration)),
         new(LinearSettings.RouteKey, SettingKind.Choice, "Linear route",
             "Read Linear with its Claude Code connector or with a personal API key. For the key route, create a key with only "
             + "the Read permission and put it in secrets.json as LinearApiKey.",
@@ -646,6 +655,7 @@ public sealed class PanelSettings : IDisposable
         _ = ExtractionSettings.Read(configuration);
         _ = CalendarSettings.Read(configuration);
         _ = ChatsSettings.Read(configuration);
+        _ = SlackSettings.Read(configuration);
         _ = SessionFeedSettings.Folders(configuration);
         _ = SessionFeedSettings.Enabled(configuration);
         _ = CodexSessionSettings.ListedFolders(configuration);

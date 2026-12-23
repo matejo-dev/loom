@@ -99,6 +99,7 @@ public static class SuggestionTypes
         SourceKind.Transcript => "Transcript",
         SourceKind.WorkItem => "Work item",
         SourceKind.Chat => "Teams chat",
+        SourceKind.SlackThread => "Slack thread",
         _ => null,
     };
 

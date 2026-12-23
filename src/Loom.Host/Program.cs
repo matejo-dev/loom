@@ -149,6 +149,17 @@ builder.Services.AddSingleton(sp =>
         sp.GetRequiredService<IConfiguration>(), settings.Settings.TimeZone, sp.GetRequiredService<IHttpClientFactory>(), time));
     feeds.AddRange(GitHubSettings.CreateIssueFeeds(
         sp.GetRequiredService<IConfiguration>(), settings.Settings.TimeZone, sp.GetRequiredService<IHttpClientFactory>(), time));
+    // The Slack channels, through Claude Code's Slack connector; none listed, Slack is switched off, and listed again it
+    // starts from then.
+    var slack = SlackSettings.Read(sp.GetRequiredService<IConfiguration>()).CreateFeed(
+        sp.GetRequiredService<ClaudeCodeRunner>(),
+        ClaudeCodeSessionOptions.DefaultProjectsFolder(null, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
+        settings.Settings.TimeZone, time, cancellationToken => sp.GetRequiredService<LoomApp>().ListPeopleAsync(null, cancellationToken));
+    if (slack is not null)
+    {
+        feeds.Add(slack);
+    }
+
     var trackers = WorkTrackers(sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<IHttpClientFactory>(),
         settings.Linear, sp.GetRequiredService<ClaudeCodeRunner>(), time);
     feeds.AddRange(trackers.OfType<LinearWorkTracker>()
@@ -166,6 +177,11 @@ builder.Services.AddSingleton(sp =>
     if (chats is null)
     {
         switchedOff.Add(M365Chats.FeedKey);
+    }
+
+    if (slack is null)
+    {
+        switchedOff.Add(SlackSettings.FeedKey);
     }
 
     return LoomApp.Open(
