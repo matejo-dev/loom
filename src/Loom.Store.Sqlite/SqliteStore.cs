@@ -19,6 +19,10 @@ public sealed class SqliteStore : IStore
     /// <summary>The schema version this binary writes.</summary>
     public const int CurrentVersion = 29;
 
+    private const string DailyCopyNameFormat = "'loom-'yyyy-MM-dd'.db'";
+    private const int DailyCopiesKept = 7;
+    private const string TemporarySuffix = ".tmp";
+
     private SqliteStore(string path)
     {
         Path = path;
@@ -57,6 +61,55 @@ public sealed class SqliteStore : IStore
     }
 
     public IOwnerStore ForOwner(OwnerId owner) => new OwnerStore(Connect(Path, SqliteOpenMode.ReadWrite), owner, ImagesFolder);
+
+    /// <summary>
+    /// Copies the database to <c>daily-copies/loom-yyyy-MM-dd.db</c> beside it, checks the copy, and only then deletes the
+    /// copies older than the newest 7. Returns the copy's path, or null when the day already has one.
+    /// </summary>
+    /// <exception cref="StoreOpenException">The database is damaged. No copy was made and none was deleted.</exception>
+    public string? CopyDaily(DateOnly day)
+    {
+        var folder = DailyCopiesFolder(Path);
+        var path = System.IO.Path.Combine(folder, day.ToString(DailyCopyNameFormat, CultureInfo.InvariantCulture));
+        if (File.Exists(path))
+        {
+            return null;
+        }
+
+        Directory.CreateDirectory(folder);
+        DeleteInterruptedDailyCopies(folder);
+        var temporary = path + TemporarySuffix;
+        try
+        {
+            using (var source = Connect(Path, SqliteOpenMode.ReadOnly))
+            using (var copy = Connect(temporary, SqliteOpenMode.ReadWriteCreate))
+            {
+                // The backup does not wait for a lock by itself, as a command does: at start another connection may be
+                // reading the log back, and the copy would be put off to the next check.
+                Execute(source, "PRAGMA busy_timeout = 5000");
+                source.BackupDatabase(copy);
+                Check(copy, Path);
+            }
+
+            File.Move(temporary, path);
+        }
+        catch (SqliteException ex) when (IsCorruption(ex))
+        {
+            throw Corrupt(Path, ex.Message, ex);
+        }
+        finally
+        {
+            DeleteInterruptedDailyCopies(folder);
+        }
+
+        // The dates sort in name order.
+        foreach (var older in DailyCopies(folder).OrderDescending(StringComparer.Ordinal).Skip(DailyCopiesKept))
+        {
+            TryDeleteCopy(older);
+        }
+
+        return path;
+    }
 
     /// <summary>
     /// The folder of the images kept with steps, <c>images</c> beside the database file. The
@@ -117,15 +170,29 @@ public sealed class SqliteStore : IStore
                 return version;
             }
 
-            var check = Scalar(connection, "PRAGMA quick_check") as string;
-            return string.Equals(check, "ok", StringComparison.Ordinal)
-                ? version
-                : throw Corrupt(path, check ?? "no answer");
+            Check(connection, path);
+            return version;
         }
         catch (SqliteException ex)
         {
             throw Corrupt(path, ex.Message, ex);
         }
+    }
+
+    private static void Check(SqliteConnection connection, string path)
+    {
+        var check = Scalar(connection, "PRAGMA quick_check") as string;
+        if (!string.Equals(check, "ok", StringComparison.Ordinal))
+        {
+            throw Corrupt(path, check ?? "no answer");
+        }
+    }
+
+    private static bool IsCorruption(SqliteException exception)
+    {
+        const int SqliteCorrupt = 11;
+        const int SqliteNotADatabase = 26;
+        return exception.SqliteErrorCode is SqliteCorrupt or SqliteNotADatabase;
     }
 
     private static void Migrate(string path, long from)
@@ -167,27 +234,80 @@ public sealed class SqliteStore : IStore
     // from an older copy, so that one holds another history), and a copy that cannot be deleted now is left for the next.
     private static void DeleteOlderCopies(string path, long from)
     {
+        foreach (var (file, version) in MigrationCopies(path))
+        {
+            if (version < from)
+            {
+                TryDeleteCopy(file);
+            }
+        }
+    }
+
+    private static IEnumerable<(string File, long Version)> MigrationCopies(string path)
+    {
         var prefix = System.IO.Path.GetFileName(path) + ".v";
         foreach (var file in Directory.EnumerateFiles(System.IO.Path.GetDirectoryName(path)!, prefix + "*.bak"))
         {
             // The pattern is matched loosely on Windows (case, and "*.bak" also matches "*.bakup"): the name is checked here.
             var name = System.IO.Path.GetFileName(file);
-            if (!name.StartsWith(prefix, StringComparison.Ordinal)
-                || !name.EndsWith(".bak", StringComparison.Ordinal)
-                || !long.TryParse(name.AsSpan(prefix.Length, name.Length - prefix.Length - ".bak".Length), NumberStyles.None, CultureInfo.InvariantCulture, out var version)
-                || version >= from)
+            if (name.Length > prefix.Length + ".bak".Length
+                && name.StartsWith(prefix, StringComparison.Ordinal)
+                && name.EndsWith(".bak", StringComparison.Ordinal)
+                && long.TryParse(name.AsSpan(prefix.Length, name.Length - prefix.Length - ".bak".Length), NumberStyles.None, CultureInfo.InvariantCulture, out var version))
             {
-                continue;
+                yield return (file, version);
             }
+        }
+    }
 
-            try
+    private static string DailyCopiesFolder(string path) =>
+        System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!, "daily-copies");
+
+    private static IEnumerable<string> DailyCopies(string folder)
+    {
+        if (!Directory.Exists(folder))
+        {
+            yield break;
+        }
+
+        foreach (var file in Directory.EnumerateFiles(folder, "loom-*.db"))
+        {
+            if (IsDailyCopyName(System.IO.Path.GetFileName(file.AsSpan())))
             {
-                File.Delete(file);
+                yield return file;
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        }
+    }
+
+    private static bool IsDailyCopyName(ReadOnlySpan<char> name) =>
+        name.StartsWith("loom-", StringComparison.Ordinal)
+        && name.EndsWith(".db", StringComparison.Ordinal)
+        && DateOnly.TryParseExact(name, DailyCopyNameFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+
+    // The temporary file of a copy that did not end, with the files SQLite keeps beside it while it is open.
+    private static void DeleteInterruptedDailyCopies(string folder)
+    {
+        foreach (var file in Directory.EnumerateFiles(folder, "loom-*.db.tmp*"))
+        {
+            var name = System.IO.Path.GetFileName(file.AsSpan());
+            var suffix = name.IndexOf(TemporarySuffix, StringComparison.Ordinal);
+            if (suffix >= 0 && IsDailyCopyName(name[..suffix])
+                && name[(suffix + TemporarySuffix.Length)..] is "" or "-wal" or "-shm" or "-journal")
             {
-                // Left for the next migration.
+                TryDeleteCopy(file);
             }
+        }
+    }
+
+    private static void TryDeleteCopy(string file)
+    {
+        try
+        {
+            File.Delete(file);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Left for the next copy.
         }
     }
 
@@ -205,11 +325,38 @@ public sealed class SqliteStore : IStore
 
     private static StoreOpenException Corrupt(string path, string detail, Exception? inner = null)
     {
-        var message = $"The database {path} is damaged or is not a loom database ({detail}). The file was not changed; "
-            + "restore the latest copy next to it (loom.db.v<N>.bak) or move the file away to start empty.";
+        var daily = NewestCopy(DailyCopies(DailyCopiesFolder(path)));
+        var migration = NewestCopy(MigrationCopies(path).Select(copy => copy.File));
+        var latest = migration.LastWriteTime > daily.LastWriteTime ? migration.File : daily.File ?? migration.File;
+        var message = $"The database {path} is damaged or is not a loom database ({detail}). The file was not changed. "
+            + (latest is null
+                ? "No copy was found. To start empty, move the file away."
+                : $"Move the file away, with its -wal and -shm files if they are there; then copy {latest} in its place, or start empty.");
         return inner is null
             ? new StoreOpenException(StoreOpenFailure.Corrupt, message)
             : new StoreOpenException(StoreOpenFailure.Corrupt, message, inner);
+    }
+
+    private static (string? File, DateTime LastWriteTime) NewestCopy(IEnumerable<string> copies)
+    {
+        (string? File, DateTime LastWriteTime) newest = (null, DateTime.MinValue);
+        try
+        {
+            foreach (var file in copies)
+            {
+                var info = new FileInfo(file);
+                if (info.Exists && (newest.File is null || info.LastWriteTimeUtc > newest.LastWriteTime))
+                {
+                    newest = (file, info.LastWriteTimeUtc);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The copies found so far can still be offered.
+        }
+
+        return newest;
     }
 
     private static object? Scalar(SqliteConnection connection, string sql)

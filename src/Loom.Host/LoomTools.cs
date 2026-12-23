@@ -78,7 +78,7 @@ public sealed class LoomTools(LoomApp app, DaemonInfo info, SettingsOrigin setti
         Run(() => app.FetchTranscriptAsync(@event, cancellationToken));
 
     [McpServerTool(Name = "delete_meeting")]
-    [Description("Deletes a meeting from meeting memory, with its passages and decisions. A candidate or plan already made from it stays.")]
+    [Description("Deletes a meeting from meeting memory, with its passages and decisions. A candidate or plan already made from it stays, and the text can still be in the copies of the database on the disk.")]
     public Task<MeetingSummary> DeleteMeeting(
         [Description("The meeting's id, from list_meetings.")] string meetingId,
         CancellationToken cancellationToken = default) =>

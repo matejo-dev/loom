@@ -144,6 +144,18 @@ Each source's details, and the other settings, are in the README, under "Configu
 
 Neither is inside the program's folders, so updating and removing the program leave them as they are.
 
+loom copies its database once a day into `daily-copies`, in the data folder, one file per day (`loom-2026-11-04.db`), and
+keeps the last 7. They help with a damaged file or a mistake, not with a lost disk: for that, copy the two folders
+elsewhere yourself. Images kept with a step are not in them: a step restored without its image still opens.
+
+**Deleting a meeting does not erase it from the disk.** loom no longer shows it or searches it, but its text stays in the
+daily copies made before, in the copy made before the last change of the database's format (`loom.db.v<n>.bak`, kept until
+the next one), and can stay in unused parts of `loom.db` and of later copies.
+
+**Putting a copy back**: stop loom, move `loom.db`, and `loom.db-wal` and `loom.db-shm` if they are there, out of the data
+folder, copy the file you chose there as `loom.db`, and start loom. What was written after that copy is lost, and so are
+the images added after it.
+
 ## Update
 
 Stop loom, copy your data, replace the program's folders with the new ones, start it again. Remove the old folders
