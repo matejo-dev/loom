@@ -22,13 +22,13 @@ internal static class SameSourceOverlap
     /// </summary>
     /// <param name="extracted">The steps the extraction found in the new excerpt.</param>
     /// <param name="proposedBefore">Every step proposed earlier from the same source, oldest first.</param>
-    public static Overlap NewSteps(IReadOnlyList<ExtractedStep> extracted, IReadOnlyList<ProposedStep> proposedBefore)
+    public static Overlap NewSteps(IReadOnlyList<RemainingStep> extracted, IReadOnlyList<ProposedStep> proposedBefore)
     {
         var kept = new NewStep?[extracted.Count];
         var dropped = new DroppedStep?[extracted.Count];
         for (var i = extracted.Count - 1; i >= 0; i--)
         {
-            var step = extracted[i];
+            var step = extracted[i].Extracted;
             var alike = proposedBefore.Where(before => AlikeButForDescription(step, before)).ToList();
             var equal = alike.Find(before => Description(step.Description) == Description(before.Description));
 
@@ -37,7 +37,9 @@ internal static class SameSourceOverlap
             // it, or vanish and leave the dependent step due at confirmation. Kept that way,
             // it is marked as a possible duplicate of the step it repeats, so that the user still sees it was proposed
             // before.
-            var waitedOn = i + 1 < extracted.Count && kept[i + 1] is not null && extracted[i + 1].Trigger == ExtractedTrigger.AfterPreviousStep;
+            // A next step that waits on a step of a confirmed plan does not wait on this one.
+            var waitedOn = i + 1 < extracted.Count && kept[i + 1] is not null
+                && extracted[i + 1] is { Extracted.Trigger: ExtractedTrigger.AfterPreviousStep, WaitsOn: null };
             if (equal is not null && !waitedOn)
             {
                 dropped[i] = new DroppedStep(step, equal.Plan, equal.Step);
@@ -46,7 +48,8 @@ internal static class SameSourceOverlap
 
             // The earliest step it may repeat, so that a step repeated many times always points at the first proposal.
             var earlier = equal ?? (alike.Count > 0 ? alike[0] : null);
-            kept[i] = new NewStep(step, earlier is null ? null : new PossibleDuplicate(earlier.Plan, earlier.Step, earlier.Description));
+            kept[i] = new NewStep(
+                step, earlier is null ? null : new PossibleDuplicate(earlier.Plan, earlier.Step, earlier.Description), extracted[i].WaitsOn);
         }
 
         return new Overlap([.. kept.OfType<NewStep>()], [.. dropped.OfType<DroppedStep>()]);
@@ -83,7 +86,8 @@ internal static class SameSourceOverlap
 /// <summary>An extracted step that goes into the new candidate.</summary>
 /// <param name="Extracted">The step as the extraction gave it.</param>
 /// <param name="PossibleDuplicateOf">The earlier step of the same source it may repeat, or null.</param>
-internal sealed record NewStep(ExtractedStep Extracted, PossibleDuplicate? PossibleDuplicateOf);
+/// <param name="WaitsOn">The step of a confirmed plan it waits on instead of the step before it, or null.</param>
+internal sealed record NewStep(ExtractedStep Extracted, PossibleDuplicate? PossibleDuplicateOf, Step? WaitsOn);
 
 /// <summary>What same-source deduplication made of an answer's steps.</summary>
 /// <param name="Kept">The steps that go into the new candidate, in their order.</param>

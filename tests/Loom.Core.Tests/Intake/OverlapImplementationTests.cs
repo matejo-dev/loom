@@ -95,6 +95,52 @@ public sealed class OverlapImplementationTests : IDisposable
     }
 
     [Fact]
+    public async Task A_step_waiting_on_one_that_leaves_as_a_change_waits_for_the_user_to_say_the_confirmed_step_is_done()
+    {
+        await _h.ConfirmedAsync(ReviewWhen("Luca pushes the fix"));
+
+        await ReadAsync(null, ReviewWhen("Anna approves the schema"), Extracted.AfterPrevious("Send the summary"));
+
+        await OnlyAsync(DecisionKind.ChangeStep);
+        var candidate = Assert.Single(await _h.App.ListCandidatesAsync(Ct), p => p.Source == Thread);
+        var summary = Assert.Single(candidate.Steps);
+        Assert.Equal("Send the summary", summary.Description);
+        Assert.Equal([new UserAssertedTrigger($"\"{Review}\" is done")], summary.Triggers);
+        // Confirmed, it waits: it is not due at once.
+        await _h.App.ConfirmCandidateAsync(candidate.Id, null, Ct);
+        Assert.Equal(StepState.Pending, (await _h.StepAsync(candidate.Id, summary.Id)).State);
+    }
+
+    [Fact]
+    public async Task A_step_waiting_on_one_that_leaves_as_a_change_does_not_wait_on_the_step_before_it_instead()
+    {
+        await _h.ConfirmedAsync(ReviewWhen("Luca pushes the fix"));
+
+        await ReadAsync(
+            null, Extracted.Manual("Update the runbook"), ReviewWhen("Anna approves the schema"), Extracted.AfterPrevious("Send the summary"),
+            Extracted.AfterPrevious("Close the epic"));
+
+        var steps = Assert.Single(await _h.App.ListCandidatesAsync(Ct), p => p.Source == Thread).Steps;
+        Assert.Equal(["Update the runbook", "Send the summary", "Close the epic"], steps.Select(s => s.Description));
+        Assert.Empty(steps[0].Triggers);
+        Assert.Equal([new UserAssertedTrigger($"\"{Review}\" is done")], steps[1].Triggers);
+        Assert.Equal([new AfterStepTrigger(steps[1].Id)], steps[2].Triggers);
+    }
+
+    [Fact]
+    public async Task A_step_read_again_is_not_proposed_again_for_the_sake_of_one_that_waits_on_a_change()
+    {
+        await _h.ConfirmedAsync(ReviewWhen("Luca pushes the fix"));
+        await ReadAsync(null, Extracted.Manual("Update the runbook"));
+
+        await ReadAsync(null, Extracted.Manual("Update the runbook"), ReviewWhen("Anna approves the schema"), Extracted.AfterPrevious("Send the summary"));
+
+        Assert.Equal(
+            [["Update the runbook"], ["Send the summary"]],
+            (await _h.App.ListCandidatesAsync(Ct)).Where(p => p.Source == Thread).Select(p => p.Steps.Select(s => s.Description)));
+    }
+
+    [Fact]
     public async Task The_digest_titles_a_change_of_conditions_by_the_step_and_the_conditions()
     {
         await _h.ConfirmedAsync(ReviewWhen("Luca pushes the fix"));

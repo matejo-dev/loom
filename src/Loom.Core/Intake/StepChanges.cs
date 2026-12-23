@@ -15,7 +15,8 @@ internal static class StepChanges
 {
     /// <summary>
     /// The extracted steps split into those that go on to same-source deduplication, in their order, and those that
-    /// propose a change to a confirmed step, each with that step and its new value.
+    /// propose a change to a confirmed step, each with that step and its new value. A step that waited on one that leaves
+    /// this way waits on the confirmed step instead.
     /// </summary>
     /// <param name="extracted">The steps of the answer.</param>
     /// <param name="resolved">What each reference text resolved to; a text absent from it is unresolved.</param>
@@ -33,8 +34,10 @@ internal static class StepChanges
             .SelectMany(p => p.Steps.Where(s => s.State is StepState.Pending or StepState.Due).Select(s => (Plan: p, Step: s)))
             .ToList();
 
-        List<ExtractedStep> rest = [];
+        List<RemainingStep> rest = [];
         List<ProposedChange> changes = [];
+        // The confirmed step the step just read would change, when it left as a change.
+        Step? left = null;
         foreach (var step in extracted)
         {
             var shared = step.References.Select(r => resolved.GetValueOrDefault(r)).OfType<ResolvedReference>().Select(Key).ToHashSet();
@@ -45,10 +48,12 @@ internal static class StepChanges
             if (alike is [var only] && NewValueOf(step, only.Step, settings) is { } value)
             {
                 changes.Add(new ProposedChange(step, only.Plan, only.Step, value));
+                left = only.Step;
             }
             else
             {
-                rest.Add(step);
+                rest.Add(new RemainingStep(step, step.Trigger == ExtractedTrigger.AfterPreviousStep ? left : null));
+                left = null;
             }
         }
 
@@ -88,7 +93,15 @@ internal static class StepChanges
 /// <param name="Value">The date or the conditions it gives that step.</param>
 internal sealed record ProposedChange(ExtractedStep Extracted, Plan Plan, Step Step, NewValue Value);
 
+/// <summary>A step of an answer that changes no confirmed step.</summary>
+/// <param name="Extracted">The step, as the extraction gave it.</param>
+/// <param name="WaitsOn">
+/// The confirmed step it waits on, when it waits on the step before it in the answer and that one left as a change to a
+/// confirmed step; null otherwise.
+/// </param>
+internal sealed record RemainingStep(ExtractedStep Extracted, Step? WaitsOn);
+
 /// <summary>What the comparison with confirmed plans made of an answer's steps.</summary>
 /// <param name="Rest">The steps that go on to same-source deduplication, in their order.</param>
 /// <param name="Proposed">The steps that propose a change instead, in their order.</param>
-internal sealed record Changes(IReadOnlyList<ExtractedStep> Rest, IReadOnlyList<ProposedChange> Proposed);
+internal sealed record Changes(IReadOnlyList<RemainingStep> Rest, IReadOnlyList<ProposedChange> Proposed);
