@@ -98,6 +98,7 @@ public sealed class PanelSuggestionsTests(Chromium chromium) : IClassFixture<Chr
         await using var panel = await OpenOnSuggestionsAsync(chromium, daemon);
         await PanelPage.Button(Card(panel, ids[0]), "Write it down").ClickAsync();
         await Expect(Box(panel)).ToHaveValueAsync("A retention dashboard");
+        await panel.StopClockAsync();
         await Box(panel).PressAsync("Enter");
         await Expect(Card(panel, ids[0])).ToHaveCountAsync(0);
 

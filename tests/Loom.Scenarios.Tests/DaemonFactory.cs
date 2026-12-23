@@ -160,7 +160,10 @@ public sealed class DaemonFactory : WebApplicationFactory<Program>
             http,
             ownsHttpClient: true);
 
-        return new LoomMcp(await McpClient.CreateAsync(transport, cancellationToken: TestContext.Current.CancellationToken));
+        // The client's first request has five seconds by default. On a busy machine the in-memory server can take longer, and it
+        // answers the cancelled request with 499, which fails the connection. The 60 seconds of the whole handshake still hold.
+        var options = new McpClientOptions { DiscoverProbeTimeout = Timeout.InfiniteTimeSpan };
+        return new LoomMcp(await McpClient.CreateAsync(transport, options, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
