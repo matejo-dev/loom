@@ -18,9 +18,15 @@ page says what loom reads of each source, from when, and what that costs.
 ## Where reading starts
 
 Reading starts from the daemon's first poll on a new database: the Claude Code sessions that exist then are marked as
-read up to their end and never analysed, so nothing from before loom ran is sent to the model. What is written to them
-afterwards is read, and a session started afterwards is read from its start. To have loom look at an older session,
-paste the part that matters (`add_source_text`). A restart does not start over; a new or deleted database does.
+read up to their end, and loom does not go back over them. What is written to them afterwards is read, and a session
+started afterwards is read from its start. To have loom look at an older session, paste the part that matters
+(`add_source_text`). A restart does not start over; a new or deleted database does.
+
+**When you go on with an older session, a little of its past goes along.** New turns of a session, Claude Code's or
+Codex's, are sent with up to 4 turns before them, as context, so that the model understands a reply such as "yes, by
+Friday". In a session older than loom, or one that grew while reading was switched off, those are turns loom had not
+sent before, and the model may propose something from them too. If they must not leave the machine, go on in a new
+session.
 
 The other sources start the same way, as their sections say, except one: **Codex sessions already there are read from
 their start** (see [below](#codex-sessions)).
@@ -64,7 +70,7 @@ from its end).
 `Sources:ClaudeCode:Enabled` set to `false` reads no Claude Code session, and loom notes that the sessions are
 switched off. It switches every folder of the list. Started again with them on, loom does not read in one go what was
 written to the sessions meanwhile: it marks every session read to its end, as on the first poll of a new database, and
-reads what comes after. Only switching off does this: a daemon stopped with the sessions on (the PC off over a
+reads what comes after (with up to 4 turns before it, [as context](#where-reading-starts)). Only switching off does this: a daemon stopped with the sessions on (the PC off over a
 weekend) reads, when it starts again, everything they got meanwhile.
 
 If you paused the sessions by pointing `ProjectsFolders` at an empty folder, do not point it back directly, or the
