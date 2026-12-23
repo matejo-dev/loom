@@ -61,16 +61,7 @@ public sealed class StoreFileAccessTests : IDisposable
             return;
         }
 
-        SqliteStore.Open(DbPath);
-        // Back one version, over a schema that already is the current one's: the last migration changes rows alone.
-        using (var connection = new SqliteConnection($"Data Source={DbPath};Pooling=False"))
-        {
-            connection.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = $"PRAGMA user_version = {SqliteStore.CurrentVersion - 1}";
-            command.ExecuteNonQuery();
-        }
-
+        CreateVersion1(DbPath);
         Directory.CreateDirectory(_folder.File("images"));
         File.SetUnixFileMode(_folder.File("images"), OpenFile | UnixFileMode.UserExecute | UnixFileMode.OtherExecute);
         File.SetUnixFileMode(DbPath, OpenFile);
@@ -79,7 +70,19 @@ public sealed class StoreFileAccessTests : IDisposable
 
         AssertClosed(DbPath);
         AssertClosed(_folder.File("images"));
-        AssertClosed($"{DbPath}.v{SqliteStore.CurrentVersion - 1}.bak");
+        AssertClosed(DbPath + ".v1.bak");
+    }
+
+    // The oldest version, as its own script makes it: every migration after it runs once, in order, whatever it changes.
+    private static void CreateVersion1(string path)
+    {
+        using var script = new StreamReader(
+            typeof(SqliteStore).Assembly.GetManifestResourceStream("Loom.Store.Sqlite.Migrations.0001_initial.sql")!);
+        using var connection = new SqliteConnection($"Data Source={path};Pooling=False");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = script.ReadToEnd() + "\nPRAGMA user_version = 1;";
+        command.ExecuteNonQuery();
     }
 
     [UnsupportedOSPlatform("windows")]
