@@ -204,4 +204,38 @@ public sealed class PanelCaptureTests(Chromium chromium) : IClassFixture<Chromiu
         Assert.Equal(1, Volatile.Read(ref sent));
         Assert.Single((await mcp.CallAsync("list_plans")).EnumerateArray());
     }
+    // The box empties when the answer comes: what was typed meanwhile would go with it.
+    [Fact]
+    public async Task The_box_takes_nothing_while_a_save_is_on_its_way_and_is_open_again_once_it_is_saved_or_refused()
+    {
+        using var daemon = LoopbackDaemon.Start(_root.Path);
+        await using var mcp = await daemon.ConnectAsync();
+        await using var panel = await PanelPage.OpenAsync(chromium, daemon);
+        await panel.SignInAsync(daemon.Token);
+        var held = new TaskCompletionSource();
+        await panel.Page.RouteAsync("**/tray/capture", async route =>
+        {
+            await held.Task;
+            await route.ContinueAsync();
+        });
+        await TypeAsync(panel, "Call Luca tomorrow at 10");
+
+        await Box(panel).PressAsync("Enter");
+        await panel.Page.Keyboard.TypeAsync("Send the quote");
+
+        await Expect(Box(panel)).Not.ToBeEditableAsync();
+        await Expect(Box(panel)).ToHaveValueAsync("Call Luca tomorrow at 10");
+        held.SetResult();
+        await Expect(Saved(panel)).ToContainTextAsync("✓ Saved: reminds you Thu 5 Nov, 10:00");
+        await Expect(Box(panel)).ToHaveValueAsync("");
+        await Expect(Box(panel)).ToBeEditableAsync();
+
+        await panel.Page.UnrouteAsync("**/tray/capture");
+        await panel.Page.RouteAsync("**/tray/capture", route => route.AbortAsync());
+        await TypeAsync(panel, "Send the quote tomorrow at 10");
+        await Box(panel).PressAsync("Enter");
+        await Expect(panel.Page.Locator("#capture-refused")).ToContainTextAsync("loom does not answer");
+        await Expect(Box(panel)).ToBeEditableAsync();
+        await Expect(Box(panel)).ToHaveValueAsync("Send the quote tomorrow at 10");
+    }
 }
