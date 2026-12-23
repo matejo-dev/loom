@@ -12,7 +12,8 @@ namespace Loom.Core.Intake;
 /// waiting on a PR completed with exactly one resolved PR among its references waits on that PR, watched; one waiting on
 /// a work item state with exactly one resolved work item waits on it reaching the first state of its type's Completed
 /// category. Each keeps, as its condition text, the text the intake first gave it, which names the PR or work item by its
-/// display form and title. Any other trigger on a PR, a work item or a meeting waits on the user with that text.
+/// display form and title. Any other trigger on a PR, a work item or a meeting waits on the user with that text, and so does
+/// a wait on a step of a confirmed plan, which no trigger can watch from another plan.
 /// </summary>
 internal static class CandidateBuilder
 {
@@ -20,6 +21,8 @@ internal static class CandidateBuilder
     private const string Completed = " is completed";
 
     private const string Reaches = " reaches the expected state";
+
+    private const string Done = " is done";
 
     /// <summary>
     /// The candidate made of <paramref name="newSteps"/>, the steps of an ok extraction outcome that are new to their
@@ -43,7 +46,7 @@ internal static class CandidateBuilder
         }
 
         var steps = new List<Step>(newSteps.Count);
-        foreach (var (extracted, possibleDuplicateOf) in newSteps)
+        foreach (var (extracted, possibleDuplicateOf, waitsOn) in newSteps)
         {
             var previous = steps.Count > 0 ? steps[^1].Id : (StepId?)null;
             List<StepReference> references = [.. extracted.References.Select(r => new StepReference(r, resolved.GetValueOrDefault(r)))];
@@ -52,7 +55,7 @@ internal static class CandidateBuilder
                 Action(extracted.Action),
                 extracted.Description,
                 references,
-                Triggers(extracted, references, previous, states, settings),
+                Triggers(extracted, waitsOn, references, previous, states, settings),
                 StepState.Pending,
                 possibleDuplicateOf,
                 OwnerNotStated: !extracted.OwnerStated));
@@ -74,12 +77,14 @@ internal static class CandidateBuilder
 
     private static List<Trigger> Triggers(
         ExtractedStep step,
+        Step? waitsOn,
         IReadOnlyList<StepReference> references,
         StepId? previous,
         IReadOnlyDictionary<ResolvedReference, IReadOnlyList<WorkItemTypeState>> states,
         LoomSettings settings) => step.Trigger switch
     {
         ExtractedTrigger.Manual => [],
+        ExtractedTrigger.AfterPreviousStep when waitsOn is not null => [new UserAssertedTrigger($"\"{waitsOn.Description}\"" + Done)],
         ExtractedTrigger.AfterPreviousStep => previous is { } p ? [new AfterStepTrigger(p)] : [],
         ExtractedTrigger.Condition when step.Conditions.Count > 0 => [.. step.Conditions.Select(c => new UserAssertedTrigger(c))],
         ExtractedTrigger.Condition => [new UserAssertedTrigger("a condition the source did not state")],

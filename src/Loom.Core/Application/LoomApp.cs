@@ -2191,9 +2191,9 @@ public sealed class LoomApp : IDisposable
             case { Status: ExtractionStatus.Ok, Result: { } result }:
                 // A step that changes a step of a confirmed plan is proposed as that change, before same-source deduplication,
                 // which does not compare conditions.
-                // NOTE: a step that leaves as a change takes its place in the chain with it: a next step extracted as waiting
-                // on the previous step waits on the step before it in the candidate, or on nothing when none is left. A wait
-                // on a step of another plan does not exist, and keeping the step would add the second step that is forbidden.
+                // NOTE: a next step extracted as waiting on a step that leaves as a change waits on the user, who is asked
+                // whether the confirmed step is done: no trigger watches a step of another plan, and keeping the step in the
+                // candidate would add the second step that is forbidden.
                 var changes = StepChanges.Find(result.Steps, resolved, tx.Plans.List(PlanStatus.Confirmed), _settings);
                 ProposeChanges(tx, excerpt.Source, changes.Proposed, now);
                 Plan? candidate = null;
@@ -2206,7 +2206,8 @@ public sealed class LoomApp : IDisposable
                     // as from any source.
                     // NOTE: the Teams copy of a message drafted in a Claude session is not recognised: such a copy shows
                     // here as a suggestion, and is revisited if copies show up among them.
-                    found.AddRange(changes.Rest.Select(s => (SuggestionTypes.Step(excerpt.Kind, CandidateBuilder.Action(s.Action)), ChatReading.SuggestionText(s))));
+                    found.AddRange(changes.Rest.Select(r => r.Extracted)
+                        .Select(s => (SuggestionTypes.Step(excerpt.Kind, CandidateBuilder.Action(s.Action)), ChatReading.SuggestionText(s))));
                 }
                 else
                 {
@@ -2219,7 +2220,7 @@ public sealed class LoomApp : IDisposable
                         tx.Plans.Insert(candidate, new PlanEvent(candidate.Id, now, PlanEventKind.Proposed, null, null));
                         for (var i = 0; i < steps.Count; i++)
                         {
-                            var (step, mark) = steps[i];
+                            var (step, mark, _) = steps[i];
                             tx.ProposedSteps.Add(new ProposedStep(
                                 excerpt.Source, candidate.Id, candidate.Steps[i].Id, step.Action, step.Trigger, step.DueDate, step.References,
                                 step.Description, mark?.Step));
