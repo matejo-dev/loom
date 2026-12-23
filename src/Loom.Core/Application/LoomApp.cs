@@ -53,12 +53,6 @@ public sealed class LoomApp : IDisposable
     // The user's calendar, or null for none.
     private readonly ICalendarSource? _calendar;
 
-    // The Teams transcripts of the calendar's meetings, or null for none.
-    private readonly ITranscriptSource? _transcripts;
-
-    // The Fireflies transcripts of the calendar's meetings, the watch's second source, or null for none.
-    private readonly ITranscriptSource? _fireflies;
-
     // The Answer recall operation over meeting memory, or null for none.
     private readonly IAnswerRecallOperation? _answerRecall;
 
@@ -68,10 +62,11 @@ public sealed class LoomApp : IDisposable
     private readonly ITranscriptFiles? _transcriptFiles;
 
     private readonly ChatReader _chatReader;
+    private readonly CalendarReader _calendarReader;
+    private readonly TranscriptReader _transcriptReader;
     private readonly TimeProvider _time;
     private readonly LoomSettings _settings;
     private readonly SourceFailures _sourceFailures;
-    private readonly CalendarReadState _calendarReadState;
     private readonly ProviderCallRecorder _callRecorder;
     private readonly MeetingIntake _meetingIntake;
 
@@ -94,17 +89,6 @@ public sealed class LoomApp : IDisposable
 
     // The next start of day after each successful team key refresh in this daemon run.
     private readonly Dictionary<string, DateTimeOffset> _nextTeamKeysRead = new(StringComparer.Ordinal);
-
-    // The missing watches whose other source's check failed for another reason than the connector gone, made again at the
-    // next polls until the meeting's end plus twice the grace period. Changed only
-    // inside the one-at-a-time section; in memory, so that a daemon started again offers no other source for them.
-    // NOTE: the checks of the other source, the first one included, live only in this poll and in this set, not in the
-    // store. A restart or a cancellation between the poll that makes a watch missing and its check,
-    // or the other connector found gone earlier in the same poll, leaves the answer `unknown` for good: no option and no
-    // "has none" on that row. The structural fix derives "to check" from the store (missing, first
-    // source, answer unknown, within the end plus twice the grace period); it changes the rule that a check answered
-    // "not available" is not made again, so it is not made yet.
-    private readonly HashSet<string> _checksAgain = new(StringComparer.Ordinal);
 
     private LoomApp(
         IOwnerStore store,
@@ -131,17 +115,17 @@ public sealed class LoomApp : IDisposable
         _matchMentions = matchMentions;
         _switchedOff = switchedOff;
         _calendar = calendar;
-        _transcripts = transcripts;
-        _fireflies = fireflies;
         _answerRecall = answerRecall;
         _rewriteQuestion = rewriteQuestion;
         _time = time;
         _settings = settings;
         _sourceFailures = new SourceFailures(settings);
-        _calendarReadState = new CalendarReadState(settings, _sourceFailures);
+        var calendarReadState = new CalendarReadState(settings, _sourceFailures);
         _callRecorder = new ProviderCallRecorder(store, time);
-        _chatReader = new ChatReader(chats, calendar, store, time, settings, _oneAtATime, _sourceFailures, _calendarReadState, _callRecorder);
+        _chatReader = new ChatReader(chats, calendar, store, time, settings, _oneAtATime, _sourceFailures, calendarReadState, _callRecorder);
         _meetingIntake = new MeetingIntake(settings);
+        _transcriptReader = new TranscriptReader(calendar, transcripts, fireflies, store, time, settings, _oneAtATime, _sourceFailures, calendarReadState, _meetingIntake);
+        _calendarReader = new CalendarReader(calendar, store, time, settings, _oneAtATime, _sourceFailures, calendarReadState, _transcriptReader);
         _registeredWords = feeds.Select(f => (Key: f.Name, Words: f.DisplayName))
             .Concat(workTrackers.Select(t => (Key: new SourceKey(t.Id), Words: t.DisplayName)))
             .Concat(calendar is null ? [] : [(Key: calendar.Name, Words: calendar.DisplayName)])
@@ -479,8 +463,8 @@ public sealed class LoomApp : IDisposable
             }
 
             var words = SourceWords(other);
-            var refusal = TranscriptSource(other) is not { } source ? $"loom reads no {words} transcripts here"
-                : (OnCalendarsConnector(other) ? _calendar is not { } calendar || SourceFailures.ConnectorGone(tx, calendar.Name) : SourceFailures.ConnectorGone(tx, source.Name))
+            var refusal = _transcriptReader.TranscriptSource(other) is not { } source ? $"loom reads no {words} transcripts here"
+                : (TranscriptReader.OnCalendarsConnector(other) ? _calendar is not { } calendar || SourceFailures.ConnectorGone(tx, calendar.Name) : SourceFailures.ConnectorGone(tx, source.Name))
                     ? $"the {words} connector is not available now"
                 : watch.OtherAnswer == OtherSourceAnswer.None ? $"{words} does not hold this meeting"
                 : watch.OtherAnswer == OtherSourceAnswer.Unknown ? $"{words} has not said that it holds this meeting"
@@ -753,7 +737,7 @@ public sealed class LoomApp : IDisposable
                 .Select(s => new PlanEvent(plan, now, PlanEventKind.StepDropped, null, null, s.Id)),
         ];
         var settled = DueSteps.Settle(confirmed, tx.Decisions.Of(plan), now, Occasion.Confirmation, _settings.PollInterval);
-        Save(tx, candidate, settled, [answer, .. droppedNow]);
+        SettledPlans.Save(tx, candidate, settled, [answer, .. droppedNow]);
         return settled.Plan;
     }
 
@@ -1148,7 +1132,7 @@ public sealed class LoomApp : IDisposable
         var settled = DueSteps.Settle(plan, [], now, Occasion.Confirmation, _settings.PollInterval);
         tx.Excerpts.Insert(excerpt);
         tx.Plans.Insert(plan, new PlanEvent(id, now, PlanEventKind.PrivateItemAdded, null, null));
-        Save(tx, plan, settled);
+        SettledPlans.Save(tx, plan, settled);
         if (kept is not null)
         {
             tx.Images.Insert(kept);
@@ -1204,7 +1188,7 @@ public sealed class LoomApp : IDisposable
             if (answered.Plan is { } changed)
             {
                 var settled = DueSteps.Settle(changed, tx.Decisions.Of(changed.Id), now, Occasion.Command, _settings.PollInterval);
-                Save(tx, plan!, settled, [.. answered.Events]);
+                SettledPlans.Save(tx, plan!, settled, [.. answered.Events]);
             }
 
             return (answered.Decision, decision.ToString(), AnswerOptions.Of(answered.Decision));
@@ -1610,14 +1594,8 @@ public sealed class LoomApp : IDisposable
         await OneAtATime(() => Evaluate(startedAt, reads), cancellationToken);
         await OneAtATime(() => DeleteExpiredImages(startedAt), cancellationToken);
         await OneAtATime(() => SkipExpiredTranscripts(startedAt), cancellationToken);
-        if (_calendar is { } calendar)
-        {
-            await FindMeetingsAsync(calendar, cancellationToken);
-            if (_transcripts is { } transcripts)
-            {
-                await WatchTranscriptsAsync(calendar, transcripts, startedAt, cancellationToken);
-            }
-        }
+        await _calendarReader.FindMeetingsAsync(cancellationToken);
+        await _transcriptReader.WatchTranscriptsAsync(startedAt, cancellationToken);
 
         foreach (var feed in _feeds)
         {
@@ -1713,43 +1691,8 @@ public sealed class LoomApp : IDisposable
     /// source's. The read runs outside the one-at-a-time section, as a feed's does. Nothing happens when no calendar
     /// is configured.
     /// </summary>
-    public async Task ReadCalendarAsync(CancellationToken cancellationToken)
-    {
-        if (_calendar is not { } calendar)
-        {
-            return;
-        }
-
-        var (due, notAvailable) = await OneAtATime(() =>
-        {
-            using var tx = _store.Begin();
-            var now = _time.GetUtcNow();
-            if (now < _calendarReadState.NextRead(tx, now))
-            {
-                return (false, false);
-            }
-
-            _calendarReadState.Started(now);
-            return (true, SourceFailures.ConnectorGone(tx, calendar.Name));
-        }, cancellationToken);
-        if (!due)
-        {
-            return;
-        }
-
-        // No full read until a probe answers; a probe that answers is followed by the read at once.
-        if (notAvailable && await calendar.ProbeAsync(cancellationToken) is { Failure: not null } stillGone)
-        {
-            await OneAtATime(() => CommitCalendar(calendar, stillGone, null), CancellationToken.None);
-            return;
-        }
-
-        var window = MeetingHold.Window(_time.GetUtcNow(), _settings.TimeZone);
-        var read = await calendar.ReadAsync(window.From, window.Until, cancellationToken);
-
-        // The read is paid for: it is recorded even if the caller cancels while waiting for the section.
-        await OneAtATime(() => CommitCalendar(calendar, read, window), CancellationToken.None);
-    }
+    public async Task ReadCalendarAsync(CancellationToken cancellationToken) =>
+        await _calendarReader.ReadAsync(cancellationToken);
 
     /// <summary>
     /// Reads the user's Teams chats once: the user's new messages since the last
@@ -2570,7 +2513,7 @@ public sealed class LoomApp : IDisposable
         var now = _time.GetUtcNow();
         var changed = plan with { Steps = [.. plan.Steps.Select(s => s.Id == id ? change(s) : s)] };
         var settled = DueSteps.Settle(changed, tx.Decisions.Of(plan.Id), now, Occasion.Command, _settings.PollInterval);
-        Save(tx, plan, settled, new PlanEvent(plan.Id, now, kind, null, null, id));
+        SettledPlans.Save(tx, plan, settled, new PlanEvent(plan.Id, now, kind, null, null, id));
         return settled.Plan;
     }
 
@@ -2647,7 +2590,7 @@ public sealed class LoomApp : IDisposable
         foreach (var plan in tx.Plans.List(PlanStatus.Confirmed).Where(p => !p.Complete))
         {
             var read = WatchedItems.Apply(plan, answers, startedAt);
-            Save(tx, plan, DueSteps.Settle(read, tx.Decisions.Of(plan.Id), startedAt, Occasion.Poll, _settings.PollInterval));
+            SettledPlans.Save(tx, plan, DueSteps.Settle(read, tx.Decisions.Of(plan.Id), startedAt, Occasion.Poll, _settings.PollInterval));
         }
 
         tx.Commit();
@@ -2753,475 +2696,12 @@ public sealed class LoomApp : IDisposable
         return new BindingTarget(workItem, [.. states.States.Select(s => s.Name)], WatchedItems.Preselected(states.States));
     }
 
-    // Writes a settled plan with its events, those of the change that caused the settling first, then the decisions it
-    // opened and withdrew. A plan with no event and no step changed is not written. The decisions withdrawn were read in
-    // this transaction, inside the one-at-a-time section, so their compare-and-set cannot fail.
-    private static void Save(IStoreTransaction tx, Plan before, Settled settled, params PlanEvent[] cause)
-    {
-        IReadOnlyList<PlanEvent> events = [.. cause, .. settled.Events];
-        if (events.Count > 0 || !before.Steps.SequenceEqual(settled.Plan.Steps))
-        {
-            tx.Plans.Update(settled.Plan, events);
-        }
-
-        foreach (var decision in settled.Opened)
-        {
-            tx.Decisions.Insert(decision);
-        }
-
-        foreach (var (decision, expected) in settled.Changed)
-        {
-            _ = tx.Decisions.Update(decision, expected);
-        }
-    }
-
     // ---- The calendar ----
 
     // The calendar present sees: none without a configured calendar, otherwise the last
     // read unless the calendar is not available now.
     private CalendarView CalendarNow(IStoreTransaction tx) =>
         _calendar is null ? CalendarView.Unavailable : MeetingHold.View(tx.Calendar.Last(), tx.Sources.Get(_calendar.Name)?.Failure);
-
-    // A read or a probe recorded in one transaction with its calls. A read replaces the last one and ends any
-    // failure, withdrawing its notice; a failure counts on the calendar's own record, and "not available" raises its notice
-    // at once, since it is an answer, not a hiccup. A probe that failed carries no window: whatever stopped it,
-    // the calendar stays not available until a read succeeds, so that the hold never comes back on the last read meanwhile.
-    private bool CommitCalendar(ICalendarSource calendar, CalendarRead read, (DateTimeOffset From, DateTimeOffset Until)? window)
-    {
-        using var tx = _store.Begin();
-        var now = _time.GetUtcNow();
-        _calendarReadState.Finished(read);
-        if (read.Failure is { } failed)
-        {
-            var failure = window is null ? failed with { Kind = SourceFailureKind.NotAvailable } : failed;
-            _sourceFailures.RecordFailure(tx, calendar.Name, calendar.Name, failure, now, noticeAfter: failure.Kind.IsConnectorGone() ? 1 : null);
-        }
-        else if (window is { } covered)
-        {
-            // The last read is the only place its meetings that ended after the last poll are known (the computer asleep or
-            // off before the next poll, and this read of a new day): their watches open now, as that poll would have opened
-            // them, and follow this read below.
-            if (_transcripts is { } transcripts && tx.Sources.Get(transcripts.Name)?.BaselinedAt is { } firstStart)
-            {
-                OpenEndedWatches(tx, firstStart, now, now);
-            }
-
-            tx.Calendar.Replace(new CalendarSnapshot(now, covered.From, covered.Until, [.. read.Events.OrderBy(e => e.Start)]));
-            SourceFailures.Recovered(tx, tx.Sources.Get(calendar.Name) ?? new SourceRecord(calendar.Name, calendar.Name, null, null, 0, null), now);
-            FollowMeetings(tx, read.Events, covered, now);
-            FollowWatches(tx, read.Events, covered, now);
-        }
-
-        foreach (var call in read.Calls)
-        {
-            tx.ProviderCalls.Add(new ProviderCallRecord(null, now, LlmOperation.ReadCalendar, call));
-        }
-
-        tx.Commit();
-        return true;
-    }
-
-    // Every meeting trigger not yet latched of a pending step follows what today's read says of its meeting: moved, it waits on the new end; cancelled, or gone from a read covering its
-    // start, the step waits on the condition again, with the meeting's subject in its text, asked in the digest. Settled as a
-    // command is, so that a condition back opens its "it happened?" and nothing else latches here.
-    private void FollowMeetings(IStoreTransaction tx, IReadOnlyList<CalendarEvent> events, (DateTimeOffset From, DateTimeOffset Until) window, DateTimeOffset now)
-    {
-        foreach (var plan in tx.Plans.List(PlanStatus.Confirmed).Where(p => !p.Complete))
-        {
-            var followed = plan with
-            {
-                Steps =
-                [
-                    .. plan.Steps.Select(s => s.State != StepState.Pending ? s : s with
-                    {
-                        Triggers = [.. s.Triggers.Select(t => t is MeetingTrigger meeting ? Meetings.Follow(meeting, events, window.From, window.Until) : t)],
-                    }),
-                ],
-            };
-            if (!followed.Steps.SequenceEqual(plan.Steps))
-            {
-                Save(tx, plan, DueSteps.Settle(followed, tx.Decisions.Of(plan.Id), now, Occasion.Command, _settings.PollInterval));
-            }
-        }
-    }
-
-    // ---- Meeting transcripts (two sources) ----
-
-    // The transcript watches of one poll: the meetings of the
-    // calendar's last read whose end has passed are watched, then each waiting watch whose end has passed is tried once on the
-    // source it holds, one read at a time, outside the one-at-a-time section as a feed's read is, and its answer committed at
-    // once; then the other source of each watch that went missing under "ask" is checked, and the checks that failed at an
-    // earlier poll are made again. A source that answers its connector gone is not asked again in this poll: the calendar's
-    // connector pauses the Teams watches until the calendar's probe brings them back; another source's absence lets their
-    // grace period run, and its adapter is asked again at the next poll.
-    private async Task WatchTranscriptsAsync(ICalendarSource calendar, ITranscriptSource transcripts, DateTimeOffset startedAt, CancellationToken cancellationToken)
-    {
-        var (due, again, calendarGone) = await OneAtATime(() => OpenWatches(calendar, transcripts, startedAt), cancellationToken);
-        var poll = new TranscriptPoll(calendarGone ? [TranscriptService.Teams] : []);
-        foreach (var watch in due)
-        {
-            if (poll.Gone.Contains(watch.Source) || TranscriptSource(watch.Source) is not { } source)
-            {
-                await OneAtATime(() => CommitAbsent(watch.Event, poll), CancellationToken.None);
-                continue;
-            }
-
-            var read = await source.ReadAsync(TranscriptWatches.Watched(watch), cancellationToken);
-
-            // The read is paid for: it is recorded even if the caller cancels while waiting for the section.
-            await OneAtATime(() => CommitTry(calendar, watch.Source, source, watch.Event, read, poll), CancellationToken.None);
-        }
-
-        foreach (var watch in poll.ToCheck.Concat(again.Where(w => !poll.ToCheck.Any(c => c.Event == w.Event))))
-        {
-            if (TranscriptWatches.Untried(watch) is not { } other || poll.Gone.Contains(other) || TranscriptSource(other) is not { } source)
-            {
-                continue;
-            }
-
-            var check = await source.CheckAsync(TranscriptWatches.Watched(watch), cancellationToken);
-            await OneAtATime(() => CommitCheck(calendar, other, source, watch.Event, check, poll), CancellationToken.None);
-        }
-    }
-
-    // What one poll of the watches learns as it goes: the sources whose connector answered gone, not asked again until the
-    // next poll, and the watches that went missing under "ask", whose other source is checked once the tries are done.
-    private sealed record TranscriptPoll(HashSet<TranscriptService> Gone)
-    {
-        public List<TranscriptWatch> ToCheck { get; } = [];
-    }
-
-    // The source registered for a service, or null: Teams with the calendar, Fireflies when the host registers it.
-    private ITranscriptSource? TranscriptSource(TranscriptService service) =>
-        service == TranscriptService.Fireflies ? _fireflies : _transcripts;
-
-    // The source a watch opens on: the primary one, Teams when the primary one is not registered.
-    private TranscriptService OpeningSource =>
-        TranscriptSource(_settings.TranscriptPrimary) is null ? TranscriptService.Teams : _settings.TranscriptPrimary;
-
-    // The operation a source's calls are recorded under.
-    private static LlmOperation ReadOperation(TranscriptService service) =>
-        service == TranscriptService.Fireflies ? LlmOperation.ReadFireflies : LlmOperation.ReadTranscript;
-
-    // Whether a watch's other source can be moved to or checked in this poll: registered, and its connector not known to be
-    // gone, the calendar's for Teams.
-    private bool OtherOpen(TranscriptWatch watch, TranscriptPoll poll) =>
-        TranscriptWatches.Untried(watch) is { } other && TranscriptSource(other) is not null && !poll.Gone.Contains(other);
-
-    // Opens the watches of the meetings ended since the transcripts' first start and not watched yet, and gives the watches to
-    // try now, the earliest end first, the missing ones whose failed check is made again, and whether the calendar's
-    // connector is gone, which keeps the Teams watches from being tried. The first start is the first poll that has the
-    // transcripts, kept as the baseline of their own record: a store polled before the transcripts existed fetches none of
-    // the meetings ended before it.
-    private (List<TranscriptWatch> Due, List<TranscriptWatch> Again, bool CalendarGone) OpenWatches(
-        ICalendarSource calendar, ITranscriptSource transcripts, DateTimeOffset startedAt)
-    {
-        using var tx = _store.Begin();
-        var record = tx.Sources.Get(transcripts.Name);
-        if (record?.BaselinedAt is not { } firstStart)
-        {
-            firstStart = startedAt;
-            tx.Sources.Save((record ?? new SourceRecord(transcripts.Name, transcripts.Name, null, null, 0, null)) with { BaselinedAt = firstStart });
-        }
-
-        OpenEndedWatches(tx, firstStart, startedAt, _time.GetUtcNow());
-        var calendarGone = SourceFailures.ConnectorGone(tx, calendar.Name);
-        var watches = tx.TranscriptWatches.List();
-        List<TranscriptWatch> due =
-        [
-            .. watches.Where(w => TranscriptWatches.Due(w, startedAt) && !(calendarGone && OnCalendarsConnector(w.Source))).OrderBy(w => w.End),
-        ];
-        List<TranscriptWatch> again =
-        [
-            .. watches.Where(w => _checksAgain.Contains(w.Event) && TranscriptWatches.CheckAgain(w, startedAt, _settings.TranscriptGrace)),
-        ];
-        _checksAgain.IntersectWith(again.Select(w => w.Event));
-        tx.Commit();
-        return (due, again, calendarGone);
-    }
-
-    // Opens, at now, the watches of the calendar's last read whose meetings hold, ended by endedBy and after the transcripts'
-    // first start, and are not watched yet: at a poll, and at a read about to replace it.
-    // Each opens on the primary source of the moment.
-    private void OpenEndedWatches(IStoreTransaction tx, DateTimeOffset firstStart, DateTimeOffset endedBy, DateTimeOffset now)
-    {
-        foreach (var meeting in TranscriptWatches.ToOpen(tx.Calendar.Last(), firstStart, endedBy, e => tx.TranscriptWatches.Get(e) is not null))
-        {
-            tx.TranscriptWatches.Insert(TranscriptWatches.Opened(meeting, OpeningSource, now));
-        }
-    }
-
-    // One try's answer: its calls
-    // recorded under the source's operation; the connector gone recorded where its source's absence is kept and the watch
-    // left to that rule; any other failure counted on the source's own record and as a try of the watch; a transcript found
-    // put in meeting memory, pending its extraction, unless loom holds the same meeting. A watch answered by the user while it
-    // was read takes nothing from the try.
-    private bool CommitTry(
-        ICalendarSource calendar, TranscriptService service, ITranscriptSource source, string eventId, TranscriptRead read, TranscriptPoll poll)
-    {
-        using var tx = _store.Begin();
-        var now = _time.GetUtcNow();
-        foreach (var call in read.Calls)
-        {
-            tx.ProviderCalls.Add(new ProviderCallRecord(null, now, ReadOperation(service), call));
-        }
-
-        var watch = tx.TranscriptWatches.Get(eventId) is { State: TranscriptWatchState.Waiting } waiting && waiting.Source == service ? waiting : null;
-        if (read.Failure is { } gone && Absence(service, gone.Kind))
-        {
-            SourceGone(tx, calendar, service, source, gone, asOther: watch?.MovedAt is not null, now);
-            poll.Gone.Add(service);
-            if (watch is not null && !OnCalendarsConnector(service))
-            {
-                Update(tx, watch, TranscriptWatches.Absent(watch, now, _settings.TranscriptGrace, _settings.WhenTranscriptMissing, OtherOpen(watch, poll)), poll);
-            }
-
-            tx.Commit();
-            return true;
-        }
-
-        if (read.Failure is { } failed)
-        {
-            _sourceFailures.RecordFailure(tx, source.Name, source.Name, failed, now, noticeAfter: failed.Kind == SourceFailureKind.NotReadOnly ? 1 : null);
-        }
-        else
-        {
-            SourceFailures.Recovered(tx, tx.Sources.Get(source.Name) ?? new SourceRecord(source.Name, source.Name, null, null, 0, null), now);
-        }
-
-        if (watch is not null)
-        {
-            Update(tx, watch, Answered(tx, watch, read, now, OtherOpen(watch, poll)), poll);
-        }
-
-        tx.Commit();
-        return false;
-    }
-
-    // A watch whose source is known gone in this poll, or not registered:
-    // the calendar's connector pauses it, as it was; any other source's absence is applied with no call and no try counted.
-    private bool CommitAbsent(string eventId, TranscriptPoll poll)
-    {
-        using var tx = _store.Begin();
-        if (tx.TranscriptWatches.Get(eventId) is { State: TranscriptWatchState.Waiting } watch && !OnCalendarsConnector(watch.Source))
-        {
-            var now = _time.GetUtcNow();
-            Update(tx, watch, TranscriptWatches.Absent(watch, now, _settings.TranscriptGrace, _settings.WhenTranscriptMissing, OtherOpen(watch, poll)), poll);
-        }
-
-        tx.Commit();
-        return true;
-    }
-
-    // Whether a source reads through the calendar's connector, Microsoft 365, whose absence is the calendar's: Teams. Fireflies has its own connector and record.
-    private static bool OnCalendarsConnector(TranscriptService service) => service == TranscriptService.Teams;
-
-    // Whether a try's failure says its source is absent rather than that the try failed. On the calendar's connector both
-    // kinds of "connector gone" pause the watches. On another connector only "not available" does: a
-    // call stopped because the connector offered a write tool is the guard refusing that call, whose deny list is read
-    // again at the next one, so the try counts as failed and is retried, noticed at once, instead of ending the watch as if
-    // the source had none.
-    private static bool Absence(TranscriptService service, SourceFailureKind kind) =>
-        OnCalendarsConnector(service) ? kind.IsConnectorGone() : kind == SourceFailureKind.NotAvailable;
-
-    // A watch's new state stored, and queued for its other source's check when it just went missing under "ask".
-    private void Update(IStoreTransaction tx, TranscriptWatch before, TranscriptWatch after, TranscriptPoll poll)
-    {
-        if (after == before)
-        {
-            return;
-        }
-
-        tx.TranscriptWatches.Update(after);
-        if (TranscriptWatches.ToCheck(before, after, _settings.WhenTranscriptMissing) && OtherOpen(after, poll))
-        {
-            poll.ToCheck.Add(after);
-        }
-    }
-
-    // One check's answer: its calls recorded under the source's
-    // operation; the answer kept on the watch while it is still missing on its first source; a failure other than the
-    // connector gone counted on the source's own record and the check made again at the next polls; the connector gone
-    // recorded where its source's absence is kept, and not asked again.
-    private bool CommitCheck(
-        ICalendarSource calendar, TranscriptService service, ITranscriptSource source, string eventId, TranscriptCheck check, TranscriptPoll poll)
-    {
-        using var tx = _store.Begin();
-        var now = _time.GetUtcNow();
-        foreach (var call in check.Calls)
-        {
-            tx.ProviderCalls.Add(new ProviderCallRecord(null, now, ReadOperation(service), call));
-        }
-
-        _checksAgain.Remove(eventId);
-        if (check.Failure is { } gone && gone.Kind.IsConnectorGone())
-        {
-            SourceGone(tx, calendar, service, source, gone, asOther: true, now);
-            poll.Gone.Add(service);
-        }
-        else if (check.Failure is { } failed)
-        {
-            _sourceFailures.RecordFailure(tx, source.Name, source.Name, failed, now);
-            _checksAgain.Add(eventId);
-        }
-        else
-        {
-            SourceFailures.Recovered(tx, tx.Sources.Get(source.Name) ?? new SourceRecord(source.Name, source.Name, null, null, 0, null), now);
-            if (tx.TranscriptWatches.Get(eventId) is { State: TranscriptWatchState.Missing, MovedAt: null } watch && watch.OtherAnswer != check.Answer)
-            {
-                tx.TranscriptWatches.Update(watch with { OtherAnswer = check.Answer });
-            }
-        }
-
-        tx.Commit();
-        return true;
-    }
-
-    // A source's connector gone: the Microsoft 365
-    // connector's is the calendar's, recorded on its record with its notice at once, the calendar's probe bringing it back;
-    // another source's is recorded on its own record with its notice at once, except "not available" while it is the other
-    // source, which is no failure. The stop of the read-only guard is noticed in either role.
-    private void SourceGone(
-        IStoreTransaction tx, ICalendarSource calendar, TranscriptService service, ITranscriptSource source, SourceFailure gone, bool asOther, DateTimeOffset now)
-    {
-        if (OnCalendarsConnector(service))
-        {
-            _calendarReadState.ConnectorFoundGone(tx, calendar, gone, now);
-        }
-        else if (!(asOther && gone.Kind == SourceFailureKind.NotAvailable))
-        {
-            _sourceFailures.RecordFailure(tx, source.Name, source.Name, gone, now, noticeAfter: 1);
-        }
-    }
-
-    // What a try's answer makes of a waiting watch. A transcript whose text holds no one speaking is taken as none yet.
-    private TranscriptWatch Answered(IStoreTransaction tx, TranscriptWatch watch, TranscriptRead read, DateTimeOffset now, bool otherOpen)
-    {
-        var passages = read.Outcome == TranscriptReadOutcome.Found ? TranscriptWatches.Passages(read.Transcripts) : [];
-        if (read.Outcome != TranscriptReadOutcome.Found || passages.Count == 0)
-        {
-            var outcome = read.Outcome == TranscriptReadOutcome.Found ? TranscriptReadOutcome.NotYet : read.Outcome;
-            return TranscriptWatches.Tried(watch, outcome, now, _settings.TranscriptGrace, _settings.WhenTranscriptMissing, otherOpen);
-        }
-
-        var tried = TranscriptWatches.Tried(watch, TranscriptReadOutcome.Found, now, _settings.TranscriptGrace, _settings.WhenTranscriptMissing, otherOpen);
-        var meeting = TranscriptWatches.Meeting(watch, now);
-        var kept = _meetingIntake.AddMeeting(tx, meeting, passages, now) is null ? MeetingIntake.HeldMeeting(tx, meeting)!.Id : meeting.Id;
-        return TranscriptWatches.Closed(tried, TranscriptWatchState.Found, now, kept);
-    }
-
-    // Every waiting watch follows what a read of the calendar says of its meeting: moved, it waits for the new end; cancelled, or gone from a read covering its start, it ends with no notice.
-    private static void FollowWatches(IStoreTransaction tx, IReadOnlyList<CalendarEvent> events, (DateTimeOffset From, DateTimeOffset Until) window, DateTimeOffset now)
-    {
-        foreach (var watch in tx.TranscriptWatches.List().Where(w => w.State == TranscriptWatchState.Waiting))
-        {
-            var followed = TranscriptWatches.Follow(watch, events, window.From, window.Until, now);
-            if (!ReferenceEquals(followed, watch))
-            {
-                tx.TranscriptWatches.Update(followed);
-            }
-        }
-    }
-
-    // The reads for a person: one per step whose line waits on a meeting
-    // with someone no event of today showed, from now to seven days ahead, through the connector's attendee filter, outside
-    // the one-at-a-time section as a calendar read is; then the meetings found are asked about in the digest. A read that
-    // fails counts as the calendar's failure and is made again at the next poll; while the calendar is not available none is
-    // made.
-    private async Task FindMeetingsAsync(ICalendarSource calendar, CancellationToken cancellationToken)
-    {
-        var wanted = await OneAtATime(() => MeetingsToFind(calendar), cancellationToken);
-        foreach (var (step, filter) in wanted)
-        {
-            var now = _time.GetUtcNow();
-            var read = await calendar.ReadWithAsync(filter, now, now + Meetings.ReadAhead, cancellationToken);
-
-            // The read is paid for: it is recorded even if the caller cancels while waiting for the section.
-            await OneAtATime(() => CommitMeetingsFound(calendar, step, read), CancellationToken.None);
-        }
-    }
-
-    // The steps still waiting for a read for a person, each with the filter of that read; none while the calendar is not
-    // available. A step that no longer waits for one (done or dropped, its condition answered or bound to something else, or
-    // a name that gives no filter the read can quote) stops waiting, in the same transaction, and is never read for.
-    private List<(StepId Step, string Filter)> MeetingsToFind(ICalendarSource calendar)
-    {
-        using var tx = _store.Begin();
-        if (SourceFailures.ConnectorGone(tx, calendar.Name))
-        {
-            return [];
-        }
-
-        var people = tx.People.List();
-        var wanted = new List<(StepId Step, string Filter)>();
-        foreach (var plan in tx.Plans.List(PlanStatus.Confirmed).Where(p => p.Steps.Any(s => s.FindMeetingWith is not null)))
-        {
-            var steps = plan.Steps
-                .Select(s => s.FindMeetingWith is { } person && (MeetingCondition(s) is null || Meetings.Filter(person, people) is null)
-                    ? s with { FindMeetingWith = null }
-                    : s)
-                .ToList();
-            if (!steps.SequenceEqual(plan.Steps))
-            {
-                tx.Plans.Update(plan with { Steps = steps }, []);
-            }
-
-            wanted.AddRange(steps.Where(s => s.FindMeetingWith is not null).Select(s => (s.Id, Meetings.Filter(s.FindMeetingWith!, people)!)));
-        }
-
-        tx.Commit();
-        return wanted;
-    }
-
-    // A read for a person recorded in one transaction with its calls: a failure as a read of the calendar's, the
-    // step still waiting for it; an answer ends the calendar's failure, opens "is it this meeting?" about the step when it
-    // found meetings with that person, and the step no longer waits for a read, whatever it found. A step that stopped
-    // waiting during the read is left as it is.
-    private bool CommitMeetingsFound(ICalendarSource calendar, StepId stepId, CalendarRead read)
-    {
-        using var tx = _store.Begin();
-        var now = _time.GetUtcNow();
-        foreach (var call in read.Calls)
-        {
-            tx.ProviderCalls.Add(new ProviderCallRecord(null, now, LlmOperation.ReadCalendar, call));
-        }
-
-        if (read.Failure is { } failure)
-        {
-            _sourceFailures.RecordFailure(tx, calendar.Name, calendar.Name, failure, now, noticeAfter: failure.Kind.IsConnectorGone() ? 1 : null);
-        }
-        else
-        {
-            if (tx.Sources.Get(calendar.Name) is { Failure: not null } failing)
-            {
-                SourceFailures.Recovered(tx, failing, now);
-            }
-
-            if (tx.Plans.OfStep(stepId) is { Status: PlanStatus.Confirmed } plan
-                && plan.Steps.Single(s => s.Id == stepId) is { FindMeetingWith: { } person } step
-                && MeetingCondition(step) is { } condition)
-            {
-                var found = Meetings.With(person, tx.People.List(), read.Events, now);
-                if (found.Count > 0)
-                {
-                    tx.Decisions.Insert(MeetingQuestion.Ask(plan.Id, stepId, condition, found, now));
-                }
-
-                tx.Plans.Update(plan with { Steps = [.. plan.Steps.Select(s => s.Id == stepId ? s with { FindMeetingWith = null } : s)] }, []);
-            }
-        }
-
-        tx.Commit();
-        return true;
-    }
-
-    // The condition a step's read for a person is about: its first condition not yet latched whose text is a meeting clause
-    // naming that person, while the step is pending; null otherwise.
-    private static UserAssertedTrigger? MeetingCondition(Step step) =>
-        step is { State: StepState.Pending, FindMeetingWith: { } person }
-            ? step.Triggers.OfType<UserAssertedTrigger>()
-                .FirstOrDefault(t => t.LatchedAt is null && string.Equals(Capture.MeetingWith(t.Text), person, StringComparison.Ordinal))
-            : null;
 
     // ---- The tray ----
 
