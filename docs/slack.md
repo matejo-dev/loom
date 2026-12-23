@@ -27,7 +27,12 @@ other source: your commitments become candidates, a change to a confirmed step i
   direct messages.
 - **A thread** is one text: its new messages, marked `(new)`, after its first message as context. A reply to a thread up
   to 2 days old is read; a reply to an older one is not. To find those replies, each read lists the channel's last 2 days
-  (up to 1,000 messages), so a busy channel costs more per read than a quiet one.
+  (up to 1,000 messages), so a busy channel costs more per read than a quiet one. loom knows a thread has something new
+  by its number of replies: if one is deleted and another written between two reads, the new one is read when the next
+  reply comes.
+- **A thread Slack refuses**, for a rate limit say, is asked for again at the next reads, while the rest of the channel is read
+  as usual. After 20 refusals in a row (5 hours at the default interval) loom stops asking until someone replies in it; its
+  first message is then context, not new.
 - **Messages outside threads** are one text per channel and day, in your time zone.
 - Mentions of people are written as their names and links as `label (url)`. Joins and leaves are left out. A message
   edited after loom read it is not read again.
@@ -37,11 +42,12 @@ other source: your commitments become candidates, a change to a confirmed step i
 
 ## When it fails
 
-`get_status` lists a failing channel under `failingSources` with the reason, and the other channels are read as usual:
+`get_status` lists a failing channel or thread under `failingSources` with the reason, and the others are read as usual:
 
 | Reason | What to do |
 |---|---|
 | The Slack connector is not among Claude Code's servers, or needs to be signed in again | Connect it on claude.ai (step 1). loom tries again by itself. |
+| Slack refused to read a thread | Nothing: loom asks again by itself, up to 20 times. |
 | You are not a member of a channel | Join the channel in Slack, or remove it from the list. |
 | No channel of yours has that name, or Slack does not know the id | Check the name or the id. |
 | The connector's answer is not in a format loom reads | Slack changed its connector; loom needs an update. |

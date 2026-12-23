@@ -188,6 +188,21 @@ public sealed class SlackConnectorTests : IDisposable
     }
 
     [Fact]
+    public async Task A_thread_page_not_understood_fails_that_thread_alone()
+    {
+        var process = Printing(Run(
+            Call(Prefix + "slack_read_channel", ChannelInput(null), Messages(ChannelPage, "")),
+            Call(Prefix + "slack_read_thread", ThreadInput(), "This message was deleted.")));
+
+        var answer = await Connector(process).ReadAsync(
+            [new SlackRead(Channel, null, null, null), new SlackRead(Channel, new SlackTs(1797605996, 244509), null, null)], Ct);
+
+        Assert.Null(answer.Failure);
+        Assert.Null(answer.Value![0].Failure);
+        Assert.Equal(SourceFailureKind.FormatNotUnderstood, answer.Value[1].Failure?.Kind);
+    }
+
+    [Fact]
     public async Task Without_the_connector_nothing_is_read_and_the_failure_says_how_to_connect_it()
     {
         var probe = Init(["mcp__claude_ai_Example_Notes__search"], [("claude.ai Example Notes", "connected")]) + Result();

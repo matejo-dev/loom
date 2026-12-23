@@ -108,7 +108,7 @@ internal sealed class SlackConnector : ISlackReader
             var read = Read<IReadOnlyList<SlackPage>>(answer, results =>
                 [.. results.Select((result, index) => result.Error is { } error
                     ? new SlackPage(batch[index], null, [], null, Refusal(batch[index], error))
-                    : SlackFormat.Page(batch[index], result.Text!))]);
+                    : Page(batch[index], result.Text!))]);
             calls.AddRange(read.Calls);
             if (read.Value is null)
             {
@@ -119,6 +119,20 @@ internal sealed class SlackConnector : ISlackReader
         }
 
         return new(pages, null, calls);
+    }
+
+    // A thread's page loom cannot read fails that thread alone: the feed asks again for threads that may be deleted by then, and
+    // no answer about one of them may stop the channels. A channel's page not read is a change of the connector's format.
+    private static SlackPage Page(SlackRead read, string json)
+    {
+        try
+        {
+            return SlackFormat.Page(read, json);
+        }
+        catch (FormatException ex) when (read.Thread is not null)
+        {
+            return new SlackPage(read, null, [], null, new SourceFailure(SourceFailureKind.FormatNotUnderstood, ex.Message));
+        }
     }
 
     // Every argument the model might otherwise fill in is written.

@@ -28,6 +28,9 @@ internal sealed class FakeSlackReader : ISlackReader
     /// <summary>When set, every read fails with it, as the connector gone.</summary>
     public SourceFailure? Down { get; set; }
 
+    /// <summary>The threads whose reads are refused, as by a rate limit, while channels are listed as usual; null for none.</summary>
+    public Func<SlackTs, bool>? RefusesThread { get; set; }
+
     public FakeSlackReader Channel(string id, string name)
     {
         _channels[id] = (name, []);
@@ -41,6 +44,9 @@ internal sealed class FakeSlackReader : ISlackReader
 
     public SlackTs Reply(string channel, SlackTs thread, DateTimeOffset at, string author, string name, string text, string? email = null) =>
         Add(channel, thread, at, author, name, text, email);
+
+    /// <summary>Deletes one message, and nothing else of its thread.</summary>
+    public void Delete(string channel, SlackTs message) => _channels[channel].Messages.RemoveAll(m => m.Ts == message);
 
     public Task<SlackAnswer<SlackMe>> MeAsync(CancellationToken cancellationToken)
     {
@@ -74,6 +80,11 @@ internal sealed class FakeSlackReader : ISlackReader
         if (_refusals.TryGetValue(read.Channel, out var refusal) || !_channels.TryGetValue(read.Channel, out var channel))
         {
             return new SlackPage(read, null, [], null, new SourceFailure(SourceFailureKind.NotFound, refusal ?? "channel_not_found"));
+        }
+
+        if (read.Thread is { } asked && RefusesThread?.Invoke(asked) == true)
+        {
+            return new SlackPage(read, null, [], null, new SourceFailure(SourceFailureKind.Unreachable, "ratelimited"));
         }
 
         List<Message> listed = read.Thread is { } thread

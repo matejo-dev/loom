@@ -141,6 +141,189 @@ public sealed class SlackFeedTests
         Assert.DoesNotContain("Baz Example (new)", text, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_new_thread_refused_at_its_first_read_is_read_later_with_all_of_it_new(bool laterMessage)
+    {
+        await BaselineAsync(Feed());
+        var root = _slack.Post(General, Later(1), Bar, "Bar Example", "Who takes the release?");
+        _slack.Reply(General, root, Later(1), Baz, "Baz Example", "I do.");
+        if (laterMessage)
+        {
+            _slack.Post(General, Later(1), Bar, "Bar Example", "Lunch is here.");
+        }
+
+        _slack.RefusesThread = _ => true;
+        List<FeedPoll> refused = [];
+        for (var i = 0; i < 2; i++)
+        {
+            Due();
+            refused.Add(await PollAsync(Feed()));
+        }
+
+        _slack.RefusesThread = null;
+        Due();
+        var read = await PollAsync(Feed());
+        var threadReads = ThreadReads();
+        Due();
+        var quiet = await PollAsync(Feed());
+
+        // The rest of the channel is read meanwhile, once, and the refusal is the thread's own.
+        Assert.Equal(laterMessage ? 1 : 0, refused.SelectMany(Excerpts).Count(e => e.Text.Contains("Lunch is here.", StringComparison.Ordinal)));
+        Assert.All(refused, p => Assert.Equal(SlackFeed.ThreadOf(General, root), Assert.Single(p.Sources, s => s.Failure is not null).Source));
+        var text = Assert.Single(Excerpts(read)).Text;
+        Assert.Contains("Bar Example (new): Who takes the release?", text, StringComparison.Ordinal);
+        Assert.Contains("Baz Example (new): I do.", text, StringComparison.Ordinal);
+        Assert.Empty(Excerpts(quiet));
+        Assert.Equal(threadReads, ThreadReads());
+    }
+
+    [Fact]
+    public async Task A_refused_thread_waits_out_a_long_downtime_and_is_read_though_no_longer_listed()
+    {
+        _slack.PageSize = 1;
+        await BaselineAsync(Feed());
+        var root = _slack.Post(General, Later(1), Bar, "Bar Example", "Who takes the release?");
+        _slack.Reply(General, root, Later(1), Baz, "Baz Example", "I do.");
+        _slack.RefusesThread = _ => true;
+        for (var i = 0; i < 2; i++)
+        {
+            _time.Advance(SlackFeed.ReplyWindow * 2);
+            await PollAsync(Feed());
+        }
+
+        // Older than the reply window, and behind as many newer messages as a listing is read to.
+        for (var i = 0; i < SlackFeed.MostPages; i++)
+        {
+            _slack.Post(General, Later(1), Bar, "Bar Example", $"Message {i}.");
+        }
+
+        _slack.RefusesThread = null;
+        Due();
+
+        var text = Assert.Single(Excerpts(await PollAsync(Feed())), e => e.Text.Contains("Thread started by", StringComparison.Ordinal)).Text;
+
+        Assert.Contains("Bar Example (new): Who takes the release?", text, StringComparison.Ordinal);
+        Assert.Contains("Baz Example (new): I do.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_thread_refused_for_good_is_left_after_the_most_refusals_and_holds_back_no_other()
+    {
+        await BaselineAsync(Feed());
+        var root = _slack.Post(General, Later(1), Bar, "Bar Example", "Who takes the release?");
+        _slack.Reply(General, root, Later(1), Baz, "Baz Example", "I do.");
+        var other = _slack.Post(General, Later(1), Bar, "Bar Example", "Who sends the notes?");
+        _slack.Reply(General, other, Later(1), Baz, "Baz Example", "I will.");
+        _slack.RefusesThread = asked => asked == root;
+        var thread = SlackFeed.ThreadOf(General, root);
+        List<SourcePoll> answers = [];
+        List<SourceExcerpt> texts = [];
+        for (var i = 0; i < SlackFeed.MostRefusals; i++)
+        {
+            Due();
+            var poll = await PollAsync(Feed());
+            answers.Add(Assert.Single(poll.Sources, s => s.Source == thread));
+            texts.AddRange(Excerpts(poll));
+        }
+
+        var threadReads = ThreadReads();
+        Due();
+        await PollAsync(Feed());
+        var quietReads = ThreadReads();
+        _slack.RefusesThread = null;
+        _slack.Reply(General, root, Later(1), Bar, "Bar Example", "Thanks.");
+        Due();
+        var afterReply = Assert.Single(Excerpts(await PollAsync(Feed()))).Text;
+
+        Assert.All(answers.SkipLast(1), a => Assert.Equal("Slack #foo-team, thread of 2026-12-18", a.Failure is null ? null : a.DisplayName));
+        Assert.Null(answers[^1].Failure);
+        Assert.Contains("Baz Example (new): I will.", Assert.Single(texts).Text, StringComparison.Ordinal);
+        Assert.Equal(threadReads, quietReads);
+        Assert.Contains("Bar Example: Who takes the release?", afterReply, StringComparison.Ordinal);
+        Assert.Contains("Baz Example (new): I do.", afterReply, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_refused_thread_whose_replies_are_deleted_meanwhile_ends_its_failure(bool firstMessageToo)
+    {
+        await BaselineAsync(Feed());
+        var root = _slack.Post(General, Later(1), Bar, "Bar Example", "Who takes the release?");
+        var reply = _slack.Reply(General, root, Later(1), Baz, "Baz Example", "I do.");
+        _slack.RefusesThread = _ => true;
+        Due();
+        await PollAsync(Feed());
+        _slack.RefusesThread = null;
+        _slack.Delete(General, reply);
+        if (firstMessageToo)
+        {
+            _slack.Delete(General, root);
+        }
+
+        Due();
+        var poll = await PollAsync(Feed());
+        Due();
+        var quiet = await PollAsync(Feed());
+
+        Assert.Null(Assert.Single(poll.Sources, s => s.Source == SlackFeed.ThreadOf(General, root)).Failure);
+        Assert.Equal(firstMessageToo ? 0 : 1, Excerpts(poll).Count(e => e.Text.Contains("(new): Who takes the release?", StringComparison.Ordinal)));
+        Assert.Empty(Excerpts(quiet));
+    }
+
+    [Fact]
+    public async Task A_refused_thread_whose_first_message_alone_is_deleted_still_gives_its_replies()
+    {
+        await BaselineAsync(Feed());
+        var root = _slack.Post(General, Later(1), Bar, "Bar Example", "Who takes the release?");
+        _slack.Reply(General, root, Later(1), Baz, "Baz Example", "I do.");
+        _slack.RefusesThread = _ => true;
+        Due();
+        await PollAsync(Feed());
+        _slack.RefusesThread = null;
+        _slack.Delete(General, root);
+        Due();
+
+        var text = Assert.Single(Excerpts(await PollAsync(Feed()))).Text;
+
+        Assert.EndsWith("Thread started on 2026-12-18\n\n[2026-12-18 09:02] Baz Example (new): I do.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_refused_reply_is_read_later_even_when_another_deleted_leaves_the_count_as_it_was()
+    {
+        await BaselineAsync(Feed());
+        var root = _slack.Post(General, Later(1), Bar, "Bar Example", "Who takes the release?");
+        var first = _slack.Reply(General, root, Later(1), Baz, "Baz Example", "Not me.");
+        Due();
+        await PollAsync(Feed());
+        _slack.Reply(General, root, Later(1), Baz, "Baz Example", "Fine, I do.");
+        _slack.RefusesThread = _ => true;
+        Due();
+        await PollAsync(Feed());
+        _slack.RefusesThread = null;
+        _slack.Delete(General, first);
+        Due();
+
+        var text = Assert.Single(Excerpts(await PollAsync(Feed()))).Text;
+
+        Assert.Contains("Bar Example: Who takes the release?", text, StringComparison.Ordinal);
+        Assert.Contains("Baz Example (new): Fine, I do.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_channel_position_written_before_refused_threads_were_kept_is_still_read()
+    {
+        _since[SlackFeed.ChannelOf(General)] = new Watermark(
+            """{"Start":"1797580800.000000","Seen":"1797580800.000000","ReadAt":"2026-12-18T08:00:00+00:00"}""");
+        _slack.Post(General, Later(1), Bar, "Bar Example", "After the update.");
+        Due();
+
+        Assert.Contains("(new): After the update.", Assert.Single(Excerpts(await PollAsync(Feed()))).Text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_later_reply_to_a_thread_already_read_is_new_with_the_first_message_as_context()
     {
