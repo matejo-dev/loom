@@ -139,7 +139,9 @@ If your desktop does not have `~/.local/bin` on its `PATH`, write the link's ful
 ## Writing something down
 
 One line, in Italian or English, is a private item of yours: it reminds like any step and never reaches a shared
-system. Before it is saved, loom shows under the line what it read, and saves exactly that; no model is called.
+system. Before it is saved, loom shows under the line what it read, and saves exactly that. No model is called,
+with one exception: a Linear issue named in the line, when loom reads Linear through Claude Code's connector, is looked
+up with a Claude Code run at the save. The run is given the issue's key, not the line.
 
 You can write it:
 
