@@ -18,6 +18,10 @@ public static class SessionExcerpts
     public const int CharactersPerToken = 4;
 
     /// <summary>How many turns before the first new one an excerpt repeats as context.</summary>
+    /// <remarks>
+    /// Turns older than the feed's baseline are repeated too, on purpose: a reply means little without what it answers.
+    /// docs/sources.md tells the user.
+    /// </remarks>
     public const int ContextTurns = 4;
 
     private const int BudgetCharacters = ExcerptTokenBudget * CharactersPerToken;

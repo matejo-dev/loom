@@ -17,9 +17,9 @@ page says what loom reads of each source, from when, and what that costs.
 
 ## Where reading starts
 
-Reading starts from the daemon's first poll on a new database: the Claude Code sessions that exist then are marked as
-read up to their end, and loom does not go back over them. What is written to them afterwards is read, and a session
-started afterwards is read from its start. To have loom look at an older session, paste the part that matters
+Reading starts from the daemon's first poll on a new database: the Claude Code and Codex sessions that exist then are
+marked as read up to their end, and loom does not go back over them. What is written to them afterwards is read, and a
+session started afterwards is read from its start. To have loom look at an older session, paste the part that matters
 (`add_source_text`). A restart does not start over; a new or deleted database does.
 
 **When you go on with an older session, a little of its past goes along.** New turns of a session, Claude Code's or
@@ -28,8 +28,7 @@ Friday". In a session older than loom, or one that grew while reading was switch
 sent before, and the model may propose something from them too. If they must not leave the machine, go on in a new
 session.
 
-The other sources start the same way, as their sections say, except one: **Codex sessions already there are read from
-their start** (see [below](#codex-sessions)).
+The other sources start the same way, as their sections say.
 
 ## Claude Code sessions
 
@@ -70,8 +69,9 @@ from its end).
 `Sources:ClaudeCode:Enabled` set to `false` reads no Claude Code session, and loom notes that the sessions are
 switched off. It switches every folder of the list. Started again with them on, loom does not read in one go what was
 written to the sessions meanwhile: it marks every session read to its end, as on the first poll of a new database, and
-reads what comes after (with up to 4 turns before it, [as context](#where-reading-starts)). Only switching off does this: a daemon stopped with the sessions on (the PC off over a
-weekend) reads, when it starts again, everything they got meanwhile.
+reads what comes after (with up to 4 turns before it, [as context](#where-reading-starts)). Only switching off does
+this: a daemon stopped with the sessions on (the PC off over a weekend) reads, when it starts again, everything they
+got meanwhile.
 
 If you paused the sessions by pointing `ProjectsFolders` at an empty folder, do not point it back directly, or the
 whole backlog is read: set `Sources:ClaudeCode:Enabled` to `false`, restart the daemon, point the folder back, then
@@ -83,18 +83,9 @@ loom reads the sessions in the folders of `Sources:Codex:SessionsFolders`. Only 
 are read; sessions started by `codex exec` or by Codex as a sub-agent are not analysed. A folder that cannot be
 reached is listed in `get_status` under `failingSources`, and the others are read.
 
-**The first read of a folder reads its past.** Every session already in it is read from its start, however old, and
-sent to the model: with a long Codex history that is many calls. It is so at loom's first start and also when you
-switch Codex on for the first time later. To keep that history out, leave Codex off. On a new installation, say so before
-`setup`, which takes the settings it finds in `loom.json`: create that file in the
-[configuration folder](configuration.md#folders-and-the-local-token) with
-
-```json
-{ "Sources": { "Codex": { "Enabled": false } } }
-```
-
-`Sources:Codex:Enabled` set to `false` reads no Codex session. Switched on again after it had been read, loom reads
-what is written from then on.
+Reading starts as for Claude Code: the sessions a folder holds when loom first reads it are marked as read up to their
+end, and only what is written afterwards is read. So it is for a folder added to the list, and when Codex is switched
+on again after `Sources:Codex:Enabled` was `false`.
 
 ## Pull requests
 

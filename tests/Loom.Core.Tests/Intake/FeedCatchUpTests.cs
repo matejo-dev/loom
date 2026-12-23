@@ -63,6 +63,22 @@ public sealed class FeedCatchUpTests : IDisposable
     }
 
     [Fact]
+    public async Task A_feed_switched_off_from_the_first_start_is_asked_for_its_baseline_when_it_is_first_switched_on()
+    {
+        SwitchOff();
+        await _h.PollAtAsync(_t0);
+
+        SwitchOn();
+        _feed.Then(FeedPoll.Ok(SourcePoll.Ok(Session, new Watermark("w1"))));
+        await _h.PollAtAsync(_t0.AddHours(1));
+        await _h.PollAtAsync(_t0.AddHours(2));
+
+        Assert.Equal([0], _feed.Baselines);
+        Assert.Equal(new Watermark("w1"), Assert.Contains(Session, _feed.Polls[1]));
+        Assert.Null(SwitchedOffAt());
+    }
+
+    [Fact]
     public async Task A_feed_on_across_restarts_is_never_marked_switched_off()
     {
         await _h.PollAtAsync(_t0);

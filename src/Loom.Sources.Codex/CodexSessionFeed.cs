@@ -68,9 +68,6 @@ public sealed class CodexSessionFeed : ISourceFeed
     /// <summary>The feed in plain words: "Codex sessions in" its folder.</summary>
     public string DisplayName { get; }
 
-    /// <summary>The first read reads the user's sessions from their start.</summary>
-    public bool ReadsItsPast => true;
-
     /// <summary>A session has no web page.</summary>
     public string? WebUrl(SourceKey source) => null;
 
@@ -99,7 +96,15 @@ public sealed class CodexSessionFeed : ISourceFeed
         return ReadFolderAsync(since, cancellationToken);
     }
 
-    /// <summary>Places existing sessions at their end when reading is switched on again.</summary>
+    /// <summary>
+    /// Places every session of the folder at its end, reading nothing of it: at the feed's first read, and when reading is
+    /// switched on again.
+    /// </summary>
+    /// <remarks>
+    /// Every session must be placed, one loom cannot read included: a source with no watermark is read from its start by a
+    /// later poll, which would send what it held before to the model once loom, or its file, can be read. Such a session is
+    /// placed without its kind, so that the next poll opens it again and <c>get_status</c> names it.
+    /// </remarks>
     public Task<FeedPoll> BaselineAsync(IReadOnlyCollection<ResolvedReference> openPlanReferences, CancellationToken cancellationToken) =>
         ReadFolderAsync(null, cancellationToken);
 
@@ -158,18 +163,18 @@ public sealed class CodexSessionFeed : ISourceFeed
                 {
                     // Codex may archive the session between listing and opening it.
                 }
-                catch (InvalidOperationException ex) when (ex.InnerException is DecoderFallbackException)
+                catch (InvalidOperationException ex) when (ex.InnerException is DecoderFallbackException && since is not null)
                 {
                     // A string holding bytes that are not UTF-8 parses, and fails only when read: it fails this session
                     // alone, instead of every source's poll.
                     answers.Add(SourcePoll.Failed(source, SourceFailureKind.FormatNotUnderstood,
                         $"Session {copies.Key}: the file {file} holds text that is not UTF-8, which loom cannot read."));
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException { InnerException: DecoderFallbackException })
                 {
                     if (since is null)
                     {
-                        // As for Claude Code, the length can place a session whose file cannot be opened.
+                        // As for Claude Code, the length can place a session whose file cannot be read.
                         try
                         {
                             answers.Add(SourcePoll.Ok(source, new Position(null, null, new FileInfo(file).Length, null).ToWatermark()));
@@ -235,23 +240,29 @@ public sealed class CodexSessionFeed : ISourceFeed
         // Classify new sessions even while they are being written so that an exec or sub-agent can be placed once.
         var (meta, problem) = await MetadataAsync(stream, cancellationToken).ConfigureAwait(false);
         var displayName = Words(meta.Cwd);
+        var ignored = IsIgnored(meta.Source);
+        var known = ignored || StringValue(meta.Source) is "cli" or "vscode";
+        var reached = new Position(problem is null && known ? meta.Source : null, meta.Version, end, lastOrdinal);
+        if (baseline)
+        {
+            return SourcePoll.Ok(source, reached.ToWatermark()) with { DisplayName = displayName };
+        }
+
         if (problem is not null)
         {
             return BadLine(source, sessionId, 0, problem, meta.Version, displayName);
         }
 
-        var ignored = IsIgnored(meta.Source);
-        // NOTE: a kind loom does not know gets no read position, in a baseline too: placed, it would drop out of get_status and be skipped once its kind is known; nothing of it was
-        // read, so reading it from its start then loses nothing.
-        if (!ignored && StringValue(meta.Source) is not ("cli" or "vscode"))
+        // NOTE: a session of a kind loom does not know that started after the baseline gets no read position: placed, it would
+        // be skipped once its kind is known; nothing of it was read, so reading it from its start then loses nothing.
+        if (!known)
         {
             return SourcePoll.Failed(source, SourceFailureKind.FormatNotUnderstood,
                 $"Session {sessionId} started by {KindName(meta.Source)} (originator {meta.Originator ?? "unknown"}, "
                 + $"Codex {meta.Version ?? "unknown"}), a kind loom does not read.") with { DisplayName = displayName };
         }
 
-        var reached = new Position(meta.Source, meta.Version, end, lastOrdinal);
-        if (baseline || ignored)
+        if (ignored)
         {
             return SourcePoll.Ok(source, reached.ToWatermark()) with { DisplayName = displayName };
         }

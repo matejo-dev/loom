@@ -43,14 +43,6 @@ public interface ISourceFeed
     SourceKey? MeansRecord => null;
 
     /// <summary>
-    /// Whether the feed's first read for a store reads the past of its sources: for
-    /// such a feed with no record in the store, the core makes the first read a <see cref="PollAsync"/> with no read
-    /// positions, committed as a baseline is, and asks for <see cref="BaselineAsync"/> only when the feed was switched off and
-    /// is on again. False, the default: the first read is the baseline.
-    /// </summary>
-    bool ReadsItsPast => false;
-
-    /// <summary>
     /// Reads what is new in every source of the feed since <paramref name="since"/>, the watermarks the core committed
     /// for the sources this feed reported before. A source absent from the answer has nothing new.
     /// </summary>
@@ -68,8 +60,7 @@ public interface ISourceFeed
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Where every source of the feed starts. Asked on the first read unless
-    /// <see cref="ReadsItsPast"/> is true, and when reading is switched on again.
+    /// Where every source of the feed starts. Asked on the feed's first read, and when reading is switched on again.
     /// The answer is committed as a poll's answer is. A session feed places existing sessions at their ends with
     /// no excerpts. A feed that answers with no positions reads its sources from their starts on the next poll.
     /// </summary>

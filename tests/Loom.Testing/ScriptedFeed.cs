@@ -36,9 +36,6 @@ public sealed class ScriptedFeed(string name = "scripted-feed", string? displayN
     /// <summary>The record of the source whose means the feed shares; by default none.</summary>
     public SourceKey? MeansRecord { get; init; }
 
-    /// <summary>Whether the feed's first read reads the past of its sources; by default not.</summary>
-    public bool ReadsItsPast { get; init; }
-
     /// <summary>The watermarks handed to each read, in order; a baseline is handed none.</summary>
     public IReadOnlyList<IReadOnlyDictionary<SourceKey, Watermark>> Polls
     {

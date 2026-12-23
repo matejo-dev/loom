@@ -576,18 +576,16 @@ public sealed class CodexSessionFeedTests : IDisposable
         Assert.Equal(Turn(At(0), "USER", "Run the tests, then I will open the PR.") + "\n\n" + Turn(At(2), "CODEX", "All 42 tests pass."), excerpt.Text);
     }
 
-    // ---- The first read reads the past ----
+    // ---- Where reading starts ----
 
     [Fact]
-    public void The_feed_reads_its_past_at_its_first_read() => Assert.True(Feed().ReadsItsPast);
-
-    [Fact]
-    public async Task A_poll_with_no_read_positions_reads_the_users_sessions_from_their_start_and_places_the_exec_ones()
+    public async Task A_session_started_after_the_baseline_is_read_from_its_start_and_an_exec_one_is_placed()
     {
         Conversation().Write();
         Session(OtherSessionId, cwd: "/work/payments").User(At(0), "I will open the payments ADR.").Write();
         ExecRun().Write();
 
+        // Neither has a read position: the baseline did not see them.
         var poll = await PollAsync();
 
         Assert.Equal(ConversationText, Assert.Single(Read(poll, ConversationId).Excerpts).Text);
@@ -624,6 +622,49 @@ public sealed class CodexSessionFeedTests : IDisposable
 
         Assert.Empty(Excerpts(next));
         Assert.DoesNotContain(next.Sources, s => s.Failure is not null);
+    }
+
+    // What loom cannot read at the baseline is old all the same: once it can, only what follows is new.
+    [Theory]
+    [InlineData("\"appServer\"", "paginated")]
+    [InlineData("\"vscode\"", "remote")]
+    public async Task A_session_loom_cannot_read_at_the_baseline_is_placed_then_named_at_each_poll_and_its_past_is_not_new_once_it_can(
+        string source, string historyMode)
+    {
+        Session(source: JsonNode.Parse(source), historyMode: historyMode).User(At(0), "OLD I will write the ADR.").Write();
+
+        var baseline = await BaselineAsync();
+
+        Assert.Null(Read(baseline, SessionId).Failure);
+        Assert.NotNull(Read(baseline, SessionId).Watermark);
+        var positions = After(baseline);
+        Assert.Equal(SourceFailureKind.FormatNotUnderstood, Read(await PollAsync(positions), SessionId).Failure?.Kind);
+
+        // The same session as a loom that can read it would find it: its past is not new, what follows is.
+        File.Delete(Session().FilePath);
+        var readable = Session().User(At(0), "OLD I will write the ADR.").Write();
+        Assert.Empty(Excerpts(await PollAsync(positions)));
+        readable.User(At(5), "NEW I will open the payments ADR.").Write();
+
+        var excerpt = Assert.Single(Excerpts(await PollAsync(positions)));
+        Assert.EndsWith(Turn(At(5), "USER", "NEW I will open the payments ADR."), excerpt.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_session_whose_last_line_is_not_utf8_is_placed_by_the_baseline()
+    {
+        var broken = Session().User(At(0), "OLD I will write the ADR.").Write();
+        var line = Encoding.UTF8.GetBytes("""{"timestamp":"XY","ordinal":99,"type":"event_msg","payload":{}}""");
+        var at = line.AsSpan().IndexOf("XY"u8);
+        line[at] = 0xC3;
+        line[at + 1] = 0x28;
+        File.AppendAllBytes(broken.FilePath, [.. line, (byte)'\n']);
+
+        var baseline = await BaselineAsync();
+
+        Assert.Null(Read(baseline, SessionId).Failure);
+        Assert.NotNull(Read(baseline, SessionId).Watermark);
+        Assert.Empty(Excerpts(await PollAsync(After(baseline))));
     }
 
     // ---- The folders ----

@@ -1948,7 +1948,7 @@ public sealed class LoomApp : IDisposable
     {
         // The references of open plans are read with the watermarks: which plans are open is the core's to know, which work
         // items are the user's is the feed's.
-        var (since, baselined, readPast, openPlanReferences) = await OneAtATime(() =>
+        var (since, baselined, openPlanReferences) = await OneAtATime(() =>
         {
             using var tx = _store.Begin();
             var watermarks = tx.Sources.List()
@@ -1956,22 +1956,16 @@ public sealed class LoomApp : IDisposable
                 .ToDictionary(r => r.Source, r => r.Watermark!.Value);
             var record = tx.Sources.Get(feed.Name);
             var switchedOff = record?.SwitchedOffAt is not null;
-            // A feed that was never read was never on, whatever the mark a switched-off start left on its record: only a
-            // feed read before, switched off and on again starts from its baseline (the
-            // mark alone lost the past of a feed off at its first start or listed while off).
-            var neverRead = watermarks.Count == 0 && record?.BaselinedAt is null;
             return (
                 watermarks,
                 !switchedOff && (watermarks.Count > 0 || record?.BaselinedAt is not null),
-                feed.ReadsItsPast && neverRead,
                 WatchedItems.OpenPlanReferences(tx.Plans.List(PlanStatus.Confirmed)));
         }, cancellationToken);
 
         FeedPoll poll;
         try
         {
-            // A feed that reads its past commits its first poll as a baseline.
-            poll = baselined || readPast
+            poll = baselined
                 ? await feed.PollAsync(since, openPlanReferences, cancellationToken)
                 : await feed.BaselineAsync(openPlanReferences, cancellationToken);
         }
