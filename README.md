@@ -14,6 +14,11 @@ decision it finds as a candidate. You confirm, edit or reject it from Claude Cod
 Windows tray; what you confirm becomes a plan with steps, reminders and the words it came from. loom only reads: it
 never posts, closes or changes anything in a shared system.
 
+**What leaves your machine:** the daemon and its database are local, the model is not. The text loom reads, such as
+session turns, review comments, chat messages and meeting transcripts, goes to the extraction provider you choose. The
+calendar, Teams, Fireflies and the Linear connector are read through Claude Code, whichever provider that is. A source
+you switch off, or never connect, is not read. A line you write down yourself is saved without calling a model.
+
 **Status:** a young personal project, used daily by its author. The daemon runs on Windows and Linux; the tray is
 Windows only. Each release comes with packages that need no .NET: see
 [docs/install.md](docs/install.md). The steps below build loom from source.
@@ -69,7 +74,7 @@ dotnet test --solution Loom.slnx
 
 Tests run on Microsoft Testing Platform (selected in `global.json`), hence `--solution`.
 
-On Windows, `Loom.Windows.slnx` is `Loom.slnx` plus the tray (`src/Loom.Shell.Windows`, net10.0-windows), which the Linux gate does not build:
+On Windows, `Loom.Windows.slnx` is `Loom.slnx` plus the tray (`src/Loom.Shell.Windows`, net10.0-windows), which the Linux gate compiles but does not run:
 
 ```
 dotnet build Loom.Windows.slnx
@@ -77,7 +82,7 @@ dotnet build Loom.Windows.slnx
 
 ## Gate
 
-Linux is the reference platform. The gate builds and tests inside the `mcr.microsoft.com/dotnet/sdk:10.0.403` container, on a copy of the repo:
+Linux is the reference platform. The gate builds and tests, and compiles the Windows tray, inside the `mcr.microsoft.com/dotnet/sdk:10.0.403` container, on a copy of the repo:
 
 ```
 pwsh scripts/gate.ps1      # Windows; starts Docker Desktop if needed
@@ -209,7 +214,7 @@ Each of these is set in the panel's *Settings*, which also describes each settin
 
 The transcript settings apply only while the calendar is read, since a meeting is watched from the calendar; `Transcripts:MissingDaysKept` applies without it too, to the missing transcripts kept from before.
 
-**Meetings.** A meeting's transcript, read from Teams or Fireflies, pasted (`add_transcript`) or given as a file (`add_transcript_file`: `.vtt`, `.docx` or a PDF with a text layer, at most 10 MB), is kept as passages, and the decisions taken in it are recorded with the words that state them. Only its text is kept, never the file. The *Meetings* tab, `list_meetings` and `get_meeting` list them; `delete_meeting` deletes one with its passages. The tab has two tabs of its own: *In memory*, with the search box and each meeting kept with its first three attendees and how many decisions it holds, whose texts a click opens; and *Missing*, with how many there are, each with its attendees, *Dismiss all*, which skips them all once confirmed, and the forms to paste a transcript or give its file. `search_meetings` finds passages by words, and `recall` answers a question about past meetings from the passages it finds, quoting them, or says that no meeting covers it.
+**Meetings.** A meeting's transcript, read from Teams or Fireflies, pasted (`add_transcript`) or given as a file (`add_transcript_file`: `.vtt`, `.docx` or a PDF with a text layer, at most 10 MB), is kept as passages, and the decisions taken in it are recorded with the words that state them. Only its text is kept, never the file. The *Meetings* tab, `list_meetings` and `get_meeting` list them; `delete_meeting` deletes one with its passages; its text can still be in the copies of the database (see [docs/install.md](docs/install.md), "Where your data is"). The tab has two tabs of its own: *In memory*, with the search box and each meeting kept with its first three attendees and how many decisions it holds, whose texts a click opens; and *Missing*, with how many there are, each with its attendees, *Dismiss all*, which skips them all once confirmed, and the forms to paste a transcript or give its file. `search_meetings` finds passages by words, and `recall` answers a question about past meetings from the passages it finds, quoting them, or says that no meeting covers it.
 
 **Suggestions.** Something you might want to track but did not commit to comes as a suggestion, in the *Suggestions* tab and `list_suggestions`: act on it by writing it down, or ignore it (`ignore_suggestion`).
 

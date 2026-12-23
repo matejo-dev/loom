@@ -11,4 +11,5 @@ accepted: a decision that changes gets a new record that supersedes the old one.
 | [0004](0004-sqlite-store.md) | One SQLite file per user, every row scoped to its owner | Accepted |
 | [0005](0005-pinned-models-and-evaluation.md) | Semantic operations on pinned models, measured on a corpus, confirmed by the user | Accepted |
 | [0006](0006-settings-store-and-file.md) | Settings in the store, `loom.json` as their copy and fallback | Accepted |
-| [0007](0007-gate-in-a-linux-container.md) | One gate, in a pinned Linux container, locally and in CI | Accepted |
+| [0007](0007-gate-in-a-linux-container.md) | One gate, in a pinned Linux container, locally and in CI | Accepted, amended by 0008 |
+| [0008](0008-tray-compiled-in-the-gate.md) | The gate compiles the Windows tray | Accepted |

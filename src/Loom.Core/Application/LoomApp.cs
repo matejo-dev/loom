@@ -1,6 +1,3 @@
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using Loom.Core.Answering;
 using Loom.Core.Calendar;
 using Loom.Core.Capturing;
@@ -70,10 +67,13 @@ public sealed class LoomApp : IDisposable
     // The reader of transcript files, or null for none.
     private readonly ITranscriptFiles? _transcriptFiles;
 
-    // The user's Teams chats, or null for none.
-    private readonly IChatSource? _chats;
+    private readonly ChatReader _chatReader;
     private readonly TimeProvider _time;
     private readonly LoomSettings _settings;
+    private readonly SourceFailures _sourceFailures;
+    private readonly CalendarReadState _calendarReadState;
+    private readonly ProviderCallRecorder _callRecorder;
+    private readonly MeetingIntake _meetingIntake;
 
     // The words of every feed and tracker registered, by the key of its own record, which a notice about the whole feed or
     // the tracker names: whoever mints a key supplies its words, so the core never spells one.
@@ -82,7 +82,7 @@ public sealed class LoomApp : IDisposable
     // The web pages the registered trackers and feeds write for what a card names.
     private readonly WebPages _pages;
 
-    private readonly SemaphoreSlim _oneAtATime = new(1, 1);
+    private readonly OneAtATimeSection _oneAtATime = new();
 
     // The excerpts whose LLM call is in progress. Added inside the one-at-a-time section, removed when the
     // analysis ends however it ends; in memory only, because one daemon serves the store.
@@ -95,12 +95,6 @@ public sealed class LoomApp : IDisposable
     // The next start of day after each successful team key refresh in this daemon run.
     private readonly Dictionary<string, DateTimeOffset> _nextTeamKeysRead = new(StringComparer.Ordinal);
 
-    // When the last read or probe of the calendar since the application was opened began, and whether it failed: with the
-    // last read the store holds, they say when the next read is due. In memory, so that a daemon
-    // started again reads at once.
-    private DateTimeOffset? _lastCalendarAttempt;
-    private bool _lastCalendarFailed;
-
     // The missing watches whose other source's check failed for another reason than the connector gone, made again at the
     // next polls until the meeting's end plus twice the grace period. Changed only
     // inside the one-at-a-time section; in memory, so that a daemon started again offers no other source for them.
@@ -111,9 +105,6 @@ public sealed class LoomApp : IDisposable
     // source, answer unknown, within the end plus twice the grace period); it changes the rule that a check answered
     // "not available" is not made again, so it is not made yet.
     private readonly HashSet<string> _checksAgain = new(StringComparer.Ordinal);
-
-    // The user as the chats' connector knows them, asked once per daemon run and never stored.
-    private ChatUser? _chatUser;
 
     private LoomApp(
         IOwnerStore store,
@@ -133,7 +124,6 @@ public sealed class LoomApp : IDisposable
         LoomSettings settings)
     {
         _transcriptFiles = transcriptFiles;
-        _chats = chats;
         _store = store;
         _extract = extract;
         _feeds = feeds;
@@ -147,6 +137,11 @@ public sealed class LoomApp : IDisposable
         _rewriteQuestion = rewriteQuestion;
         _time = time;
         _settings = settings;
+        _sourceFailures = new SourceFailures(settings);
+        _calendarReadState = new CalendarReadState(settings, _sourceFailures);
+        _callRecorder = new ProviderCallRecorder(store, time);
+        _chatReader = new ChatReader(chats, calendar, store, time, settings, _oneAtATime, _sourceFailures, _calendarReadState, _callRecorder);
+        _meetingIntake = new MeetingIntake(settings);
         _registeredWords = feeds.Select(f => (Key: f.Name, Words: f.DisplayName))
             .Concat(workTrackers.Select(t => (Key: new SourceKey(t.Id), Words: t.DisplayName)))
             .Concat(calendar is null ? [] : [(Key: calendar.Name, Words: calendar.DisplayName)])
@@ -195,7 +190,7 @@ public sealed class LoomApp : IDisposable
                 throw new LoomCommandException("The text is empty; there is nothing to analyse.");
             }
 
-            var hash = ContentHash(normalised);
+            var hash = ExcerptText.ContentHash(normalised);
             var source = new SourceKey("pasted:" + hash);
             var now = _time.GetUtcNow();
 
@@ -290,8 +285,8 @@ public sealed class LoomApp : IDisposable
             var meeting = new Meeting(
                 MeetingId.New(), named, start, end, [.. (attendees ?? []).Select(a => a.Trim()).Where(a => a.Length > 0)],
                 fileName is null ? MeetingOrigin.Pasted : MeetingOrigin.File, eventId, now);
-            var excerpt = AddMeeting(tx, meeting, passages, now)
-                ?? throw new LoomCommandException(AlreadyHeld(HeldMeeting(tx, meeting)!));
+            var excerpt = _meetingIntake.AddMeeting(tx, meeting, passages, now)
+                ?? throw new LoomCommandException(_meetingIntake.AlreadyHeld(MeetingIntake.HeldMeeting(tx, meeting)!));
             if (watch is not null)
             {
                 tx.TranscriptWatches.Update(TranscriptWatches.Closed(watch, TranscriptWatchState.Pasted, now, meeting.Id));
@@ -485,7 +480,7 @@ public sealed class LoomApp : IDisposable
 
             var words = SourceWords(other);
             var refusal = TranscriptSource(other) is not { } source ? $"loom reads no {words} transcripts here"
-                : (OnCalendarsConnector(other) ? _calendar is not { } calendar || ConnectorGone(tx, calendar.Name) : ConnectorGone(tx, source.Name))
+                : (OnCalendarsConnector(other) ? _calendar is not { } calendar || SourceFailures.ConnectorGone(tx, calendar.Name) : SourceFailures.ConnectorGone(tx, source.Name))
                     ? $"the {words} connector is not available now"
                 : watch.OtherAnswer == OtherSourceAnswer.None ? $"{words} does not hold this meeting"
                 : watch.OtherAnswer == OtherSourceAnswer.Unknown ? $"{words} has not said that it holds this meeting"
@@ -582,7 +577,7 @@ public sealed class LoomApp : IDisposable
 
         var (request, sent) = MeetingRecall.Request(question, search.Meetings);
         var outcome = await _answerRecall.AnswerAsync(request, cancellationToken);
-        await OneAtATime(() => RecordCalls(LlmOperation.AnswerRecall, outcome.Calls), CancellationToken.None);
+        await OneAtATime(() => _callRecorder.RecordCalls(LlmOperation.AnswerRecall, outcome.Calls), CancellationToken.None);
         if (outcome.Status != ExtractionStatus.Ok)
         {
             return new RecallAnswer(outcome.Status, null, [], search.Result, outcome.Detail, rewrite);
@@ -617,28 +612,14 @@ public sealed class LoomApp : IDisposable
         }
 
         var outcome = await _rewriteQuestion.RewriteAsync(new RewriteRequest(question, MeetingSearch.Languages), cancellationToken);
-        await OneAtATime(() => RecordCalls(LlmOperation.RewriteQuestion, outcome.Calls), CancellationToken.None);
+        await OneAtATime(() => _callRecorder.RecordCalls(LlmOperation.RewriteQuestion, outcome.Calls), CancellationToken.None);
         return outcome;
-    }
-
-    // Every call of an operation that serves no excerpt.
-    private bool RecordCalls(LlmOperation operation, IReadOnlyList<ProviderCall> calls)
-    {
-        using var tx = _store.Begin();
-        var now = _time.GetUtcNow();
-        foreach (var call in calls)
-        {
-            tx.ProviderCalls.Add(new ProviderCallRecord(null, now, operation, call));
-        }
-
-        tx.Commit();
-        return true;
     }
 
     // Captures, bindings, and poll reads serve no excerpt.
     private Task RecordTrackerCallsAsync(IReadOnlyList<ProviderCall> calls) => calls.Count == 0
         ? Task.CompletedTask
-        : OneAtATime(() => RecordCalls(LlmOperation.ReadLinear, calls), CancellationToken.None);
+        : OneAtATime(() => _callRecorder.RecordCalls(LlmOperation.ReadLinear, calls), CancellationToken.None);
 
     /// <summary>
     /// Deletes a meeting with its passages and decisions; a plan already made from it
@@ -1101,7 +1082,7 @@ public sealed class LoomApp : IDisposable
         var (people, events) = await OneAtATime(() =>
         {
             using var tx = _store.Begin();
-            var notAvailable = ConnectorGone(tx, calendar.Name);
+            var notAvailable = SourceFailures.ConnectorGone(tx, calendar.Name);
             return (tx.People.List(), notAvailable ? [] : tx.Calendar.Last()?.Events ?? []);
         }, cancellationToken);
 
@@ -1157,7 +1138,7 @@ public sealed class LoomApp : IDisposable
         // It is listed among the excerpts like any text loom holds, and it never leaves the store.
         var excerpt = new Excerpt(
             ExcerptId.New(), new SourceKey(PrivateItemSource + id), SourceKind.PastedText, _settings.InUserZone(now), PrivateItemContext,
-            text, ContentHash(text), ExcerptStatus.Analysed, null, now, null);
+            text, ExcerptText.ContentHash(text), ExcerptStatus.Analysed, null, now, null);
         var plan = new Plan(
             id, PlanStatus.Confirmed, excerpt.Id, excerpt.Source, excerpt.Timestamp, now, [step], [], PromptVersion: string.Empty,
             Edited: false, PresentedAt: null, Private: true);
@@ -1743,13 +1724,13 @@ public sealed class LoomApp : IDisposable
         {
             using var tx = _store.Begin();
             var now = _time.GetUtcNow();
-            if (now < MeetingHold.NextRead(_lastCalendarAttempt, _lastCalendarFailed, tx.Calendar.Last(), now, _settings))
+            if (now < _calendarReadState.NextRead(tx, now))
             {
                 return (false, false);
             }
 
-            _lastCalendarAttempt = now;
-            return (true, ConnectorGone(tx, calendar.Name));
+            _calendarReadState.Started(now);
+            return (true, SourceFailures.ConnectorGone(tx, calendar.Name));
         }, cancellationToken);
         if (!due)
         {
@@ -1789,115 +1770,12 @@ public sealed class LoomApp : IDisposable
     /// <returns>What the read did, for the daemon's log line; null when no read was made.</returns>
     public async Task<ChatsRead?> ReadChatsAsync(CancellationToken cancellationToken)
     {
-        if (_chats is not { } chats)
+        if (await _chatReader.ReadAsync(cancellationToken) is not { } result)
         {
             return null;
         }
 
-        var startedAt = _time.GetUtcNow();
-        var (calendarGone, ownGone, start, baselinedAt, watermarks) = await OneAtATime(() =>
-        {
-            using var tx = _store.Begin();
-            var record = tx.Sources.Get(chats.Name);
-            var kept = tx.Sources.List()
-                .Where(r => r.Feed == chats.Name && r.Source != chats.Name && ChatReading.LastOf(r.Watermark) is not null)
-                .ToDictionary(r => ChatReading.ChatIdOf(r.Source), r => ChatReading.LastOf(r.Watermark)!.Value, StringComparer.Ordinal);
-            return (
-                _calendar is { } calendar && ConnectorGone(tx, calendar.Name),
-                _calendar is null && record?.Failure is { } own && own.Kind.IsConnectorGone(),
-                record is { SwitchedOffAt: null } ? ChatReading.StartOf(record.Watermark) : null,
-                record?.BaselinedAt,
-                (IReadOnlyDictionary<string, long>)kept);
-        }, cancellationToken);
-
-        // The calendar's probe brings the connector back; with no calendar, the chats probe it themselves, and a probe
-        // that answers is followed by the read at once.
-        if (calendarGone)
-        {
-            return null;
-        }
-
-        if (ownGone && await chats.ProbeAsync(cancellationToken) is { } stillGone)
-        {
-            await OneAtATime(() => CommitChatsFailed(chats, stillGone with { Kind = SourceFailureKind.NotAvailable }, []), CancellationToken.None);
-            return null;
-        }
-
-        List<ProviderCall> calls = [];
-        if (_chatUser is null)
-        {
-            var me = await chats.GetMeAsync(cancellationToken);
-            calls.AddRange(me.Calls);
-            if (me.User is not { } user)
-            {
-                await OneAtATime(() => CommitChatsFailed(chats, me.Failure!, calls), CancellationToken.None);
-                return null;
-            }
-
-            _chatUser = user;
-        }
-
-        // Every page until one answers nothing: neither the tool's "more results" nor a short page marks the end.
-        var after = (start ?? startedAt) - ChatReading.SearchMargin;
-        List<ChatHit> hits = [];
-        var channelHits = 0;
-        for (var offset = 0; ; offset += ChatSearchPage.PageSize)
-        {
-            var page = await chats.SearchAsync(_chatUser.Mail, after, offset, cancellationToken);
-            calls.AddRange(page.Calls);
-            if (page.Failure is { } failed)
-            {
-                await OneAtATime(() => CommitChatsFailed(chats, failed, calls), CancellationToken.None);
-                return null;
-            }
-
-            if (page.Hits.Count == 0 && page.ChannelHits == 0)
-            {
-                break;
-            }
-
-            hits.AddRange(page.Hits);
-            channelHits += page.ChannelHits;
-        }
-
-        if (start is null)
-        {
-            await OneAtATime(() => CommitChatsStarted(chats, hits, startedAt, calls), CancellationToken.None);
-            return new ChatsRead(0, 0, 0, channelHits);
-        }
-
-        var news = ChatReading.News(hits, watermarks, baselinedAt);
-        await OneAtATime(() => RecordCalls(LlmOperation.ReadChats, calls), CancellationToken.None);
-
-        List<ChatNews> failedChats = [];
-        List<Excerpt> written = [];
-        SourceFailure? failure = null;
-        var read = 0;
-        foreach (var chat in news.Take(ChatReading.ChatsPerRead))
-        {
-            var answer = await chats.ReadChatAsync(chat.ChatUri, [.. chat.Hits.Select(h => h.MessageUri)], cancellationToken);
-            var excerpt = await OneAtATime(() => CommitChat(chats, _chatUser, chat, answer), CancellationToken.None);
-            read++;
-            if (answer.Failure is { } chatFailure)
-            {
-                failedChats.Add(chat);
-                failure ??= chatFailure;
-
-                // The connector gone stops the read: the chats left are read again, as the ones waiting are.
-                if (chatFailure.Kind.IsConnectorGone())
-                {
-                    failure = chatFailure;
-                    break;
-                }
-            }
-            else if (excerpt is not null)
-            {
-                written.Add(excerpt);
-            }
-        }
-
-        var waiting = news.Skip(read).ToList();
-        await OneAtATime(() => CommitChatsRead(chats, startedAt, [.. waiting, .. failedChats], failure), CancellationToken.None);
+        var (written, startedAt, read) = result;
 
         // Analysed at once, as a paste is, unless a poll claimed one meanwhile or has analysed it already.
         foreach (var excerpt in written)
@@ -1908,7 +1786,7 @@ public sealed class LoomApp : IDisposable
             }
         }
 
-        return new ChatsRead(read - failedChats.Count, waiting.Count, failedChats.Count, channelHits);
+        return read;
     }
 
     // ---- Queries ----
@@ -2111,7 +1989,7 @@ public sealed class LoomApp : IDisposable
 
     public void Dispose()
     {
-        // The semaphore needs no disposal: its wait handle is never created.
+        _oneAtATime.Dispose();
         _store.Dispose();
     }
 
@@ -2189,12 +2067,12 @@ public sealed class LoomApp : IDisposable
                 // which leaves its own count of failures as its own reads made it.
                 if (tx.Sources.Get(shared)?.Failure is not { } held || !held.Kind.IsConnectorGone())
                 {
-                    RecordFailure(tx, shared, shared, feedFailure, now, noticeAfter: 1);
+                    _sourceFailures.RecordFailure(tx, shared, shared, feedFailure, now, noticeAfter: 1);
                 }
             }
             else
             {
-                RecordFailure(tx, feed, feed, feedFailure, now);
+                _sourceFailures.RecordFailure(tx, feed, feed, feedFailure, now);
             }
         }
         else
@@ -2202,7 +2080,7 @@ public sealed class LoomApp : IDisposable
             // The feed answered through the means it shares: their absence recorded there is over.
             if (means is { } shared && tx.Sources.Get(shared) is { Failure: { } held } meansRecord && held.Kind.IsConnectorGone())
             {
-                Recovered(tx, meansRecord, now);
+                SourceFailures.Recovered(tx, meansRecord, now);
             }
 
             // The whole feed answered: a failure recorded for it is over. A baseline is recorded, and ends the switched-off
@@ -2210,21 +2088,21 @@ public sealed class LoomApp : IDisposable
             var record = tx.Sources.Get(feed) ?? new SourceRecord(feed, feed, null, null, 0, null);
             if (baseline || record.Failure is not null)
             {
-                Recovered(tx, record with { BaselinedAt = baseline ? now : record.BaselinedAt, SwitchedOffAt = baseline ? null : record.SwitchedOffAt }, now);
+                SourceFailures.Recovered(tx, record with { BaselinedAt = baseline ? now : record.BaselinedAt, SwitchedOffAt = baseline ? null : record.SwitchedOffAt }, now);
             }
 
             foreach (var read in poll.Sources)
             {
                 if (read.Failure is { } failure)
                 {
-                    RecordFailure(tx, read.Source, feed, failure, now, displayName: read.DisplayName);
+                    _sourceFailures.RecordFailure(tx, read.Source, feed, failure, now, displayName: read.DisplayName);
                     continue;
                 }
 
                 foreach (var text in read.Excerpts)
                 {
                     MentionMatching.Keep(tx, read.Source, text, now);
-                    var hash = ContentHash(text.Text);
+                    var hash = ExcerptText.ContentHash(text.Text);
                     if (tx.Excerpts.Find(read.Source, hash) is null)
                     {
                         tx.Excerpts.Insert(new Excerpt(
@@ -2236,7 +2114,7 @@ public sealed class LoomApp : IDisposable
 
                 // The words of a read that names the source replace those kept; a read that cannot name it keeps them.
                 var before = tx.Sources.Get(read.Source) ?? new SourceRecord(read.Source, feed, null, null, 0, null);
-                Recovered(tx, before with { Watermark = read.Watermark, DisplayName = read.DisplayName ?? before.DisplayName }, now);
+                SourceFailures.Recovered(tx, before with { Watermark = read.Watermark, DisplayName = read.DisplayName ?? before.DisplayName }, now);
             }
         }
 
@@ -2259,54 +2137,6 @@ public sealed class LoomApp : IDisposable
             tx.Decisions.Insert(DueSteps.YesOrNo(DecisionKind.MarkStepDone, plan.Id, step.Id, null, now));
         }
     }
-
-    // The watermark stays where it was, so the next poll reads the same content again; so does a feed's baseline. The
-    // failure that reaches the notice threshold opens one notice, unless one was opened since the first of these
-    // consecutive failures, answered or not: the user is told once per run of failures. The words a
-    // failing read still gives for its source replace those kept, as a successful read's do.
-    private void RecordFailure(
-        IStoreTransaction tx,
-        SourceKey source,
-        SourceKey feed,
-        SourceFailure failure,
-        DateTimeOffset now,
-        DecisionKind notice = DecisionKind.SourceUnreachable,
-        string? displayName = null,
-        int? noticeAfter = null)
-    {
-        var before = tx.Sources.Get(source);
-        var failures = (before?.ConsecutiveFailures ?? 0) + 1;
-        var since = before?.FailingSince ?? now;
-        tx.Sources.Save(new SourceRecord(
-            source, feed, before?.Watermark, failure, failures, now, before?.BaselinedAt, since, displayName ?? before?.DisplayName, before?.SwitchedOffAt));
-        if (failures >= (noticeAfter ?? _settings.NoticeAfterFailures) && !tx.Decisions.List().Any(d => d.Source == source && d.OpenedAt >= since))
-        {
-            tx.Decisions.Insert(new Decision(
-                DecisionId.New(), notice, null, [], null, [], DecisionDisposition.Open, now, null, null, null, [], Source: source));
-        }
-    }
-
-    // A read that succeeded: the record keeps no failure, and the notice still live about it, if any, is withdrawn.
-    private static void Recovered(IStoreTransaction tx, SourceRecord record, DateTimeOffset now)
-    {
-        if (record.Failure is not null)
-        {
-            foreach (var notice in tx.Decisions.List().Where(d => d.Source == record.Source && DueSteps.Live(d)))
-            {
-                _ = tx.Decisions.Update(notice with { Disposition = DecisionDisposition.Withdrawn, WithdrawnAt = now }, notice.Disposition);
-            }
-        }
-
-        tx.Sources.Save(record with
-        {
-            Failure = null,
-            ConsecutiveFailures = 0,
-            LastFailedAt = null,
-            FailingSince = null,
-        });
-    }
-
-    private static string ContentHash(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 
     // ---- Analysis ----
 
@@ -2475,7 +2305,7 @@ public sealed class LoomApp : IDisposable
                 after = excerpt with { Status = ExcerptStatus.Pending, Detail = Detail(outcome) };
                 if (poll is { } startedAt && !(tx.Sources.Get(ProviderSource)?.LastFailedAt >= startedAt))
                 {
-                    RecordFailure(
+                    _sourceFailures.RecordFailure(
                         tx, ProviderSource, ProviderSource, new SourceFailure(SourceFailureKind.Unreachable, after.Detail), now,
                         DecisionKind.ProviderUnavailable);
                 }
@@ -2491,7 +2321,7 @@ public sealed class LoomApp : IDisposable
         // Any answer from the provider, bad output included, ends its failures.
         if (outcome.Status != ExtractionStatus.Unavailable && tx.Sources.Get(ProviderSource) is { Failure: not null } failing)
         {
-            Recovered(tx, failing, now);
+            SourceFailures.Recovered(tx, failing, now);
         }
 
         // Every call the outcome cost, in the transaction that records what the outcome changed, so that a call is counted
@@ -2574,14 +2404,14 @@ public sealed class LoomApp : IDisposable
         {
             if (poll is { } startedAt && !(tx.Sources.Get(ProviderSource)?.LastFailedAt >= startedAt))
             {
-                RecordFailure(
+                _sourceFailures.RecordFailure(
                     tx, ProviderSource, ProviderSource, new SourceFailure(SourceFailureKind.Unreachable, $"{outcome.Status}: {outcome.Detail}"), now,
                     DecisionKind.ProviderUnavailable);
             }
         }
         else if (tx.Sources.Get(ProviderSource) is { Failure: not null } failing)
         {
-            Recovered(tx, failing, now);
+            SourceFailures.Recovered(tx, failing, now);
         }
 
         // Every call, with no excerpt, in the transaction that records what its outcome changed.
@@ -2651,43 +2481,6 @@ public sealed class LoomApp : IDisposable
     // Why the text of a meeting's excerpt is gone and it was not analysed.
     private const string MeetingDeleted = "its meeting was deleted before its analysis";
 
-    // The subject-and-start half of the same meeting: the same subject, ignoring case and outer
-    // spaces, and the same start, as an instant whatever its offset. The calendar event's half is HeldMeeting's.
-    private static bool SameMeeting(Meeting held, string subject, DateTimeOffset start) =>
-        string.Equals(held.Subject.Trim(), subject, StringComparison.OrdinalIgnoreCase) && held.Start == start;
-
-    // The meeting loom already holds that is the same as this one: the one of
-    // the same calendar event, or else the one of the same subject and start; null for none.
-    private static Meeting? HeldMeeting(IStoreTransaction tx, Meeting meeting)
-    {
-        var held = tx.Meetings.List();
-        return held.FirstOrDefault(m => meeting.EventId is { } eventId && string.Equals(m.EventId, eventId, StringComparison.Ordinal))
-            ?? held.FirstOrDefault(m => SameMeeting(m, meeting.Subject, meeting.Start));
-    }
-
-    // Meeting memory's one way in, for a transcript pasted and for one read from Teams: the meeting with its passages, and the excerpt the extraction reads, pending, timed at the meeting's
-    // end in the user's zone so that "tomorrow" is the day after the meeting. Null, with nothing kept, when loom already holds
-    // the same meeting, so that it never doubles its passages or its candidate.
-    private Excerpt? AddMeeting(IStoreTransaction tx, Meeting meeting, IReadOnlyList<Passage> passages, DateTimeOffset now)
-    {
-        if (HeldMeeting(tx, meeting) is not null)
-        {
-            return null;
-        }
-
-        var input = MeetingInput.Write(meeting.Subject, _settings.InUserZone(meeting.Start), meeting.Attendees, passages);
-        var excerpt = new Excerpt(
-            ExcerptId.New(), MeetingSource.Of(meeting.Id), SourceKind.Transcript, _settings.InUserZone(meeting.End ?? meeting.Start),
-            MeetingContext(meeting), input, ContentHash(input), ExcerptStatus.Pending, null, now, null);
-        tx.Meetings.Insert(meeting, passages);
-        tx.Excerpts.Insert(excerpt);
-        return excerpt;
-    }
-
-    private string AlreadyHeld(Meeting held) =>
-        $"loom already holds this meeting, {held.Id} (\"{held.Subject}\", {FlyoutBuilder.When(held.Start, _settings)}). "
-        + "Delete it with delete_meeting to give it again.";
-
     // The watch a transcript pasted with its event answers: refused, with nothing
     // kept or sent, for the event of a meeting loom holds (with that meeting's id), for an event loom does not watch, and for
     // a watch already answered or ended; a watch waiting or missing is answered by the paste.
@@ -2695,7 +2488,7 @@ public sealed class LoomApp : IDisposable
     {
         if (tx.Meetings.List().FirstOrDefault(m => string.Equals(m.EventId, eventId, StringComparison.Ordinal)) is { } held)
         {
-            throw new LoomCommandException(AlreadyHeld(held));
+            throw new LoomCommandException(_meetingIntake.AlreadyHeld(held));
         }
 
         var watch = tx.TranscriptWatches.Get(eventId) ?? throw new LoomCommandException(NotWatched(eventId));
@@ -2724,10 +2517,6 @@ public sealed class LoomApp : IDisposable
         TranscriptWatchState.Cancelled => "the meeting was cancelled",
         _ => watch.State.ToString(),
     };
-
-    // What a meeting's excerpt says it is, sent to the extraction as its context and shown as the source line of the candidate
-    // made from it: the meeting's subject and start, as the cards write a time.
-    private string MeetingContext(Meeting meeting) => $"meeting \"{meeting.Subject}\", {FlyoutBuilder.When(meeting.Start, _settings)}";
 
     private static MeetingSummary Summary(IStoreTransaction tx, Meeting meeting) => new(
         meeting.Id, meeting.Subject, meeting.Start, meeting.End, meeting.Attendees, meeting.Origin, tx.Meetings.PassageCount(meeting.Id),
@@ -2834,11 +2623,11 @@ public sealed class LoomApp : IDisposable
             var record = new SourceKey(read.Tracker.Id);
             if (read.Failure is { } failure)
             {
-                RecordFailure(tx, record, record, failure, now, noticeAfter: failure.Kind.IsConnectorGone() ? 1 : null);
+                _sourceFailures.RecordFailure(tx, record, record, failure, now, noticeAfter: failure.Kind.IsConnectorGone() ? 1 : null);
             }
             else if (tx.Sources.Get(record) is { Failure: not null } failing)
             {
-                Recovered(tx, failing, now);
+                SourceFailures.Recovered(tx, failing, now);
             }
 
             if (read.TeamKeys is { Failure: null } keys)
@@ -3001,11 +2790,11 @@ public sealed class LoomApp : IDisposable
     {
         using var tx = _store.Begin();
         var now = _time.GetUtcNow();
-        _lastCalendarFailed = read.Failure is not null;
+        _calendarReadState.Finished(read);
         if (read.Failure is { } failed)
         {
             var failure = window is null ? failed with { Kind = SourceFailureKind.NotAvailable } : failed;
-            RecordFailure(tx, calendar.Name, calendar.Name, failure, now, noticeAfter: failure.Kind.IsConnectorGone() ? 1 : null);
+            _sourceFailures.RecordFailure(tx, calendar.Name, calendar.Name, failure, now, noticeAfter: failure.Kind.IsConnectorGone() ? 1 : null);
         }
         else if (window is { } covered)
         {
@@ -3018,7 +2807,7 @@ public sealed class LoomApp : IDisposable
             }
 
             tx.Calendar.Replace(new CalendarSnapshot(now, covered.From, covered.Until, [.. read.Events.OrderBy(e => e.Start)]));
-            Recovered(tx, tx.Sources.Get(calendar.Name) ?? new SourceRecord(calendar.Name, calendar.Name, null, null, 0, null), now);
+            SourceFailures.Recovered(tx, tx.Sources.Get(calendar.Name) ?? new SourceRecord(calendar.Name, calendar.Name, null, null, 0, null), now);
             FollowMeetings(tx, read.Events, covered, now);
             FollowWatches(tx, read.Events, covered, now);
         }
@@ -3136,7 +2925,7 @@ public sealed class LoomApp : IDisposable
         }
 
         OpenEndedWatches(tx, firstStart, startedAt, _time.GetUtcNow());
-        var calendarGone = ConnectorGone(tx, calendar.Name);
+        var calendarGone = SourceFailures.ConnectorGone(tx, calendar.Name);
         var watches = tx.TranscriptWatches.List();
         List<TranscriptWatch> due =
         [
@@ -3193,11 +2982,11 @@ public sealed class LoomApp : IDisposable
 
         if (read.Failure is { } failed)
         {
-            RecordFailure(tx, source.Name, source.Name, failed, now, noticeAfter: failed.Kind == SourceFailureKind.NotReadOnly ? 1 : null);
+            _sourceFailures.RecordFailure(tx, source.Name, source.Name, failed, now, noticeAfter: failed.Kind == SourceFailureKind.NotReadOnly ? 1 : null);
         }
         else
         {
-            Recovered(tx, tx.Sources.Get(source.Name) ?? new SourceRecord(source.Name, source.Name, null, null, 0, null), now);
+            SourceFailures.Recovered(tx, tx.Sources.Get(source.Name) ?? new SourceRecord(source.Name, source.Name, null, null, 0, null), now);
         }
 
         if (watch is not null)
@@ -3272,12 +3061,12 @@ public sealed class LoomApp : IDisposable
         }
         else if (check.Failure is { } failed)
         {
-            RecordFailure(tx, source.Name, source.Name, failed, now);
+            _sourceFailures.RecordFailure(tx, source.Name, source.Name, failed, now);
             _checksAgain.Add(eventId);
         }
         else
         {
-            Recovered(tx, tx.Sources.Get(source.Name) ?? new SourceRecord(source.Name, source.Name, null, null, 0, null), now);
+            SourceFailures.Recovered(tx, tx.Sources.Get(source.Name) ?? new SourceRecord(source.Name, source.Name, null, null, 0, null), now);
             if (tx.TranscriptWatches.Get(eventId) is { State: TranscriptWatchState.Missing, MovedAt: null } watch && watch.OtherAnswer != check.Answer)
             {
                 tx.TranscriptWatches.Update(watch with { OtherAnswer = check.Answer });
@@ -3297,12 +3086,11 @@ public sealed class LoomApp : IDisposable
     {
         if (OnCalendarsConnector(service))
         {
-            _lastCalendarFailed = true;
-            RecordFailure(tx, calendar.Name, calendar.Name, gone, now, noticeAfter: 1);
+            _calendarReadState.ConnectorFoundGone(tx, calendar, gone, now);
         }
         else if (!(asOther && gone.Kind == SourceFailureKind.NotAvailable))
         {
-            RecordFailure(tx, source.Name, source.Name, gone, now, noticeAfter: 1);
+            _sourceFailures.RecordFailure(tx, source.Name, source.Name, gone, now, noticeAfter: 1);
         }
     }
 
@@ -3318,13 +3106,9 @@ public sealed class LoomApp : IDisposable
 
         var tried = TranscriptWatches.Tried(watch, TranscriptReadOutcome.Found, now, _settings.TranscriptGrace, _settings.WhenTranscriptMissing, otherOpen);
         var meeting = TranscriptWatches.Meeting(watch, now);
-        var kept = AddMeeting(tx, meeting, passages, now) is null ? HeldMeeting(tx, meeting)!.Id : meeting.Id;
+        var kept = _meetingIntake.AddMeeting(tx, meeting, passages, now) is null ? MeetingIntake.HeldMeeting(tx, meeting)!.Id : meeting.Id;
         return TranscriptWatches.Closed(tried, TranscriptWatchState.Found, now, kept);
     }
-
-    // Whether a source's record says its connector is gone.
-    private static bool ConnectorGone(IStoreTransaction tx, SourceKey source) =>
-        tx.Sources.Get(source)?.Failure is { } failure && failure.Kind.IsConnectorGone();
 
     // Every waiting watch follows what a read of the calendar says of its meeting: moved, it waits for the new end; cancelled, or gone from a read covering its start, it ends with no notice.
     private static void FollowWatches(IStoreTransaction tx, IReadOnlyList<CalendarEvent> events, (DateTimeOffset From, DateTimeOffset Until) window, DateTimeOffset now)
@@ -3338,146 +3122,6 @@ public sealed class LoomApp : IDisposable
             }
         }
     }
-
-    // ---- Teams chats ----
-
-    // A read that failed before any chat was read: its calls recorded, nothing moved, the failure counted.
-    private bool CommitChatsFailed(IChatSource chats, SourceFailure failure, IReadOnlyList<ProviderCall> calls)
-    {
-        using var tx = _store.Begin();
-        var now = _time.GetUtcNow();
-        AddChatCalls(tx, calls, now);
-        ChatsFailed(tx, chats, failure, now);
-        tx.Commit();
-        return true;
-    }
-
-    // The connector gone is an answer, not a hiccup, so it raises its notice at once: on the calendar's record
-    // while the calendar is read, whose probe then brings the chats back, else on the chats' own. Any other
-    // failure counts on the chats' record, its notice after three reads in a row.
-    private void ChatsFailed(IStoreTransaction tx, IChatSource chats, SourceFailure failure, DateTimeOffset now)
-    {
-        if (!failure.Kind.IsConnectorGone())
-        {
-            RecordFailure(tx, chats.Name, chats.Name, failure, now);
-        }
-        else if (_calendar is { } calendar)
-        {
-            _lastCalendarFailed = true;
-            RecordFailure(tx, calendar.Name, calendar.Name, failure, now, noticeAfter: 1);
-        }
-        else
-        {
-            RecordFailure(tx, chats.Name, chats.Name, failure, now, noticeAfter: 1);
-        }
-    }
-
-    // The first read, and the first after a switch-off: every chat found starts at its newest message,
-    // none is read, and the chats' search starts from this read.
-    private bool CommitChatsStarted(IChatSource chats, IReadOnlyList<ChatHit> hits, DateTimeOffset startedAt, IReadOnlyList<ProviderCall> calls)
-    {
-        using var tx = _store.Begin();
-        var now = _time.GetUtcNow();
-        AddChatCalls(tx, calls, now);
-        foreach (var chat in hits.GroupBy(h => h.ChatId, StringComparer.Ordinal))
-        {
-            var key = ChatReading.Key(chat.Key);
-            var before = tx.Sources.Get(key) ?? new SourceRecord(key, chats.Name, null, null, 0, null);
-            var newest = chat.Max(h => h.Id);
-            if (!(ChatReading.LastOf(before.Watermark) >= newest))
-            {
-                tx.Sources.Save(before with { Watermark = ChatReading.Last(newest) });
-            }
-        }
-
-        var record = tx.Sources.Get(chats.Name) ?? new SourceRecord(chats.Name, chats.Name, null, null, 0, null);
-        // The start of this reading of the chats: a message of the user sent before it is never new.
-        Recovered(tx, record with { Watermark = ChatReading.Start(startedAt), BaselinedAt = startedAt, SwitchedOffAt = null }, now);
-        tx.Commit();
-        return true;
-    }
-
-    // One chat call's answer: its call recorded; read, the chat's excerpt written from its listing and its
-    // new messages, unless the same excerpt is already held, and its watermark moved to the user's last message in it. A chat
-    // whose call failed keeps its watermark, and nothing else changes. Returns the excerpt written, if any.
-    private Excerpt? CommitChat(IChatSource chats, ChatUser user, ChatNews chat, ChatRead answer)
-    {
-        using var tx = _store.Begin();
-        var now = _time.GetUtcNow();
-        AddChatCalls(tx, answer.Calls, now);
-        if (answer.Failure is not null)
-        {
-            tx.Commit();
-            return null;
-        }
-
-        var key = ChatReading.Key(chat.ChatId);
-        var before = tx.Sources.Get(key) ?? new SourceRecord(key, chats.Name, null, null, 0, null);
-        Excerpt? written = null;
-
-        // The user's messages the search has not found yet are new too, as their preview.
-        var news = chat.Hits.Select(h => h.Id)
-            .Concat(ChatReading.Unsearched(
-                answer.Listing, writer => IsChatUser(writer, user), ChatReading.LastOf(before.Watermark), tx.Sources.Get(chats.Name)?.BaselinedAt))
-            .ToHashSet();
-        var lines = ChatReading.Lines(answer.Listing, answer.Messages, news, _settings.InUserZone);
-        if (lines.Count > 0)
-        {
-            var text = ChatInput.Write(lines);
-            // Same words at the same time of day can be different messages.
-            var ids = string.Join(',', news.Order().Select(id => id.ToString(CultureInfo.InvariantCulture)));
-            var hash = ContentHash(ids + "\n" + text);
-            if (tx.Excerpts.Find(key, hash) is null)
-            {
-                var name = ChatReading.Name(chat.ChatId, answer.Listing, writer => IsChatUser(writer, user), tx.Calendar.Last());
-                written = new Excerpt(
-                    ExcerptId.New(), key, SourceKind.Chat, lines.Last(l => l.New).Time, name, text, hash, ExcerptStatus.Pending, null, now, null);
-                tx.Excerpts.Insert(written);
-            }
-        }
-
-        tx.Sources.Save(before with { Watermark = ChatReading.Last(news.Max()) });
-        tx.Commit();
-        return written;
-    }
-
-    // The end of a read: the chats' search starts next from the oldest new message of a chat left waiting by
-    // the cap or whose call failed, so that none is lost, else from this read; one failure counted for the read whatever
-    // the number of chats that failed, and a read with none ends the failures and withdraws their notice.
-    private bool CommitChatsRead(IChatSource chats, DateTimeOffset startedAt, IReadOnlyList<ChatNews> left, SourceFailure? failure)
-    {
-        using var tx = _store.Begin();
-        var now = _time.GetUtcNow();
-        var start = left.Count > 0 ? left.Min(c => c.Oldest) : startedAt;
-        var record = (tx.Sources.Get(chats.Name) ?? new SourceRecord(chats.Name, chats.Name, null, null, 0, null)) with { Watermark = ChatReading.Start(start) };
-        tx.Sources.Save(record);
-        if (failure is not null)
-        {
-            ChatsFailed(tx, chats, failure, now);
-        }
-        else
-        {
-            Recovered(tx, record, now);
-        }
-
-        tx.Commit();
-        return true;
-    }
-
-    // Every call of a chat read, with no excerpt.
-    private static void AddChatCalls(IStoreTransaction tx, IEnumerable<ProviderCall> calls, DateTimeOffset now)
-    {
-        foreach (var call in calls)
-        {
-            tx.ProviderCalls.Add(new ProviderCallRecord(null, now, LlmOperation.ReadChats, call));
-        }
-    }
-
-    // A writer of a chat's listing who is the user: by the name the connector gives the user, or the name loom knows, each
-    // given name first, since Teams writes "Surname, Name".
-    private bool IsChatUser(string writer, ChatUser user) =>
-        string.Equals(ChatReading.Person(writer), ChatReading.Person(user.DisplayName), StringComparison.OrdinalIgnoreCase)
-        || string.Equals(ChatReading.Person(writer), ChatReading.Person(_settings.UserName), StringComparison.OrdinalIgnoreCase);
 
     // The reads for a person: one per step whose line waits on a meeting
     // with someone no event of today showed, from now to seven days ahead, through the connector's attendee filter, outside
@@ -3503,7 +3147,7 @@ public sealed class LoomApp : IDisposable
     private List<(StepId Step, string Filter)> MeetingsToFind(ICalendarSource calendar)
     {
         using var tx = _store.Begin();
-        if (ConnectorGone(tx, calendar.Name))
+        if (SourceFailures.ConnectorGone(tx, calendar.Name))
         {
             return [];
         }
@@ -3544,13 +3188,13 @@ public sealed class LoomApp : IDisposable
 
         if (read.Failure is { } failure)
         {
-            RecordFailure(tx, calendar.Name, calendar.Name, failure, now, noticeAfter: failure.Kind.IsConnectorGone() ? 1 : null);
+            _sourceFailures.RecordFailure(tx, calendar.Name, calendar.Name, failure, now, noticeAfter: failure.Kind.IsConnectorGone() ? 1 : null);
         }
         else
         {
             if (tx.Sources.Get(calendar.Name) is { Failure: not null } failing)
             {
-                Recovered(tx, failing, now);
+                SourceFailures.Recovered(tx, failing, now);
             }
 
             if (tx.Plans.OfStep(stepId) is { Status: PlanStatus.Confirmed } plan
@@ -3625,18 +3269,8 @@ public sealed class LoomApp : IDisposable
 
     // ---- One at a time ----
 
-    private async Task<T> OneAtATime<T>(Func<T> body, CancellationToken cancellationToken)
-    {
-        await _oneAtATime.WaitAsync(cancellationToken);
-        try
-        {
-            return body();
-        }
-        finally
-        {
-            _oneAtATime.Release();
-        }
-    }
+    private Task<T> OneAtATime<T>(Func<T> body, CancellationToken cancellationToken) =>
+        _oneAtATime.RunAsync(body, cancellationToken);
 }
 
 /// <summary>The ports the application is opened with.</summary>
