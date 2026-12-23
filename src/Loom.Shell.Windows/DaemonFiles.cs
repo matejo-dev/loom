@@ -8,7 +8,7 @@ namespace Loom.Shell.Windows;
 
 /// <summary>
 /// Reads where the daemon answers and its local API token from the files the daemon itself reads and writes, by the
-/// daemon's rules (Loom.Host's <c>LoomPaths</c>, <c>LocalApiToken</c> and <c>Program</c>; README "Token and folders"):
+/// daemon's rules (Loom.Host's <c>LoomPaths</c>, <c>LocalApiToken</c> and <c>Program</c>; docs/configuration.md, "Folders and the local token"):
 /// the configuration folder is <c>LOOM_CONFIG_DIR</c>, else <c>ApplicationData/loom</c>; the token is
 /// <c>LocalApiToken</c> in its <c>secrets.json</c>; the port is <c>LOOM_PORT</c>, else <c>Port</c> in its
 /// <c>loom.json</c>, else 47821. The token is read, never written, logged or shown. The daemon's executable, which the tray
@@ -36,7 +36,7 @@ internal static class DaemonFiles
     /// <summary>
     /// The daemon's executable: <c>LOOM_DAEMONPATH</c>, else <c>DaemonPath</c> in <c>loom.json</c> (environment variables in it
     /// such as <c>%LOCALAPPDATA%</c> are expanded), else <c>Loom.Host.exe</c> in the <c>loom</c> folder beside the tray's own
-    /// folder: <c>%LOCALAPPDATA%\Programs\loom</c> beside <c>%LOCALAPPDATA%\Programs\loom-tray</c>, as the README publishes them.
+    /// folder: <c>%LOCALAPPDATA%\Programs\loom</c> beside <c>%LOCALAPPDATA%\Programs\loom-tray</c>, as the packages lay them out.
     /// </summary>
     public static string DaemonPath()
     {

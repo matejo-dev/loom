@@ -19,4 +19,4 @@
 - [ ] The gate is green on Linux
 - [ ] Sources stay read-only: every new call to a shared system only reads
 - [ ] Only invented data in fixtures, recordings and corpus cases: no real names, messages, transcripts or tokens
-- [ ] README and ADRs updated, or not affected
+- [ ] README, `docs/` and ADRs updated, or not affected

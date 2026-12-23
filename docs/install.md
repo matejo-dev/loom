@@ -10,7 +10,7 @@ You need:
   desktop installation already has; on a minimal one, `apt install libssl3 ca-certificates` or its equivalent. Alpine
   and other musl distributions are not supported.
 - **A provider for the extraction**: Claude Code, installed and logged in, for `ClaudeSubscription`, as below, or one of
-  the others in the README, under "Configuration".
+  the others in [configuration.md](configuration.md#the-extractions-provider).
 
 Download the package for your system and `SHA256SUMS` from the
 [Releases page](https://github.com/matejo-dev/loom/releases), into the same folder. The commands below are for version
@@ -73,8 +73,8 @@ choice, and loom can then only be built from source.
 ## What setup does
 
 `setup` asks your name, as it appears in your sources, and the extraction provider (press Enter for your Claude
-subscription, which needs Claude Code installed and logged in; the others need a key, see the README, under
-"Configuration"). Then it:
+subscription, which needs Claude Code installed and logged in; the others need a key, see
+[configuration.md](configuration.md#the-extractions-provider)). Then it:
 
 - on the first setup, makes loom start when you log in: on Windows the tray, in your `Run` key; on Linux the link
   `~/.local/bin/loom`, the systemd user service `loom` and the entry among your applications. A later run, an update
@@ -113,9 +113,9 @@ which loom reads only when it starts: after a change, restart loom (on Windows, 
 | Source | What loom reads | What you need | Where you set it |
 |---|---|---|---|
 | Claude Code sessions | Your messages and Claude's text replies | Nothing | *Settings*: `Sources:ClaudeCode:Enabled`, `Sources:ClaudeCode:ProjectsFolders` (for Claude Code in WSL, for example) |
-| Codex sessions | Your typed text and Codex's replies | Nothing | *Settings*: `Sources:Codex:Enabled`, `Sources:Codex:SessionsFolders` |
+| Codex sessions | Your typed text and Codex's replies, [the sessions already there included](sources.md#codex-sessions) | Nothing | *Settings*: `Sources:Codex:Enabled`, `Sources:Codex:SessionsFolders` |
 | Azure DevOps | Pull requests you created or review, and work items assigned to you or created by you | A personal access token for the organisation with Code (Read) and Work Items (Read) | *Settings*: the organisation (`Sources:Ado:Organization`). `secrets.json`: `AdoPat` |
-| GitHub | Pull requests you created, review or were asked to review; issues and pull requests that a step names | One fine-grained token per owner (organisation or user), resource owner that owner, with Pull requests, Issues and Metadata (Read) | *Settings*: the owners (`Sources:GitHub:Organizations`). `secrets.json`: `"GitHubTokens": { "<owner>": "github_pat_..." }` |
+| GitHub | Pull requests you created, review or were asked to review; open issues assigned to you or created by you; issues and pull requests that a step names | One fine-grained token per owner (organisation or user), resource owner that owner, with Pull requests, Issues and Metadata (Read) | *Settings*: the owners (`Sources:GitHub:Organizations`). `secrets.json`: `"GitHubTokens": { "<owner>": "github_pat_..." }` |
 | Linear, with a key | Issues assigned to you or created by you, and those a plan names | A personal API key with only the Read permission | *Settings*: Linear route `key`, Linear workspace. `secrets.json`: `LinearApiKey` |
 | Linear, with the connector | The same issues | The Linear connector in Claude Code (below) | *Settings*: Linear route `connector`, Linear workspace |
 | Outlook calendar | Today's events, to hold flyouts during your meetings and to watch each meeting for its transcript | The Microsoft 365 connector in Claude Code (below) | *Settings*: `Calendar:ReadEveryMinutes` (`30` by default; `0`: never read) |
@@ -134,7 +134,8 @@ Enterprise plan an Owner may have to add the connector for the organisation firs
 has. Without the connector, loom tells you once and keeps running without that source; once Claude Code has the
 connector, loom reads the source again by itself.
 
-Each source's details, and the other settings, are in the README, under "Configuration" and "More sources".
+What loom reads of each source, and from when, is in [sources.md](sources.md); the other settings are in
+[configuration.md](configuration.md).
 
 ## Where your data is
 
