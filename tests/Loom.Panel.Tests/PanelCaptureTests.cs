@@ -56,6 +56,7 @@ public sealed class PanelCaptureTests(Chromium chromium) : IClassFixture<Chromiu
         await Expect(PanelPage.Button(panel.Page.Locator("#capture"), "This afternoon")).ToBeVisibleAsync();
         await Expect(PanelPage.Button(panel.Page.Locator("#capture"), "In a week")).ToBeVisibleAsync();
 
+        await panel.StopClockAsync();
         await Box(panel).PressAsync("Enter");
 
         await Expect(Saved(panel)).ToContainTextAsync("✓ Saved: reminds you Thu 5 Nov, 10:00");
@@ -78,6 +79,7 @@ public sealed class PanelCaptureTests(Chromium chromium) : IClassFixture<Chromiu
         await using var panel = await PanelPage.OpenAsync(chromium, daemon);
         await panel.SignInAsync(daemon.Token);
         await TypeAsync(panel, "Comprare il latte");
+        await panel.StopClockAsync();
         await Box(panel).PressAsync("Enter");
         await Expect(Saved(panel)).ToContainTextAsync("✓ Saved");
 
@@ -97,6 +99,7 @@ public sealed class PanelCaptureTests(Chromium chromium) : IClassFixture<Chromiu
         await using var panel = await PanelPage.OpenAsync(chromium, daemon);
         await panel.SignInAsync(daemon.Token);
         await TypeAsync(panel, "Comprare il latte");
+        await panel.StopClockAsync();
         await Box(panel).PressAsync("Enter");
         await Expect(Saved(panel)).ToContainTextAsync("✓ Saved");
 

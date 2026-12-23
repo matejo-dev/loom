@@ -28,7 +28,8 @@ public sealed class DailyCopyScenarios : IDisposable
     [Fact]
     public async Task The_day_of_a_copy_is_the_users()
     {
-        using var daemon = new DaemonFactory(_root.Path, settings: new Dictionary<string, string?> { ["TimeZone"] = "Europe/Rome" });
+        var rome = OperatingSystem.IsWindows() ? "W. Europe Standard Time" : "Europe/Rome";
+        using var daemon = new DaemonFactory(_root.Path, settings: new Dictionary<string, string?> { ["TimeZone"] = rome });
         daemon.Time.Advance(TimeSpan.FromHours(14));
         _ = daemon.Token;
 

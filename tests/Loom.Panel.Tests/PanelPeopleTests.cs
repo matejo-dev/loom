@@ -121,6 +121,7 @@ public sealed class PanelPeopleTests(Chromium chromium) : IClassFixture<Chromium
 
         // Remove leaves "Undo" on the row for five seconds, as the capture box does; only then
         // is the remove sent.
+        await panel.StopClockAsync();
         await PanelPage.Button(Row(panel, sara), "Remove").ClickAsync();
 
         await Expect(PanelPage.Button(Row(panel, sara), "Undo")).ToBeVisibleAsync();
@@ -146,6 +147,7 @@ public sealed class PanelPeopleTests(Chromium chromium) : IClassFixture<Chromium
         var sara = await AddAsync(mcp, "Sara", "Sara Galli", "sara.galli@example.com");
         await using var panel = await OpenOnPeopleAsync(chromium, daemon);
 
+        await panel.StopClockAsync();
         await PanelPage.Button(Row(panel, sara), "Remove").ClickAsync();
         await panel.Page.Clock.RunForAsync(3_000);
         await PanelPage.Button(Row(panel, sara), "Undo").ClickAsync();

@@ -159,6 +159,16 @@ internal sealed class PanelPage : IAsyncDisposable
             before);
     }
 
+    /// <summary>
+    /// Stops the page's clock, a few seconds ahead: from here it moves only when the test moves it. Until then it also runs
+    /// by itself, so on a busy machine what lasts five seconds ("Undo") would be over before the test looks.
+    /// </summary>
+    public async Task StopClockAsync()
+    {
+        var now = await Page.EvaluateAsync<long>("() => Date.now()");
+        await Page.Clock.PauseAtAsync(DateTimeOffset.FromUnixTimeMilliseconds(now).AddSeconds(10).UtcDateTime);
+    }
+
     /// <summary>Waits until the page has read the daemon at least once.</summary>
     public Task ReadAsync() =>
         Page.WaitForFunctionAsync("() => Number(document.querySelector('#last-read')?.getAttribute('data-reads') ?? '0') > 0");
