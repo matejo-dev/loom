@@ -102,6 +102,29 @@ public sealed class SettingsTabTests(Chromium chromium) : IClassFixture<Chromium
         await Expect(panel.Now).ToBeVisibleAsync();
     }
 
+    [Theory]
+    [InlineData("#open-settings", "#settings")]
+    [InlineData("#tab-waiting", "#waiting")]
+    public async Task What_the_user_opens_as_soon_as_the_page_shows_stays_open_while_the_page_still_reads_the_version(string opener, string opened)
+    {
+        using var daemon = LoopbackDaemon.Start(_root.Path);
+        await using var panel = await PanelPage.OpenAsync(chromium, daemon);
+        var held = new TaskCompletionSource();
+        await panel.Page.RouteAsync("**/tray/about", async route =>
+        {
+            await held.Task;
+            await route.ContinueAsync();
+        });
+        await panel.SignInAsync(daemon.Token);
+
+        await panel.Page.Locator(opener).ClickAsync();
+        held.SetResult();
+        await panel.ReadAsync();
+
+        await Expect(panel.Page.Locator(opened)).ToBeVisibleAsync();
+        await Expect(panel.Now).ToBeHiddenAsync();
+    }
+
     [Fact]
     public async Task A_bad_value_is_refused_with_its_reason_beside_its_field_and_nothing_is_written()
     {
