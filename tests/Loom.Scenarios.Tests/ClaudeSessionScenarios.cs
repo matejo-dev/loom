@@ -18,7 +18,7 @@ public sealed class ClaudeSessionScenarios : IDisposable
 
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
-    // loom runs with invariant globalization, so the zone id is the one this OS knows (README, TimeZone).
+    // loom runs with invariant globalization, so the zone id is the one this OS knows (docs/configuration.md, TimeZone).
     private static readonly string Rome = OperatingSystem.IsWindows() ? "W. Europe Standard Time" : "Europe/Rome";
 
     private readonly TempFolder _root = new();

@@ -771,7 +771,7 @@ public sealed class PanelSettings : IDisposable
         _ => value.GetValue<string>(),
     };
 
-    // The system's zones, its own first: an empty value is the system's zone (README "TimeZone").
+    // The system's zones, its own first: an empty value is the system's zone (docs/configuration.md, TimeZone).
     private static List<SettingChoice> TimeZones(TimeProvider time) =>
     [
         new(string.Empty, $"The system's zone ({time.LocalTimeZone.Id})"),

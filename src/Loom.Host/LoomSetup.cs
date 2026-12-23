@@ -208,7 +208,7 @@ public sealed class LoomSetup(ISetupSystem system, TimeProvider time)
         await output.WriteLineAsync($"Settings: saved {saved}.").ConfigureAwait(false);
         if (provider is not null && !string.Equals(provider, ExtractionSettings.ClaudeSubscription, StringComparison.Ordinal))
         {
-            await output.WriteLineAsync("  This provider needs its key in secrets.json: see the README, under \"Configuration\".").ConfigureAwait(false);
+            await output.WriteLineAsync("  This provider needs its key in secrets.json: see https://github.com/matejo-dev/loom/blob/main/docs/configuration.md#keys-and-tokens").ConfigureAwait(false);
         }
 
         return (0, false, first);
