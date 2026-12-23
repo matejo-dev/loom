@@ -133,12 +133,11 @@
     $('#unreachable').hidden = true;
     const panel = await response.json();
     // Before the first draw, so that the cards are drawn once in the view the setting gives, and while the panel is
-    // still hidden, so that no tab can be picked meanwhile and taken back by openOn.
+    // still hidden: from signedIn to openOn nothing waits, so that openOn takes back no tab, nor Settings, opened meanwhile.
     await readFolderViewSetting();
     signedIn();
     notify(panel.now);
     draw(panel, false);
-    await readVersion();
     if (!state.opened) {
       state.opened = true;
       openOn(panel);
@@ -150,6 +149,7 @@
       if (back && $('#open-settings').getAttribute('aria-expanded') === 'true') state.beforeSettings = $(`#tab-${back}`);
       else if (back) select($(`#tab-${back}`), false);
     }
+    await readVersion();
     state.reads += 1;
     const lastRead = $('#last-read');
     lastRead.textContent = `Read at ${new Date().toLocaleTimeString()}`;
