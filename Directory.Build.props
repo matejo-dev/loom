@@ -5,7 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- A fixed level: a newer SDK is accepted (global.json), and "latest" would bring its new rules, as errors. -->
+    <AnalysisLevel>10.0-recommended</AnalysisLevel>
     <InvariantGlobalization>true</InvariantGlobalization>
     <!-- A build from source; scripts/package.sh gives a release its version. -->
     <Version>0.0.0</Version>

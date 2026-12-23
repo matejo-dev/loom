@@ -1,7 +1,7 @@
 # Windows entry point of the gate: runs scripts/gate.sh in the Linux SDK container.
 # The repo is mounted read-only; gate.sh works on a copy inside the container.
 # The image tag is pinned to an exact SDK so the gate never depends on whatever image is cached;
-# global.json's latestFeature accepts it.
+# global.json accepts it, as it does any SDK from 10.0.204 on.
 # Set LOOM_GATE_MUTATION=1 to also run Stryker (slow), and LOOM_GATE_MUTATION_SINCE=<commit-ish> to mutate only what
 # changed since that commit (see gate.sh).
 $ErrorActionPreference = 'Stop'
