@@ -25,7 +25,8 @@ session turns, review comments, chat messages and meeting transcripts, goes to t
 calendar, Teams, Fireflies, Slack and the Linear connector are read through Claude Code, whichever provider that is. A
 source you switch off, or never connect, is not read. Of your Claude Code and Codex sessions, loom reads [what is
 written from its first start on](docs/sources.md#where-reading-starts). A line you write down yourself is saved
-without calling a model.
+without calling a model, unless it names a Linear issue and Linear is read through Claude Code: the issue is then looked
+up there.
 
 **Status:** a young personal project, used daily by its author. The daemon runs on Windows and Linux; the tray is
 Windows only.
