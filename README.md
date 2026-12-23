@@ -69,7 +69,7 @@ dotnet test --solution Loom.slnx
 
 Tests run on Microsoft Testing Platform (selected in `global.json`), hence `--solution`.
 
-On Windows, `Loom.Windows.slnx` is `Loom.slnx` plus the tray (`src/Loom.Shell.Windows`, net10.0-windows), which the Linux gate does not build:
+On Windows, `Loom.Windows.slnx` is `Loom.slnx` plus the tray (`src/Loom.Shell.Windows`, net10.0-windows), which the Linux gate compiles but does not run:
 
 ```
 dotnet build Loom.Windows.slnx
@@ -77,7 +77,7 @@ dotnet build Loom.Windows.slnx
 
 ## Gate
 
-Linux is the reference platform. The gate builds and tests inside the `mcr.microsoft.com/dotnet/sdk:10.0.403` container, on a copy of the repo:
+Linux is the reference platform. The gate builds and tests, and compiles the Windows tray, inside the `mcr.microsoft.com/dotnet/sdk:10.0.403` container, on a copy of the repo:
 
 ```
 pwsh scripts/gate.ps1      # Windows; starts Docker Desktop if needed

@@ -1,6 +1,6 @@
 # 0007. One gate, in a pinned Linux container, locally and in CI
 
-Status: Accepted
+Status: Accepted, except where the tray is built: see [0008](0008-tray-compiled-in-the-gate.md)
 
 ## Context
 

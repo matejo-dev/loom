@@ -48,8 +48,8 @@ CI runs the same script on every pull request (the check "Test execution"). See
 - **Invented data only.** Fixtures, recordings and corpus cases use invented people, organisations and texts (for
   example `contoso`, `example.com`). Never commit a real message, transcript, work item, name or token, even from your
   own work.
-- **The Windows tray is checked by hand.** `src/Loom.Shell.Windows` has no automated tests: if you change it, say in
-  the pull request what you checked on Windows.
+- **The Windows tray is checked by hand.** The gate compiles `src/Loom.Shell.Windows`, which has no automated tests: if you
+  change it, say in the pull request what you checked on Windows.
 - **Docs.** Update the README or the ADRs your change makes stale.
 - **English** for code comments, documentation and commit messages.
 
