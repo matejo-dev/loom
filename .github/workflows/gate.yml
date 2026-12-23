@@ -1,6 +1,6 @@
 # The quality gate on every pull request to main and every push to main: the same script as scripts/gate.ps1 runs
-# locally, in the same pinned SDK container. Build, Chromium and every test project. The Stryker run (slow) and the
-# evaluation (needs the providers' credentials) stay opt-in and local.
+# locally, in the same pinned SDK container. Build, the Windows tray (compiled only), Chromium and every test project.
+# The Stryker run (slow) and the evaluation (needs the providers' credentials) stay opt-in and local.
 name: Test execution
 
 on:

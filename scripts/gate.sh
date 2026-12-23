@@ -3,7 +3,7 @@
 # and copied to /work, so that host (Windows) and container (Linux) builds never share bin/ or obj/.
 #
 # Steps, in order; each prints its name and any non-zero exit fails the gate:
-#   build, browsers (Chromium for the panel's Playwright tests), test (with TRX),
+#   build, tray (compiled only), browsers (Chromium for the panel's Playwright tests), test (with TRX),
 #   and only when LOOM_GATE_MUTATION=1 the Stryker run (slow, so opt-in).
 set -eu
 
@@ -43,6 +43,11 @@ dotnet --version
 
 step build
 dotnet build Loom.slnx -c Release
+
+# The Windows tray is not in Loom.slnx and does not run here, but it compiles on Linux with the flag package.sh
+# publishes it with. Without this step a change that breaks it stays green until a release is built.
+step "tray (compiled, not run)"
+dotnet build src/Loom.Shell.Windows -c Release -p:EnableWindowsTargeting=true
 
 # The panel's end-to-end tests (tests/Loom.Panel.Tests) drive the full Chromium in headless mode: the script
 # Microsoft.Playwright generates at build installs the browser build pinned by the package and, as root in the

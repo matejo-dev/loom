@@ -2,7 +2,7 @@
 
   <!--
     The Windows tray: a WinForms NotifyIcon and a WPF flyout window over the daemon's
-    tray API. Windows only, so it is in Loom.Windows.slnx and not in Loom.slnx, which the Linux gate builds.
+    tray API. Windows only, so it is in Loom.Windows.slnx and not in Loom.slnx. The Linux gate compiles it by itself.
     It references no project of ours: the tray API is its whole contract with the daemon.
   -->
   <PropertyGroup>
