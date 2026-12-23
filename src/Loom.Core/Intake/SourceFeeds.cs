@@ -188,9 +188,45 @@ public sealed record ReportedMention(string CommentId, string Author, DateTimeOf
 /// turns ran in, and their branch when they all ran on one. Read from the files on disk; the feed does not interpret the
 /// URL, the work tracker does.
 /// </summary>
-/// <param name="RemoteUrl">The <c>origin</c> remote's URL as the repository's configuration writes it.</param>
+/// <param name="RemoteUrl">
+/// The <c>origin</c> remote's URL as the repository's configuration writes it, without the credentials it may carry.
+/// </param>
 /// <param name="Branch">The branch, without <c>refs/heads/</c>; null when the turns ran on different branches.</param>
-public sealed record GitOrigin(string RemoteUrl, string? Branch);
+public sealed record GitOrigin(string RemoteUrl, string? Branch)
+{
+    /// <summary>
+    /// The <c>origin</c> remote's URL with no credentials. Taken out here, so that no origin can hold them whichever feed
+    /// read it: an origin is stored with its excerpt and shown by <c>list_excerpts</c>.
+    /// </summary>
+    public string RemoteUrl { get; } = WithoutCredentials(RemoteUrl);
+
+    // Over HTTP the user name goes too, since a token can be written alone in its place. Over any other scheme only the
+    // password goes: the user of ssh://git@host is part of the address. The short form git@host:path has no password.
+    private static string WithoutCredentials(string url)
+    {
+        const string SchemeEnd = "://";
+        var scheme = url.IndexOf(SchemeEnd, StringComparison.Ordinal);
+        if (scheme < 0)
+        {
+            return url;
+        }
+
+        var start = scheme + SchemeEnd.Length;
+        var length = url.AsSpan(start).IndexOfAny('/', '?', '#');
+        var authority = length < 0 ? url.AsSpan(start) : url.AsSpan(start, length);
+        var at = authority.LastIndexOf('@');
+        if (at < 0)
+        {
+            return url;
+        }
+
+        var overHttp = url.AsSpan(0, scheme).Trim().StartsWith("http", StringComparison.OrdinalIgnoreCase);
+        var password = authority[..at].IndexOf(':');
+        return overHttp ? string.Concat(url.AsSpan(0, start), url.AsSpan(start + at + 1))
+            : password < 0 ? url
+            : string.Concat(url.AsSpan(0, start + password), url.AsSpan(start + at));
+    }
+}
 
 /// <summary>Why a source could not be read.</summary>
 public sealed record SourceFailure(SourceFailureKind Kind, string Detail);

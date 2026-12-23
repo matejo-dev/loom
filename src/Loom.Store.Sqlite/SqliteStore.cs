@@ -17,7 +17,7 @@ namespace Loom.Store.Sqlite;
 public sealed class SqliteStore : IStore
 {
     /// <summary>The schema version this binary writes.</summary>
-    public const int CurrentVersion = 29;
+    public const int CurrentVersion = 30;
 
     private const string DailyCopyNameFormat = "'loom-'yyyy-MM-dd'.db'";
     private const int DailyCopiesKept = 7;
