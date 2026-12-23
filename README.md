@@ -14,6 +14,11 @@ decision it finds as a candidate. You confirm, edit or reject it from Claude Cod
 Windows tray; what you confirm becomes a plan with steps, reminders and the words it came from. loom only reads: it
 never posts, closes or changes anything in a shared system.
 
+**What leaves your machine:** the daemon and its database are local, the model is not. The text loom reads, such as
+session turns, review comments, chat messages and meeting transcripts, goes to the extraction provider you choose. The
+calendar, Teams, Fireflies and the Linear connector are read through Claude Code, whichever provider that is. A source
+you switch off, or never connect, is not read. A line you write down yourself is saved without calling a model.
+
 **Status:** a young personal project, used daily by its author. The daemon runs on Windows and Linux; the tray is
 Windows only. Each release comes with packages that need no .NET: see
 [docs/install.md](docs/install.md). The steps below build loom from source.
