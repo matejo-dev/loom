@@ -292,8 +292,8 @@ public sealed record ProposedStep(
     StepId? PossibleDuplicateOf);
 
 /// <summary>
-/// The extraction's ok answers, one per analysis, kept as evidence. Append-only: an analysis is
-/// never changed or removed.
+/// The extraction's ok answers, one per analysis, kept as evidence. An analysis is never changed, and is removed only with
+/// the text it quotes.
 /// </summary>
 public interface IAnalysisRepository
 {
@@ -301,6 +301,9 @@ public interface IAnalysisRepository
 
     /// <summary>Every analysis of <paramref name="excerpt"/>, oldest first.</summary>
     IReadOnlyList<Analysis> Of(ExcerptId excerpt);
+
+    /// <summary>Removes every analysis of <paramref name="excerpt"/>, whose text the user deleted: an answer quotes it.</summary>
+    void Delete(ExcerptId excerpt);
 }
 
 /// <summary>

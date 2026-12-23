@@ -286,6 +286,10 @@ public sealed class TranscriptIntakeTests : IDisposable
         // meeting: a deleted meeting leaves no copy of what was said.
         var excerpt = Assert.Single(await _h.App.ListExcerptsAsync(Ct), e => e.Id == intake.Excerpt);
         Assert.Equal("", excerpt.Text);
+        // Nor in the extraction's answer about it, which quotes it; the call it cost stays counted.
+        var kept = Assert.IsType<ExcerptAnalyses>(await _h.App.ListAnalysesAsync(intake.Excerpt, Ct));
+        Assert.Empty(kept.Analyses);
+        Assert.NotEmpty(kept.ProviderCalls);
         _h.Restart();
         Assert.Empty((await _h.App.ListMeetingsAsync(Ct)).Meetings);
         Assert.Equal("", Assert.Single(await _h.App.ListExcerptsAsync(Ct), e => e.Id == intake.Excerpt).Text);

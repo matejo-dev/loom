@@ -518,6 +518,9 @@ internal sealed class AnalysisRepository(Sql sql) : IAnalysisRepository
             [.. Read<List<StoredDrop>>(r.GetString(5)).Select(d => new DroppedStep(d.Step, PlanId.Parse(d.Plan), StepId.Parse(d.Repeats)))]),
         ("@excerpt", excerpt.ToString()));
 
+    public void Delete(ExcerptId excerpt) => sql.Execute(
+        "DELETE FROM analysis WHERE owner_id = @owner AND excerpt_id = @excerpt", ("@excerpt", excerpt.ToString()));
+
     private static T Read<T>(string json) =>
         JsonSerializer.Deserialize<T>(json, Json) ?? throw new InvalidOperationException("Null JSON in the analysis table.");
 

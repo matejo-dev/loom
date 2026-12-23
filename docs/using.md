@@ -217,7 +217,8 @@ each with its attendees, *Dismiss all*, which skips them all once confirmed, and
 give its file.
 
 The *Meetings* tab, `list_meetings` and `get_meeting` list the meetings; `delete_meeting` deletes one with its
-passages; its text can still be in the copies of the database (see [install.md](install.md#where-your-data-is)).
+passages, its decisions and what the extraction answered about it; its text can still be in the copies of the database
+(see [install.md](install.md#where-your-data-is)).
 `search_meetings` finds passages by words, and `recall` answers a question about past meetings from the passages it
 finds, quoting them, or says that no meeting covers it.
 

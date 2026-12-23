@@ -194,6 +194,30 @@ public sealed class SourceRecordStoreTests : IDisposable
         Assert.Equal("main", Scalar(DbPath, "SELECT origin_branch FROM excerpt"));
     }
 
+    // What the extraction answered about a meeting deleted before goes; about one still held, and about any other source, it
+    // stays.
+    [Theory]
+    [InlineData("meeting:c0000000-0000-4000-8000-000000000301", "0")]
+    [InlineData("meeting:c0000000-0000-4000-8000-000000000302", "1")]
+    [InlineData("pasted:r", "1")]
+    public void A_file_of_schema_version_30_is_migrated_with_no_analysis_of_a_deleted_meeting(string source, string analyses)
+    {
+        CreateVersionWithARejectedPlan(DbPath, 30);
+        Run(DbPath, "UPDATE excerpt SET source_key = $value", source);
+        Run(DbPath, """
+            INSERT INTO meeting (owner_id, id, subject, start_at, start_ticks, end_at, attendees, origin, event_id, added_at)
+            VALUES ('dario', $value, 'Export sync', '2026-11-03T14:00:00.0000000+01:00', 0, NULL, '[]', 'pasted', NULL, '2026-11-04T09:30:00.0000000+00:00');
+            INSERT INTO analysis (owner_id, excerpt_id, at, prompt_version, model, result, dropped)
+            SELECT owner_id, id, '2026-11-04T09:30:00.0000000+00:00', 'p1', 'model-1', '{"steps":[],"suggestions":[],"commitments_by_others":[]}', '[]' FROM excerpt;
+            """, "c0000000-0000-4000-8000-000000000302");
+
+        SqliteStore.Open(DbPath);
+
+        Assert.Equal(SqliteStore.CurrentVersion, UserVersion(DbPath));
+        Assert.Equal(analyses, Scalar(DbPath, "SELECT CAST(count(*) AS TEXT) FROM analysis"));
+        Assert.Equal("1", Scalar(DbPath, "SELECT CAST(count(*) AS TEXT) FROM excerpt"));
+    }
+
     [Fact]
     public void A_file_of_schema_version_28_is_migrated_with_work_item_steps_asked_as_reminders_and_every_answer_given_kept()
     {
