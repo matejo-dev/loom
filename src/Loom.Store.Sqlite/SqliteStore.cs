@@ -22,6 +22,7 @@ public sealed class SqliteStore : IStore
     private const string DailyCopyNameFormat = "'loom-'yyyy-MM-dd'.db'";
     private const int DailyCopiesKept = 7;
     private const string TemporarySuffix = ".tmp";
+    private const string ImagesFolderName = "images";
 
     private SqliteStore(string path)
     {
@@ -50,6 +51,7 @@ public sealed class SqliteStore : IStore
                 $"The database {full} was written by a newer loom (schema version {version}; this loom knows up to {CurrentVersion}). Update loom; the file was not changed.");
         }
 
+        CloseToOthers(full);
         if (version < CurrentVersion)
         {
             Migrate(full, version);
@@ -76,11 +78,12 @@ public sealed class SqliteStore : IStore
             return null;
         }
 
-        Directory.CreateDirectory(folder);
+        OwnerOnly.Folder(folder);
         DeleteInterruptedDailyCopies(folder);
         var temporary = path + TemporarySuffix;
         try
         {
+            OwnerOnly.File(temporary);
             using (var source = Connect(Path, SqliteOpenMode.ReadOnly))
             using (var copy = Connect(temporary, SqliteOpenMode.ReadWriteCreate))
             {
@@ -115,13 +118,38 @@ public sealed class SqliteStore : IStore
     /// The folder of the images kept with steps, <c>images</c> beside the database file. The
     /// copy taken before a migration does not include it.
     /// </summary>
-    public string ImagesFolder => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Path)!, "images");
+    public string ImagesFolder => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Path)!, ImagesFolderName);
 
     /// <summary>
     /// The settings of <paramref name="owner"/>: the daemon's, not the core's, so they are not a
     /// repository of <see cref="IOwnerStore"/>; bound to the owner all the same.
     /// </summary>
     public SettingTable Settings(OwnerId owner) => new(Path, owner);
+
+    // The database, created here when new, and what an earlier loom left beside it open to others. SQLite gives the files of
+    // its log the mode of the database; the daily copies are closed with their folder, at the next one.
+    private static void CloseToOthers(string path)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        OwnerOnly.File(path);
+        foreach (var beside in (string[])[path + "-wal", path + "-shm", .. MigrationCopies(path).Select(copy => copy.File)])
+        {
+            if (File.Exists(beside))
+            {
+                OwnerOnly.File(beside);
+            }
+        }
+
+        var images = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!, ImagesFolderName);
+        if (Directory.Exists(images))
+        {
+            OwnerOnly.Folder(images);
+        }
+    }
 
     // At open no capture is in progress. Keep images named by a row of any owner, including rows marked deleted.
     private void PruneOrphanedImages()
@@ -203,9 +231,11 @@ public sealed class SqliteStore : IStore
         // Version 0 is a new file: there is nothing to keep a copy of.
         if (from >= 1)
         {
+            var copyPath = $"{path}.v{from.ToString(CultureInfo.InvariantCulture)}.bak";
+            OwnerOnly.File(copyPath);
             using var copy = new SqliteConnection(new SqliteConnectionStringBuilder
             {
-                DataSource = $"{path}.v{from.ToString(CultureInfo.InvariantCulture)}.bak",
+                DataSource = copyPath,
                 Pooling = false,
             }.ToString());
             copy.Open();
