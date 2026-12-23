@@ -200,6 +200,7 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddHostedService<PollLoop>();
 builder.Services.AddHostedService<CalendarLoop>();
 builder.Services.AddHostedService<ChatsLoop>();
+builder.Services.AddHostedService<DailyCopyLoop>();
 builder.Services.AddMcpServer()
     .WithHttpTransport(options => options.Stateless = true)
     .WithTools<LoomTools>(LoomJson.Options);

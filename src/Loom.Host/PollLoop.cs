@@ -1,4 +1,5 @@
 using Loom.Core.Application;
+using Loom.Store.Sqlite;
 
 namespace Loom.Host;
 
@@ -109,4 +110,30 @@ internal sealed partial class ChatsLoop(LoomApp app, ChatPort port, ChatsSetting
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The Teams chats read failed; the next due read tries again.")]
     private static partial void LogReadFailed(ILogger logger, Exception exception);
+}
+
+/// <summary>Checks at start and every hour for a copy of the database for the user's day.</summary>
+internal sealed partial class DailyCopyLoop(SqliteStore store, DaemonSettings settings, TimeProvider time, ILogger<DailyCopyLoop> logger)
+    : TickLoop(new PollSchedule(TimeSpan.FromHours(1)), time)
+{
+    private readonly TimeProvider _time = time;
+
+    protected override Task RunAsync(CancellationToken cancellationToken)
+    {
+        var local = TimeZoneInfo.ConvertTime(_time.GetUtcNow(), settings.Settings.TimeZone);
+        if (store.CopyDaily(DateOnly.FromDateTime(local.DateTime)) is { } path)
+        {
+            LogCopyMade(logger, path);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    protected override void Failed(Exception exception) => LogCopyFailed(logger, exception);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Made the daily copy at {Path}.")]
+    private static partial void LogCopyMade(ILogger logger, string path);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The daily copy failed. The next check tries again.")]
+    private static partial void LogCopyFailed(ILogger logger, Exception exception);
 }
