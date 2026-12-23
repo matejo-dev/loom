@@ -777,7 +777,7 @@
   // cursor at its end, and saves the line with it; "Write it down" picks "No reminder" too. The line is read at once.
   function writeSuggestion(event) {
     const { id, text, noReminder } = event.detail ?? {};
-    if (!id || typeof text !== 'string') return;
+    if (!id || typeof text !== 'string' || state.capture.saving) return;
     clearCapture(true);
     state.capture.suggestion = id;
     state.capture.noReminder = noReminder === true;
@@ -893,7 +893,7 @@
   // before; the daemon decides what the image is from its bytes.
   function pasted(event) {
     const clipboard = event.clipboardData;
-    if (!clipboard || clipboard.getData('text/plain').length > 0) return;
+    if (state.capture.saving || !clipboard || clipboard.getData('text/plain').length > 0) return;
     const file = [...clipboard.files].find((f) => f.type.startsWith('image/'));
     if (!file) return;
     event.preventDefault();
@@ -941,13 +941,17 @@
   // was saved with "Undo" for five seconds; "Undo" drops the step just made, so nothing is deleted, and tells the
   // daemon it is the box's undo, which is not an answer and never shows among the answered. Enter pressed
   // again while a save is on its way sends nothing: each save makes a new step, so a second one would save the line twice.
+  // The box takes nothing new meanwhile, as the tray's does: it empties when the answer comes, and would lose it.
   async function saveCapture() {
     if (state.capture.saving) return;
+    const line = $('#capture-line');
     state.capture.saving = true;
+    line.readOnly = true;
     try {
       await sendCapture();
     } finally {
       state.capture.saving = false;
+      line.readOnly = false;
     }
   }
 
