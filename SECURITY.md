@@ -3,13 +3,16 @@
 ## What this software is
 
 loom is a local daemon that reads places where other people write: pull requests, work items, issues, chats, calendars
-and meeting transcripts. It sends their text to a model, keeps what it extracts in a SQLite file in the user's profile,
-and serves it on a loopback port to MCP clients, a web panel and the Windows tray. Two promises shape its security:
+and meeting transcripts. It sends their text to a model, keeps that text and what it extracts from it in a SQLite file
+in the user's profile, and serves it on a loopback port to MCP clients, a web panel and the Windows tray. Two promises
+shape its security:
 
 - **Only the local user reaches the daemon.** It listens on `127.0.0.1` only. Every request must name the daemon's own
-  loopback host and, when it carries an `Origin`, come from a loopback origin; then it must present the local API token,
-  or the panel's session cookie, which is signed with that token. See `src/Loom.Host/HostAndOriginMiddleware.cs`,
-  `src/Loom.Host/LocalAccessMiddleware.cs` and `src/Loom.Host/PanelSession.cs`.
+  loopback host and, when it carries an `Origin`, come from a loopback origin; then it must present the local API
+  token, or the panel's session cookie, which is signed with that token. Only the panel's own page and files, its
+  sign-in (which takes the token or a one-time code) and its sign-out ask for neither. See
+  `src/Loom.Host/HostAndOriginMiddleware.cs`, `src/Loom.Host/LocalAccessMiddleware.cs` and
+  `src/Loom.Host/PanelSession.cs`.
 - **loom never writes to a shared system.** It proposes; the user acts. See
   [docs/adr/0003-read-only-sources.md](docs/adr/0003-read-only-sources.md) for how each kind of source is kept read-only.
 
@@ -32,7 +35,8 @@ response-time guarantee, but reports are read and taken seriously.
 ## What counts as a vulnerability
 
 - A request that reaches any route of the daemon (MCP, panel, tray) without the local API token or a valid panel
-  session, or from outside the machine.
+  session, other than the panel's page, files, sign-in and sign-out, or that reaches any route from outside the
+  machine.
 - A web page in the user's browser that can read from or act on the daemon: through DNS rebinding, a cross-site
   request, or a script injected into the panel or the tray by the content of a source (a title, a chat message, a
   transcript).

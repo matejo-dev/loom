@@ -28,7 +28,8 @@ way the daemon answers with a cookie that keeps the page signed in for 30 days, 
 At the top of the page is the box that [writes something down](#writing-something-down): `n` reaches it. Under it are
 eight tabs:
 
-- *Now*: what the flyout would show.
+- *Now*: the decisions the flyout would show and the digest's lines; the digest's candidates are in *Waiting* and its
+  deferred decisions in *Deferred*.
 - *Your list*: every step still waiting in your confirmed plans that has no card of its own, lines you wrote down and
   steps of extracted plans alike: steps with a time first, by that time, then those waiting on another step, a PR or a
   work item, then those with no reminder. Each says when it reminds and where it comes from, and is closed there with
@@ -65,9 +66,9 @@ deletes what is saved for it, and its default applies. Secrets, pins and the oth
 `loom.json` or `secrets.json` for them.
 
 Most settings apply when loom restarts; the few that apply at once say so. *Restart loom* stops the daemon, and on
-Windows the tray starts it again within seconds (it does so only after a restart asked from the panel). On Linux
-nothing starts it again unless it runs under a service manager that restarts it, such as the systemd user unit
-`scripts/loom.service` (see [install.md](install.md#what-setup-does)).
+Windows the tray starts it again within seconds (it does so only after a restart asked from the panel or from the
+tray's own menu). On Linux nothing starts it again unless it runs under a service manager that restarts it, such as
+the systemd user unit `scripts/loom.service` (see [install.md](install.md#what-setup-does)).
 
 ## The Windows tray
 
@@ -83,15 +84,16 @@ port and local API token where the daemon keeps them (`LOOM_CONFIG_DIR` or `%APP
   holds a mention's text or a notice's technical detail. On a card of one step, one click on an option answers it and
   the next card comes; on a card of several steps, choose one option per step (○ / ●), then the card's "Send", which
   sends that card only. The answered card goes after the ones still to answer, with the option taken and *Undo*, until
-  the last card is answered or the window is closed. "Later" or the window's X defers every card still in the window.
-  An answer not taken shows the reason on its card: loom's stays until the decision leaves, the tray's "loom is not
-  answering." goes at the next read the daemon answers.
+  the last card is answered or the window is closed. "Later" or the window's X defers every decision still in the
+  window; its candidates wait for the next digest. An answer not taken shows the reason on its card: loom's stays
+  until the decision leaves, the tray's "loom is not answering." goes at the next read the daemon answers.
 - When the daemon does not answer, or refuses the token, the icon turns gray and its tooltip says why. The icon's menu
-  has *Open the panel* (the panel in the default browser, already signed in), *Start loom* while the daemon does not
-  answer, and *Quit loom*, which stops the daemon and closes the tray, without deferring what is on screen: it comes
-  back when the tray starts again. A flyout stays on top while there is one; a double click on the icon brings it to
-  the front, or opens the panel when no flyout is open. If the daemon stops as it starts, the tooltip says so and the
-  reason is at the end of `loom.log`.
+  has *Write something down…* (a click on the icon does the same), *Open the panel* (the panel in the default browser,
+  already signed in), *Start loom* while the daemon does not answer, *Restart loom* after `secrets.json` changed (see
+  [configuration.md](configuration.md#keys-and-tokens)), and *Quit loom*, which stops the daemon and closes the tray,
+  without deferring what is on screen: it comes back when the tray starts again. A flyout stays on top while there is
+  one; a double click on the icon brings it to the front, or opens the panel when no flyout is open. If the daemon
+  stops as it starts, the tooltip says so and the reason is at the end of `loom.log`.
 - The tray writes its own log, `tray.log`, beside `loom.log` in the data folder, and rolls it over to `tray.1.log` at
   about 1 MB: when it started and how long after Windows, whether loom answered, when it started loom and how that
   ended, a shortcut it could not take, and any error nothing else caught. A tray that did not start at login leaves no
@@ -139,16 +141,21 @@ If your desktop does not have `~/.local/bin` on its `PATH`, write the link's ful
 ## Writing something down
 
 One line, in Italian or English, is a private item of yours: it reminds like any step and never reaches a shared
-system. Before it is saved, loom shows under the line what it read, and saves exactly that. No model is called,
-with one exception: a Linear issue named in the line, when loom reads Linear through Claude Code's connector, is looked
-up with a Claude Code run at the save. The run is given the issue's key, not the line.
+system. Before it is saved, loom shows under the line what it read. No model is called, with two exceptions, neither
+of which is given the line:
+
+- a Linear issue named in the line, when loom reads Linear through Claude Code's connector, is looked up with a Claude
+  Code run at the save, given the issue's key: the step can then wait on the issue where the reading showed a
+  condition;
+- a meeting with someone that the line waits on and that is not among today's is looked for in the calendar with a
+  Claude Code run at the next poll, given the person's name as typed or their address in *People*.
 
 You can write it:
 
 - **The panel**: the box at the top of the page; `n` reaches it. The reading shows as you type; Enter saves, Esc
   clears. After saving, "✓ Saved: …" with *Undo* for five seconds: *Undo* drops the step just made, so nothing is lost
   and nothing is deleted.
-- **The tray**: the box the [shortcut](#the-shortcut) opens.
+- **The tray**: the box that the [shortcut](#the-shortcut), a click on the icon or its menu opens.
 - **The terminal**: `Loom.Host add "<line>"` (`loom add` on Linux) writes the line down through the running daemon and
   prints `Saved:` and the reading; `--preview` only prints the reading. Like `open`, it starts no daemon: when the
   daemon does not answer it prints "loom is not running" and exits 1; a line loom refuses prints the reason and exits
@@ -169,6 +176,12 @@ You can write it:
   mergiata`, `once work item 4512 is closed`) waits for it, looked up as any
   [reference](sources.md#references-to-pull-requests-and-work-items); not found, or not looked up, it stays a
   condition.
+- **a meeting with someone to wait for**: `dopo la riunione con Ele`, `quando finisce la call con Ele`, `after the
+  call with Ele`, `when the meeting with Ele ends`. When the calendar is read, the step reminds at the end of the next
+  meeting of today with that person: an alias in *People*, or else an attendee whose name or surname starts with that
+  word. The reading says which meeting it took; with more than one, pick another with its button in the panel or with
+  Tab in the tray's box. After the save loom may offer to remember the name. With no such meeting today the line waits
+  as a condition, and loom looks for one in the next 7 days and asks about it in the digest.
 - **a condition**: any other clause opened by those words (or `dopo`, `non appena`), up to a comma, a semicolon, a
   full stop or the end of the line, is asked about in the digest ("Did it happen?"), never guessed. A time typed
   beside a condition, or beside a pull request or work item to wait for, is not used unless you pick a quick time,
@@ -230,7 +243,9 @@ What loom reads of a meeting, and where it looks for its transcript, is in
 ## Suggestions
 
 Something you might want to track but did not commit to comes as a suggestion, in the *Suggestions* tab and
-`list_suggestions`: act on it by writing it down, or ignore it (`ignore_suggestion`).
+`list_suggestions`: act on it by writing it down, or ignore it (`ignore_suggestion`). So does every step found in a
+[Teams chat](sources.md#teams-chats), what you agreed to there included. A suggestion left open for more than 14 days
+leaves the tab; `list_suggestions` still gives it when asked for the open ones.
 
 When you ignore 8 suggestions of one kind in a row (`Suggestions:HideAfterIgnored`), with none of that kind acted on,
 that kind leaves the tab. The tab names each hidden kind, with "Show again".

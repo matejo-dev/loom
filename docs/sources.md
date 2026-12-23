@@ -74,8 +74,8 @@ this: a daemon stopped with the sessions on (the PC off over a weekend) reads, w
 got meanwhile.
 
 If you paused the sessions by pointing `ProjectsFolders` at an empty folder, do not point it back directly, or the
-whole backlog is read: set `Sources:ClaudeCode:Enabled` to `false`, restart the daemon, point the folder back, then
-set the key to `true` (or remove it) and restart.
+whole backlog is read: loom marks as switched off only the folders listed when it starts. Point the folder back and
+set `Sources:ClaudeCode:Enabled` to `false` together, restart the daemon, then set the key to `true` and restart.
 
 ## Codex sessions
 
@@ -124,7 +124,7 @@ time of that poll. Afterwards a work item whose revision did not move costs noth
 set; one whose revision moved has its comments read, and its description is sent to the model when it changed, its new
 comments with the comments before them that fit as context; a change of its state or of any other field costs no model
 call. A description or a comment in HTML is sent as plain text (lists as `- ` lines, links as their text); one in
-markdown as written.
+markdown as written, except an Azure DevOps description, which is always read as HTML and so loses its line breaks.
 
 A work item that starts being read later (newly assigned to you, newly created, newly named by a confirmed plan) is
 read from its start. When it is assigned to someone else, or no plan names it any longer, loom reads it once more for
@@ -145,13 +145,15 @@ in `get_status` under `failingSources`, and the others are read as usual.
 loom reads the issues not done that are assigned to you or created by you, and those a plan names, in any state: their
 description and their comments. They start from the first poll as work items do. `Sources:Linear:Route` says how: with
 `"none"` it reads none; with `"key"`, it uses a personal API key with only the Read permission, in `secrets.json` as
-`LinearApiKey`; with `"connector"`, Claude Code's Linear connector, through the same read-only guard as the calendar.
+`LinearApiKey`; with `"connector"`, Claude Code's Linear connector, through the same read-only guard as the calendar:
+every poll is then at least one Claude Code run on your plan.
 
 ## Slack channels
 
-loom reads the channels of `Sources:Slack:Channels` through Claude Code's Slack connector. Nothing else on Slack is
-read; a channel is read from when it is added, never its older messages. Each read is a Claude Code run on your plan.
-What is read, what it costs and what happens when it fails is in [slack.md](slack.md).
+loom reads the messages of the channels of `Sources:Slack:Channels` through Claude Code's Slack connector, besides
+your own profile and the names of your channels. A channel is read from when it is first added, never its older
+messages; one removed and added again goes on from where it was. Each read takes Claude Code runs on your plan. What
+is read, what it costs and what happens when it fails is in [slack.md](slack.md).
 
 ## Outlook calendar
 
@@ -162,13 +164,16 @@ subscription's login, on Haiku unless `Operations:ReadCalendar:Model` says other
 the next start of day, so nothing is read in the evening or at night.
 
 Each read covers today, from the start of the day so that a meeting under way counts, and replaces the one before.
+Apart from these, a line you write that [waits on a meeting with someone](using.md#what-a-line-can-say) not among
+today's makes the next poll, at any hour, read the next 7 days for the meetings with that person.
 
 The call may use the connector's `outlook_calendar_search` and nothing else: every other server and tool Claude Code
 offers is denied, and a call that is still offered anything else is stopped before the model's first turn. loom keeps,
 per event, its id, subject, start and end, organizer and attendees (name and address), how it shows you (busy,
-tentative, out of office, free), whether it is all day or cancelled, and its Outlook link; **never its body summary
-nor its location, which hold the meeting's join link and passcode**. A result too large for the stream is read from
-the file Claude Code saves in its own projects folder and deleted in the same read.
+tentative, out of office, free), whether it is all day or cancelled, its Outlook link, and the id of the meeting's
+Teams chat, taken from the join link; **never the rest of its body summary nor its location, which hold the join link
+and passcode**. A result too large for the stream is read from the file Claude Code saves in its own projects folder
+and deleted in the same read.
 
 Each read is counted with the provider calls in `get_status`, as an API-equivalent cost.
 
@@ -216,12 +221,12 @@ the meeting is listed until the next poll only.
 
 ## Mentions of you
 
-A comment in one of these pull requests or work items that names you in person (on Azure DevOps a mention of you, on
-GitHub `@` and your login; not a group or team, not your name as plain text, not your own comments) is kept as a
-mention, whatever loom does with the rest of the thread, and costs nothing by itself. A Slack message that names you
-is kept the same way (see [slack.md](slack.md)). A condition of a confirmed step can be bound to mentions: `mentions:
-true` in a binding of `confirm_candidate` or in `bind_condition`, alone or with a date, a pull request or a work item,
-all of which must hold.
+A comment in one of these pull requests or work items that names you in person (on Azure DevOps and Linear a mention
+of you, on GitHub `@` and your login; not a group or team, not your name as plain text, not your own comments) is kept
+as a mention, whatever loom does with the rest of the thread, and costs nothing by itself. A Slack message that names
+you is kept the same way (see [slack.md](slack.md)). A condition of a confirmed step can be bound to mentions:
+`mentions: true` in a binding of `confirm_candidate` or in `bind_condition`, alone or with a date, a pull request or a
+work item, all of which must hold.
 
 At each poll, one model call checks every mention written after the step's source against every condition bound to
 mentions, each mention and condition together once. A mention that says the condition happened raises a flyout quoting
@@ -238,7 +243,7 @@ again.
 
 References are resolved on the tracker they belong to. In a session whose repository is on GitHub, `#14`, `PR 12` and
 a PR named without a number ("the PR", the open PR of the session's branch) are that repository's; a GitHub URL of an
-issue or pull request, or `owner/repo#14`, is resolved wherever it is written. `PR 7101`, `work item 4512`, `!n` and
-`AB#n` name Azure DevOps, unless the GitHub repository the text was written in has a pull request or issue with that
-number. A reference two trackers could both mean, or one whose tracker cannot be reached, stays unresolved: edit it if
-it matters.
+issue or pull request, or `owner/repo#14`, is resolved wherever it is written. `work item 4512`, `!n` and `AB#n` name
+Azure DevOps, and so does `PR 7101` unless the GitHub repository the text was written in has a pull request or issue
+with that number. A reference two trackers could both mean, or one whose tracker cannot be reached, stays unresolved:
+edit it if it matters.
