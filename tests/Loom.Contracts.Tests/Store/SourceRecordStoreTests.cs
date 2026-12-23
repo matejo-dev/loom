@@ -169,6 +169,31 @@ public sealed class SourceRecordStoreTests : IDisposable
         Assert.Empty(tx.Plans.MergedInto(PlanId.Parse(PlanCandidateV14)));
     }
 
+    // The credentials an origin's URL carried go from the rows stored before, as GitOrigin takes them out of a new one: the
+    // same forms as in GitOriginTests, read from the column itself. The credentials are invented.
+    [Theory]
+    [InlineData("https://dario:not-a-real-token@github.com/example/tools.git", "https://github.com/example/tools.git")]
+    [InlineData("https://not-a-real-token@github.com/example/tools.git", "https://github.com/example/tools.git")]
+    [InlineData("HTTPS://x-access-token:not-a-real-token@github.com/example/tools.git", "HTTPS://github.com/example/tools.git")]
+    [InlineData("http://dario:not@real@git.example.com:8080/tools.git?a=b@c", "http://git.example.com:8080/tools.git?a=b@c")]
+    [InlineData("https://dario:not-a-real-token@git.example.com", "https://git.example.com")]
+    [InlineData("ssh://git:not-a-real-password@git.example.com/tools.git", "ssh://git@git.example.com/tools.git")]
+    [InlineData("https://git.example.com/team@home/tools.git", "https://git.example.com/team@home/tools.git")]
+    [InlineData("ssh://git@github.com/example/tools.git", "ssh://git@github.com/example/tools.git")]
+    [InlineData("git@github.com:example/tools.git", "git@github.com:example/tools.git")]
+    [InlineData(null, null)]
+    public void A_file_of_schema_version_29_is_migrated_with_no_credentials_in_its_origins(string? written, string? kept)
+    {
+        CreateVersionWithARejectedPlan(DbPath, 29);
+        Run(DbPath, "UPDATE excerpt SET origin_remote = $value, origin_branch = 'main'", written);
+
+        SqliteStore.Open(DbPath);
+
+        Assert.Equal(SqliteStore.CurrentVersion, UserVersion(DbPath));
+        Assert.Equal(kept, Scalar(DbPath, "SELECT origin_remote FROM excerpt"));
+        Assert.Equal("main", Scalar(DbPath, "SELECT origin_branch FROM excerpt"));
+    }
+
     [Fact]
     public void A_file_of_schema_version_28_is_migrated_with_work_item_steps_asked_as_reminders_and_every_answer_given_kept()
     {
@@ -1872,6 +1897,16 @@ public sealed class SourceRecordStoreTests : IDisposable
         using var command = connection.CreateCommand();
         command.CommandText = "PRAGMA user_version";
         return (long)command.ExecuteScalar()!;
+    }
+
+    private static void Run(string path, string sql, string? value)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.Parameters.AddWithValue("$value", (object?)value ?? DBNull.Value);
+        command.ExecuteNonQuery();
     }
 
     private static string? Scalar(string path, string sql)
