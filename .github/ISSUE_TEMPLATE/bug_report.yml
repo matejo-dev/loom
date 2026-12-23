@@ -22,10 +22,10 @@ body:
     validations:
       required: true
   - type: input
-    id: commit
+    id: version
     attributes:
-      label: loom commit
-      description: The commit you built from (`git rev-parse --short HEAD`).
+      label: loom version or commit
+      description: The version at the foot of the panel, or the commit you built from (`git rev-parse --short HEAD`).
     validations:
       required: true
   - type: dropdown
@@ -47,7 +47,7 @@ body:
         - An MCP client (say which in "What happened")
         - The web panel
         - The Windows tray
-        - The command line (open, add)
+        - The command line (open, add, setup)
         - The daemon itself (start-up, polling, log)
     validations:
       required: true

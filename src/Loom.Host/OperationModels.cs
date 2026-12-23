@@ -51,12 +51,12 @@ internal static class OperationModels
 
     /// <summary>
     /// The models of the rewrite of a question for recall on the subscription, the default first:
-    /// both offered; only Haiku is measured.
+    /// both offered; they score the same, and Haiku costs less.
     /// </summary>
     public static readonly IReadOnlyList<SettingChoice> RewriteQuestion =
     [
         new(Haiku, "Claude Haiku 5.5", "measured by the evaluation"),
-        new(Sonnet, "Claude Sonnet 5.5", "not measured yet"),
+        new(Sonnet, "Claude Sonnet 5.5", "measured by the evaluation, same score as Haiku"),
     ];
 
     /// <summary>The calendar read's models: Haiku alone until another is tested.</summary>

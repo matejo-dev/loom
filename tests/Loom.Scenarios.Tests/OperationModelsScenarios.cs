@@ -197,7 +197,7 @@ public sealed class OperationModelsScenarios : IDisposable
         Assert.Equal("claude-haiku-5-5", rewrite.GetProperty("value").GetString());
         Assert.Equal(["claude-haiku-5-5", "claude-sonnet-5-5"], Values(rewrite));
         Assert.Contains("measured by the evaluation", Detail(rewrite, "claude-haiku-5-5"), StringComparison.Ordinal);
-        Assert.Contains("not measured yet", Detail(rewrite, "claude-sonnet-5-5"), StringComparison.Ordinal);
+        Assert.Contains("measured by the evaluation", Detail(rewrite, "claude-sonnet-5-5"), StringComparison.Ordinal);
         Assert.False(string.IsNullOrWhiteSpace(rewrite.GetProperty("label").GetString()));
 
         using var refused = await PutAsync(tray, new() { [Rewrite] = "claude-opus-5-5" });

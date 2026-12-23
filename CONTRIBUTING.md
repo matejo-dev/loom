@@ -83,11 +83,12 @@ evaluation: `Loom.Eval` reads the pin from the same file, Foundry's reasoning ef
 model fails its run. `--models a,b` compares other deployments unpinned; with Foundry, `--reasoning-effort` sets the
 effort they are measured at.
 
-It measures one provider per run: `--provider Foundry` (default), `Anthropic`, `ClaudeSubscription` or `Cursor`, with the
-keys from `LOOM_FOUNDRY_KEY`, `LOOM_ANTHROPIC_KEY` and `LOOM_CURSOR_KEY` or, when unset, from the daemon's own
-`secrets.json` (`LOOM_CONFIG_DIR` applies), and `--claude-cli` naming Claude Code as `ClaudeCode:Cli` does. For the
-subscription mode the result file records the Claude Code version, which is recorded rather than pinned, since Claude Code
-updates itself.
+It measures one provider per run: `--provider Foundry` (default), `Anthropic`, `ClaudeSubscription` or `Cursor`, with
+the keys from `LOOM_FOUNDRY_KEY`, `LOOM_ANTHROPIC_KEY` and `LOOM_CURSOR_KEY` or, when unset, from the daemon's own
+`secrets.json` (`LOOM_CONFIG_DIR` applies). Foundry also needs its resource's URL, in `LOOM_FOUNDRY_ENDPOINT` or with
+`--endpoint`. `--claude-cli` names Claude Code as `ClaudeCode:Cli` does. `--corpus` chooses what is measured:
+`synthetic` (the extraction, the default), `mentions` or `recall`. For the subscription mode the result file records
+the Claude Code version, which is recorded rather than pinned, since Claude Code updates itself.
 
 ## What a change needs
 

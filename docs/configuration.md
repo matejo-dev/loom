@@ -18,20 +18,22 @@ folder, and are changed there.
 
 `loom.json` in the [configuration folder](#folders-and-the-local-token) holds the other keys, which you edit by hand:
 `GroupingWindowMinutes`, `StaleAfterDays`, `NoticeAfterFailures`, `Extraction:Foundry:Endpoint`,
-`Extraction:File:Folder`, `ClaudeCode:Cli`, `Owner`, `Port`, `DaemonPath` and `LogToFile`. A colon in a key is a level
-of the file:
+`Extraction:File:Folder`, `Operations:ReadFireflies:Model`, `Operations:ReadLinear:Model`,
+`Operations:ReadSlack:Model`, `ClaudeCode:Cli`, `Owner`, `Port`, `DaemonPath` and `LogToFile`. A colon in a key is a
+level of the file:
 
 ```json
 { "UserName": "Dario Conti", "TimeZone": "W. Europe Standard Time",
   "Extraction": { "Provider": "Foundry", "Foundry": { "Endpoint": "https://my-resource.cognitiveservices.azure.com/" } } }
 ```
 
-After every save and at every start the daemon also writes into `loom.json` a complete copy of these settings, each
-with its value in use, defaults included (the time zone only when one is chosen), keeping every other key and the
-previous file as `loom.json.bak`: the file is a readable snapshot, and the fallback. A hand edit to one of these
-settings in `loom.json` is not used while the store is the source (the next copy overwrites it, and *Settings* says
-so); a hand edit to any other key is used at the next start. On its first start the daemon imports the settings it
-finds in `loom.json` into the store, once.
+After every save, and at every start from the store, the daemon also writes into `loom.json` a copy of these settings,
+keeping every other key and the previous file as `loom.json.bak`: the file is a readable snapshot, and the fallback.
+The copy holds every setting you chose, and most defaults: the time zone, the models, the transcript settings and a
+few others are written only once you set them, so that a default that changes with a new loom reaches you. *Settings*
+shows every value in use. A hand edit to one of these settings in `loom.json` is not used while the store is the
+source (the next copy overwrites it, and *Settings* says so); a hand edit to any other key is used at the next start.
+On its first start the daemon imports the settings it finds in `loom.json` into the store, once.
 
 `LOOM_` environment variables override both, and are never copied. They are the environment's only way to a setting: a
 variable without the prefix is not read, so `USERNAME`, which Windows sets to the login name, is not your name, and
@@ -71,9 +73,10 @@ Only `UserName` is required, and `Extraction:Foundry:Endpoint` or `Extraction:Fi
 | `Extraction:File:Folder` | none | The absolute folder of [recorded answers](#recorded-answers). |
 | `Operations:Extract:Model` | the subscription's pin | The extraction's model with `"ClaudeSubscription"`: only `"claude-sonnet-5-5"` is measured on the subscription and offered. With another provider it does not apply. A model not measured for its operation stops the daemon. |
 | `Operations:MatchMentions:Model` | `"claude-haiku-5-5"` | The mention matching's model with `"ClaudeSubscription"`: `"claude-haiku-5-5"` or `"claude-sonnet-5-5"`. With another provider, mentions run on that provider's pin, as the extraction does. |
-| `Operations:AnswerRecall:Model` | `"claude-sonnet-5-5"` | The model that answers a question about past meetings (`recall`), with `"ClaudeSubscription"`. With another provider, it runs on that provider's pin, as the extraction does. |
-| `Operations:RewriteQuestion:Model` | `"claude-haiku-5-5"` | The model that turns a question asked of `recall` into search terms, with `"ClaudeSubscription"`. With another provider, it runs on that provider's pin, as the extraction does. |
-| `Operations:ReadCalendar:Model` | `"claude-haiku-5-5"` | The model of the Claude Code call that reads your Outlook calendar. |
+| `Operations:AnswerRecall:Model` | `"claude-sonnet-5-5"` | The model that answers a question about past meetings (`recall`), with `"ClaudeSubscription"`: `"claude-sonnet-5-5"` or `"claude-haiku-5-5"`. With another provider, it runs on that provider's pin, as the extraction does. |
+| `Operations:RewriteQuestion:Model` | `"claude-haiku-5-5"` | The model that turns a question asked of `recall` into search terms, with `"ClaudeSubscription"`: `"claude-haiku-5-5"` or `"claude-sonnet-5-5"`. With another provider, it runs on that provider's pin, as the extraction does. |
+| `Operations:ReadCalendar:Model` | `"claude-haiku-5-5"` | The model of the Claude Code calls that read your Outlook calendar, your Teams chats and the Teams transcripts. The only one accepted. |
+| `Operations:ReadFireflies:Model`, `Operations:ReadLinear:Model`, `Operations:ReadSlack:Model` | `"claude-haiku-5-5"` | The model of the Claude Code calls that read each of these through its connector. The only one accepted. |
 | `ClaudeCode:Cli` | Claude Code on `PATH` | How to start Claude Code: a `claude` executable, or the path of its `cli.js`, which loom starts with `node`. Left empty, loom finds it on `PATH`; on Windows it starts a native `claude.exe`, or, for an npm install, the `claude.exe` its package ships (current versions) or the `cli.js` behind the `claude.cmd` shim (which a process cannot start without a shell, and which mangles empty arguments and JSON). Set it only when Claude Code is not on `PATH`. |
 
 ### Sources
@@ -84,14 +87,14 @@ What each source reads, and from when, is in [sources.md](sources.md).
 |---|---|---|
 | `Sources:ClaudeCode:ProjectsFolders` | `$CLAUDE_CONFIG_DIR/projects` when that variable is set, else `.claude/projects` in your home folder | The folders where Claude Code keeps its sessions, a list of full paths. See [Claude Code sessions](sources.md#claude-code-sessions). |
 | `Sources:ClaudeCode:Enabled` | `true` | `false` reads no Claude Code session. [How to pause them](sources.md#pausing-the-sessions). |
-| `Sources:Codex:SessionsFolders` | Codex's own sessions folder | The folders where Codex keeps its sessions, a list of full paths. See [Codex sessions](sources.md#codex-sessions). |
+| `Sources:Codex:SessionsFolders` | `$CODEX_HOME/sessions` when that variable is set, else `.codex/sessions` in your home folder | The folders where Codex keeps its sessions, a list of full paths. See [Codex sessions](sources.md#codex-sessions). |
 | `Sources:Codex:Enabled` | `true` | `false` reads no Codex session. Switched on again, loom reads what is written from then on. |
 | `Sources:Ado:Organization` | none | The Azure DevOps organisation whose pull requests and work items loom reads, as in `dev.azure.com/<organisation>`. Unset, no pull request or work item is read. It needs `AdoPat`. |
 | `Sources:GitHub:Organizations` | none | The GitHub owners whose pull requests and issues loom reads, and looks up when a step names them: a list of organisations or user accounts, as in `github.com/<owner>`. Unset, nothing on GitHub is read or looked up. Each owner needs its own token. |
 | `Sources:Linear:Route` | `"none"` | How loom reads Linear issues: `"none"`, `"key"` (a personal API key with only the Read permission, in `secrets.json` as `LinearApiKey`) or `"connector"` (Claude Code's Linear connector, through the same read-only guard as the calendar). |
 | `Sources:Linear:Workspace` | none | The workspace's URL key, as in `https://linear.app/<workspace>`. Required when a route is chosen. |
-| `Sources:Slack:Channels` | none | The Slack channels loom reads through Claude Code's Slack connector, by name (`#foo`) or id (`C0123ABCD`). Nothing else on Slack is read; a channel is read from when it is added, never its older messages. See [slack.md](slack.md). |
-| `Sources:Slack:ReadEveryMinutes` | `15` | How often each Slack channel is read. Each read is a Claude Code run on your plan. |
+| `Sources:Slack:Channels` | none | The Slack channels loom reads through Claude Code's Slack connector, by name (`#foo`) or id (`C0123ABCD`). A channel is read from when it is first added, never its older messages. See [slack.md](slack.md). |
+| `Sources:Slack:ReadEveryMinutes` | `15` | How often each Slack channel is read, at the polls: a value under `PollIntervalMinutes` changes nothing. Each read takes Claude Code runs on your plan. |
 | `Chats:ReadEveryMinutes` | `30` | How often loom reads your Teams chats, in whole minutes, besides once at start. `0` never reads them. See [Teams chats](sources.md#teams-chats). |
 | `Calendar:ReadEveryMinutes` | `30` | How often loom reads today's Outlook calendar, in whole minutes. `0` never reads it, and the meeting hold stays inactive. See [the calendar](sources.md#outlook-calendar). |
 
@@ -131,10 +134,11 @@ The transcript settings apply only while the calendar is read, since a meeting i
 
 - **Foundry**: the resource's API key goes in [`secrets.json`](#keys-and-tokens) as `FoundryApiKey`.
 - **Anthropic**: the Anthropic API, with the key in `secrets.json` as `AnthropicApiKey`.
-- **ClaudeSubscription**: one headless Claude Code call per text, on your Claude subscription's login. It needs no
-  key: every `ANTHROPIC_*` variable is removed from the call, so it never bills an API key. Your `CLAUDE.md`,
-  settings, hooks, plugins and MCP servers are left out of the call. It is slow (tens of seconds per text) and shares
-  the plan limits with your own Claude Code use.
+- **ClaudeSubscription**: one headless Claude Code call per text (up to two more when an answer is cut off, refused or
+  malformed, as with every provider), on your Claude subscription's login. It needs no key: every `ANTHROPIC_*`
+  variable is removed from the call, so it never bills an API key. Your `CLAUDE.md`, settings, hooks, plugins and MCP
+  servers are left out of the call. It is slow (tens of seconds per text) and shares the plan limits with your own
+  Claude Code use.
 - **Cursor**: one Cursor CLI call per text, with the key in `secrets.json` as `CursorApiKey`. loom starts the CLI
   version pinned in `appsettings.json` (`Extraction:Cursor:Version`) from the installer's folder
   (`%LOCALAPPDATA%\cursor-agent` on Windows, `~/.local/share/cursor-agent` elsewhere), not the newest one the CLI
@@ -146,9 +150,9 @@ The transcript settings apply only while the calendar is read, since a meeting i
   answers](#recorded-answers).
 
 Until the chosen provider's values are set, the daemon starts but every pasted text stays pending, and `list_excerpts`
-says which key is missing. The next poll after configuration analyses them; `retry_excerpt` analyses a pending text on
-demand. A provider that cannot be reached leaves texts pending the same way, until a poll succeeds. `get_status`
-reports when the last poll ended.
+says which key is missing. Once you set them and restart loom, the next poll analyses those texts; `retry_excerpt`
+analyses a pending text on demand. A provider that cannot be reached leaves texts pending the same way, until a poll
+succeeds. `get_status` reports when the last poll ended.
 
 ### Pinned models
 
@@ -218,9 +222,9 @@ quick_check`, stops the daemon with a message and is left untouched.
 
 The daemon listens on `127.0.0.1` only, port 47821 by default (set `Port` in `loom.json` or the `LOOM_PORT`
 environment variable; the tray reads the port from those two only). Its MCP server is stateless Streamable HTTP at
-`/mcp`. Every request needs `Authorization: Bearer <local API token>`, and a request with a non-loopback `Origin`
-header is refused. The daemon refuses any request whose `Host` or `Origin` is not its own loopback address, so other
-websites cannot reach it through the browser.
+`/mcp`. Every request needs `Authorization: Bearer <local API token>` or, for the panel, its session cookie; only the
+panel's own page and files, its sign-in and its sign-out need neither. The daemon refuses any request whose `Host` or
+`Origin` is not its own loopback address, so other websites cannot reach it through the browser.
 
 The daemon logs to the console. With the setting `LogToFile` set to `true` (`LOOM_LogToFile=true`), it also writes
 `loom.log` in the [data folder](#folders-and-the-local-token): at 5 MB the file becomes `loom.1.log`, replacing the

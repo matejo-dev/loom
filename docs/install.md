@@ -124,15 +124,15 @@ which loom reads only when it starts: after a change, restart loom (on Windows, 
 | Fireflies transcripts | The same meetings, from Fireflies | The Fireflies connector in Claude Code (below), and the calendar read | The same three settings: `Transcripts:Primary` set to `fireflies` tries it first; with `Transcripts:WhenMissing` at `ask` or `other`, it is the second source |
 | Slack channels | Threads and messages in the channels you list, from when you add them | The Slack connector in Claude Code (below), and membership of each channel | *Settings*: Slack channels (`#foo` or `C0123ABCD`), Slack read interval (`15` minutes by default). See [slack.md](slack.md) |
 
-**The connectors.** The calendar, Teams chats, Teams transcripts, Fireflies, Slack and the Linear connector route are read
-through Claude Code, whichever provider does the extraction (Foundry, Anthropic and Cursor included). Claude Code must
-be logged in with a Claude subscription, and the connector must be among its servers: Claude Code loads the connectors
-you add at [claude.ai/customize/connectors](https://claude.ai/customize/connectors) only when it is logged in to claude.ai
-that way. loom's own calls leave out every `ANTHROPIC_*` variable, so an API key you set for other uses does not get in
-the way; a `CLAUDE_CODE_OAUTH_TOKEN` you set stays in place, and Claude Code loads no connectors with it. On a Team or
-Enterprise plan an Owner may have to add the connector for the organisation first. `/mcp` in Claude Code lists what it
-has. Without the connector, loom tells you once and keeps running without that source; once Claude Code has the
-connector, loom reads the source again by itself.
+**The connectors.** The calendar, Teams chats, Teams transcripts, Fireflies, Slack and the Linear connector route are
+read through Claude Code, whichever provider does the extraction (Foundry, Anthropic and Cursor included). Claude Code
+must be logged in with a Claude subscription, and the connector must be among its servers: Claude Code loads the
+connectors you add at [claude.ai/customize/connectors](https://claude.ai/customize/connectors) only when it is logged
+in to claude.ai that way. loom's own calls leave out every `ANTHROPIC_*` and `CLAUDE*` variable, so an API key or a
+`CLAUDE_CODE_OAUTH_TOKEN` you set for other uses does not get in the way, and does not log loom in either: log in with
+`/login` in Claude Code. On a Team or Enterprise plan an Owner may have to add the connector for the organisation
+first. `/mcp` in Claude Code lists what it has. Without the connector, loom tells you once and keeps running without
+that source; once Claude Code has the connector, loom reads the source again by itself.
 
 What loom reads of each source, and from when, is in [sources.md](sources.md); the other settings are in
 [configuration.md](configuration.md).
