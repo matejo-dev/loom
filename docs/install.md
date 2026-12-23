@@ -14,10 +14,10 @@ You need:
 
 Download the package for your system and `SHA256SUMS` from the
 [Releases page](https://github.com/matejo-dev/loom/releases), into the same folder. The commands below are for version
-0.2.1: write yours instead.
+0.3.0: write yours instead.
 
 The checksum below shows that the download is whole. To check also that the package was built by this repository's
-release workflow, and not changed since, use the GitHub CLI: `gh attestation verify loom-0.2.1-linux-x64.tar.gz --repo
+release workflow, and not changed since, use the GitHub CLI: `gh attestation verify loom-0.3.0-linux-x64.tar.gz --repo
 matejo-dev/loom` (or the `.zip` on Windows) must succeed.
 
 ## Windows
@@ -27,14 +27,14 @@ Run these in PowerShell, in the folder of the download.
 1. Check the download. This must print `True`:
 
    ```powershell
-   (Get-FileHash .\loom-0.2.1-win-x64.zip).Hash -eq (Select-String 'win-x64' .\SHA256SUMS).Line.Split(' ')[0]
+   (Get-FileHash .\loom-0.3.0-win-x64.zip).Hash -eq (Select-String 'win-x64' .\SHA256SUMS).Line.Split(' ')[0]
    ```
 
 2. Unpack it. It makes two folders, `loom` (the daemon) and `loom-tray` (the icon in the notification area), which must
    stay side by side:
 
    ```powershell
-   Expand-Archive .\loom-0.2.1-win-x64.zip "$env:LOCALAPPDATA\Programs"
+   Expand-Archive .\loom-0.3.0-win-x64.zip "$env:LOCALAPPDATA\Programs"
    ```
 
 3. Set it up:
@@ -59,7 +59,7 @@ choice, and loom can then only be built from source.
 
    ```sh
    mkdir -p ~/.local/lib
-   tar -xzf loom-0.2.1-linux-x64.tar.gz -C ~/.local/lib
+   tar -xzf loom-0.3.0-linux-x64.tar.gz -C ~/.local/lib
    ```
 
 3. Set it up:
@@ -177,7 +177,7 @@ ends at the first error:
 ```powershell
 & {
     $ErrorActionPreference = "Stop"
-    $package = Resolve-Path .\loom-0.2.1-win-x64.zip
+    $package = Resolve-Path .\loom-0.3.0-win-x64.zip
     Get-Process Loom.Host, loom-tray -ErrorAction SilentlyContinue | Wait-Process -Timeout 60
     $backup = "$HOME\loom-backup-$(Get-Date -Format yyyyMMdd-HHmmss)"
     New-Item -ItemType Directory $backup | Out-Null
@@ -198,7 +198,7 @@ Linux, in the folder of the download; after the stop, each step runs only if the
 systemctl --user stop loom
 backup=~/loom-backup-$(date +%Y%m%d-%H%M%S)
 mkdir "$backup" && cp -a ~/.config/loom "$backup/settings" && cp -a ~/.local/share/loom "$backup/data" &&
-  rm -r ~/.local/lib/loom && tar -xzf loom-0.2.1-linux-x64.tar.gz -C ~/.local/lib && loom setup
+  rm -r ~/.local/lib/loom && tar -xzf loom-0.3.0-linux-x64.tar.gz -C ~/.local/lib && loom setup
 ```
 
 `setup` starts the new loom; the panel shows, at its foot, the version of the loom that answers.
