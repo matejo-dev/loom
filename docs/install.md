@@ -146,6 +146,8 @@ What loom reads of each source, and from when, is in [sources.md](sources.md); t
 
 Neither is inside the program's folders, so updating and removing the program leave them as they are.
 
+On Linux the database, its copies and the images are readable by your user alone.
+
 loom copies its database once a day into `daily-copies`, in the data folder, one file per day (`loom-2026-11-04.db`), and
 keeps the last 7. They help with a damaged file or a mistake, not with a lost disk: for that, copy the two folders
 elsewhere yourself. Images kept with a step are not in them: a step restored without its image still opens.

@@ -60,7 +60,7 @@ internal sealed class ImageFolder(string folder) : IImageFiles
     public void Write(ImageId id, ImageMediaType mediaType, byte[] bytes)
     {
         ArgumentNullException.ThrowIfNull(bytes);
-        Directory.CreateDirectory(folder);
+        OwnerOnly.Folder(folder);
         var temporary = Path.Combine(folder, $"{id}.{Guid.NewGuid():N}.tmp");
         try
         {
