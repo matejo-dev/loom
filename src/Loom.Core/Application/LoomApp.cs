@@ -611,8 +611,9 @@ public sealed class LoomApp : IDisposable
     /// </summary>
     /// <remarks>
     /// The excerpt the extraction read stays, so that the counts and the noise log stay whole, but its text goes with the
-    /// meeting. An excerpt not analysed yet is marked not analysed, with the reason, so
-    /// that no poll sends its emptied text; one being analysed refuses the delete until its answer is recorded.
+    /// meeting, and so do the extraction's answers about it, which quote what was said. An excerpt not analysed yet is marked
+    /// not analysed, with the reason, so that no poll sends its emptied text; one being analysed refuses the delete until its
+    /// answer is recorded.
     /// </remarks>
     public Task<MeetingSummary> DeleteMeetingAsync(MeetingId meeting, CancellationToken cancellationToken) =>
         OneAtATime(() =>
@@ -629,6 +630,7 @@ public sealed class LoomApp : IDisposable
             tx.Meetings.Delete(meeting);
             foreach (var excerpt in excerpts)
             {
+                tx.Analyses.Delete(excerpt.Id);
                 tx.Excerpts.Update(excerpt.Status == ExcerptStatus.Analysed
                     ? excerpt with { Text = string.Empty }
                     : excerpt with { Text = string.Empty, Status = ExcerptStatus.NotAnalysed, Detail = MeetingDeleted });
