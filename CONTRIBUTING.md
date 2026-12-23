@@ -35,7 +35,8 @@ An architecture test in `Loom.Core.Tests` fails on a forbidden project reference
 
 ## Build and test
 
-You need the .NET SDK pinned in `global.json`.
+You need the .NET 10 SDK, 10.0.204 or later, or a newer SDK with the ASP.NET Core 10 runtime beside it, which the tests
+and the daemon run on. The gate below builds with a fixed SDK, and that is the build that counts.
 
 ```sh
 dotnet build Loom.slnx

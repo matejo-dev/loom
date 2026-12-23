@@ -37,7 +37,8 @@ Each release comes with packages for Windows and Linux that need no .NET: follow
 
 To build loom from source instead:
 
-1. Install the .NET SDK pinned in `global.json`, and Claude Code, logged in.
+1. Install the .NET 10 SDK, 10.0.204 or later (or a newer SDK with the ASP.NET Core 10 runtime), and Claude Code, logged
+   in.
 2. Set it up from the repository: `dotnet run --project src/Loom.Host -- setup --no-autostart --no-start`. It asks your
    name as it appears in your sources and a [provider for the extraction](docs/configuration.md#the-extractions-provider)
    (press Enter for `ClaudeSubscription`, which runs it on your Claude Code login and needs no key), and registers loom in
