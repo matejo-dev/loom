@@ -85,7 +85,7 @@ What each source reads, and from when, is in [sources.md](sources.md).
 | `Sources:ClaudeCode:ProjectsFolders` | `$CLAUDE_CONFIG_DIR/projects` when that variable is set, else `.claude/projects` in your home folder | The folders where Claude Code keeps its sessions, a list of full paths. See [Claude Code sessions](sources.md#claude-code-sessions). |
 | `Sources:ClaudeCode:Enabled` | `true` | `false` reads no Claude Code session. [How to pause them](sources.md#pausing-the-sessions). |
 | `Sources:Codex:SessionsFolders` | Codex's own sessions folder | The folders where Codex keeps its sessions, a list of full paths. See [Codex sessions](sources.md#codex-sessions). |
-| `Sources:Codex:Enabled` | `true` | `false` reads no Codex session. The first read of a folder reads its past sessions too. See [Codex sessions](sources.md#codex-sessions). |
+| `Sources:Codex:Enabled` | `true` | `false` reads no Codex session. Switched on again, loom reads what is written from then on. |
 | `Sources:Ado:Organization` | none | The Azure DevOps organisation whose pull requests and work items loom reads, as in `dev.azure.com/<organisation>`. Unset, no pull request or work item is read. It needs `AdoPat`. |
 | `Sources:GitHub:Organizations` | none | The GitHub owners whose pull requests and issues loom reads, and looks up when a step names them: a list of organisations or user accounts, as in `github.com/<owner>`. Unset, nothing on GitHub is read or looked up. Each owner needs its own token. |
 | `Sources:Linear:Route` | `"none"` | How loom reads Linear issues: `"none"`, `"key"` (a personal API key with only the Read permission, in `secrets.json` as `LinearApiKey`) or `"connector"` (Claude Code's Linear connector, through the same read-only guard as the calendar). |

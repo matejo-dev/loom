@@ -23,9 +23,9 @@ you paste.
 **What leaves your machine:** the daemon and its database are local, the model is not. The text loom reads, such as
 session turns, review comments, chat messages and meeting transcripts, goes to the extraction provider you choose. The
 calendar, Teams, Fireflies, Slack and the Linear connector are read through Claude Code, whichever provider that is. A
-source you switch off, or never connect, is not read. At its first start loom also sends the Codex sessions already on
-the machine: [how to keep them out](docs/sources.md#codex-sessions). A line you write down yourself is saved without
-calling a model.
+source you switch off, or never connect, is not read. Of your Claude Code and Codex sessions, loom reads [what is
+written from its first start on](docs/sources.md#where-reading-starts). A line you write down yourself is saved
+without calling a model.
 
 **Status:** a young personal project, used daily by its author. The daemon runs on Windows and Linux; the tray is
 Windows only.

@@ -8,8 +8,8 @@ namespace Loom.Scenarios.Tests;
 /// <summary>
 /// Codex sessions read by the daemon's own poll, from session files written in the daemon's
 /// Codex sessions folder (<see cref="DaemonFactory.CodexSessionsDir"/>) on the daemon's fake clock. A file's write time stays
-/// at its session's start, as Codex keeps it. The daemon's first read of a Codex folder reads the user's sessions already
-/// there from their start.
+/// at its session's start, as Codex keeps it. The daemon's first read of a Codex folder places the sessions already there at
+/// their end, as for Claude Code: only what is written after is read.
 /// </summary>
 public sealed class CodexSessionScenarios : IDisposable
 {
@@ -89,16 +89,13 @@ public sealed class CodexSessionScenarios : IDisposable
     }
 
     [Fact]
-    public async Task At_the_daemons_first_poll_the_users_codex_sessions_already_there_are_analysed_from_their_start_never_an_exec_one_nor_an_old_claude_code_session()
+    public async Task Sessions_written_before_the_daemons_first_poll_are_not_analysed_codexs_as_claude_codes_and_what_is_written_to_them_after_is()
     {
         using var daemon = new DaemonFactory(_root.Path);
         var t0 = daemon.Time.GetUtcNow();
-        Session(daemon.CodexSessionsDir, SessionId, t0.AddDays(-3))
+        var codex = Session(daemon.CodexSessionsDir, SessionId, t0.AddDays(-3))
             .User(t0.AddDays(-3), "OLD-CODEX I will rewrite the legacy views by Friday.")
             .Codex(t0.AddDays(-3).AddMinutes(1), "OLD-CODEX Noted.")
-            .Write();
-        Session(daemon.CodexSessionsDir, OtherSessionId, t0.AddDays(-2), source: "\"exec\"", originator: "codex_exec")
-            .User(t0.AddDays(-2), "EXEC-TEXT Once PR 1301 is merged I will open a work item to drop LEDGER_OLD.")
             .Write();
         var claude = new ClaudeSessionFile(daemon.ProjectsDir, ThirdSessionId)
             .User(t0.AddDays(-3), "OLD-CLAUDE I will close the epic.")
@@ -108,20 +105,17 @@ public sealed class CodexSessionScenarios : IDisposable
         await using var mcp = await daemon.ConnectAsync();
         await PollEndedAsync(mcp, t0);
 
-        var request = Assert.Single(daemon.Extraction.Requests);
-        Assert.Equal(SourceKind.CodexSession, request.SourceKind);
-        Assert.Contains("OLD-CODEX I will rewrite the legacy views by Friday.", request.Text, StringComparison.Ordinal);
-        Assert.DoesNotContain(daemon.Extraction.Requests, r => r.Text.Contains("EXEC-TEXT", StringComparison.Ordinal));
-        Assert.DoesNotContain(daemon.Extraction.Requests, r => r.Text.Contains("OLD-CLAUDE", StringComparison.Ordinal));
+        Assert.Empty(daemon.Extraction.Requests);
         Assert.Empty(await FailingAsync(mcp));
 
-        // The Claude Code session keeps the read position its baseline gave it.
+        codex.User(t0, "NEW-CODEX I will close the epic.").Write();
         claude.User(t0, "NEW-CLAUDE I will open the payments ADR.").Write(t0);
         daemon.Time.Advance(TimeSpan.FromMinutes(15));
         await PollEndedAsync(mcp, t0.AddMinutes(15));
 
         Assert.Equal(2, daemon.Extraction.Requests.Count);
-        Assert.EndsWith("NEW-CLAUDE I will open the payments ADR.", daemon.Extraction.Requests[1].Text, StringComparison.Ordinal);
+        Assert.EndsWith("NEW-CODEX I will close the epic.", Assert.Single(daemon.Extraction.Requests, r => r.SourceKind == SourceKind.CodexSession).Text, StringComparison.Ordinal);
+        Assert.EndsWith("NEW-CLAUDE I will open the payments ADR.", Assert.Single(daemon.Extraction.Requests, r => r.SourceKind == SourceKind.ClaudeSession).Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -216,7 +210,7 @@ public sealed class CodexSessionScenarios : IDisposable
 
     // A folder's first read is its own.
     [Fact]
-    public async Task A_folder_listed_after_the_first_poll_is_read_from_its_start()
+    public async Task A_folder_listed_after_the_first_poll_is_read_from_then_on_never_its_older_sessions()
     {
         DateTimeOffset t0;
         using (var first = new DaemonFactory(_root.Path))
@@ -226,7 +220,7 @@ public sealed class CodexSessionScenarios : IDisposable
         }
 
         // Months of Codex history in WSL, already there when the folder is listed.
-        Session(MoreSessionsDir, SessionId, t0.AddDays(-30), cwd: "/home/dario/payments")
+        var old = Session(MoreSessionsDir, SessionId, t0.AddDays(-30), cwd: "/home/dario/payments")
             .User(t0.AddDays(-30), "OLD-WSL I will rewrite the legacy views by Friday.")
             .Write();
 
@@ -237,8 +231,13 @@ public sealed class CodexSessionScenarios : IDisposable
         await using var after = await again.ConnectAsync();
         await PollEndedAsync(after, againAt);
 
-        var request = Assert.Single(again.Extraction.Requests);
-        Assert.Contains("OLD-WSL I will rewrite the legacy views by Friday.", request.Text, StringComparison.Ordinal);
+        Assert.Empty(again.Extraction.Requests);
+
+        old.User(againAt, "NEW-WSL I will close the epic.").Write();
+        again.Time.Advance(TimeSpan.FromMinutes(15));
+        await PollEndedAsync(after, againAt.AddMinutes(15));
+
+        Assert.EndsWith("NEW-WSL I will close the epic.", Assert.Single(again.Extraction.Requests).Text, StringComparison.Ordinal);
     }
 
     [Fact]

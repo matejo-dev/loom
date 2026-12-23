@@ -113,7 +113,7 @@ which loom reads only when it starts: after a change, restart loom (on Windows, 
 | Source | What loom reads | What you need | Where you set it |
 |---|---|---|---|
 | Claude Code sessions | Your messages and Claude's text replies | Nothing | *Settings*: `Sources:ClaudeCode:Enabled`, `Sources:ClaudeCode:ProjectsFolders` (for Claude Code in WSL, for example) |
-| Codex sessions | Your typed text and Codex's replies, [the sessions already there included](sources.md#codex-sessions) | Nothing | *Settings*: `Sources:Codex:Enabled`, `Sources:Codex:SessionsFolders` |
+| Codex sessions | Your typed text and Codex's replies | Nothing | *Settings*: `Sources:Codex:Enabled`, `Sources:Codex:SessionsFolders` |
 | Azure DevOps | Pull requests you created or review, and work items assigned to you or created by you | A personal access token for the organisation with Code (Read) and Work Items (Read) | *Settings*: the organisation (`Sources:Ado:Organization`). `secrets.json`: `AdoPat` |
 | GitHub | Pull requests you created, review or were asked to review; open issues assigned to you or created by you; issues and pull requests that a step names | One fine-grained token per owner (organisation or user), resource owner that owner, with Pull requests, Issues and Metadata (Read) | *Settings*: the owners (`Sources:GitHub:Organizations`). `secrets.json`: `"GitHubTokens": { "<owner>": "github_pat_..." }` |
 | Linear, with a key | Issues assigned to you or created by you, and those a plan names | A personal API key with only the Read permission | *Settings*: Linear route `key`, Linear workspace. `secrets.json`: `LinearApiKey` |

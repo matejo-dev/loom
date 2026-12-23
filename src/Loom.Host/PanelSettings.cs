@@ -212,8 +212,8 @@ public sealed class PanelSettings : IDisposable
             Check: (configuration, _) => SessionFeedSettings.Enabled(configuration),
             Normalize: text => text.ToLowerInvariant()),
         new(CodexSessionSettings.FoldersKey, SettingKind.List, "Codex sessions folders",
-            "The folders where Codex keeps its sessions, as full paths separated by commas. A folder added is read from its "
-            + "start. A folder that cannot be reached is reported and the others are read. Empty: Codex's own sessions folder.",
+            "The folders where Codex keeps its sessions, as full paths separated by commas. A folder added is read from "
+            + "then on, never its older sessions; one that cannot be reached is reported and the others are read. Empty: Codex's own sessions folder.",
             Default: (_, _) => new JsonArray(JsonValue.Create(CodexSessionSettings.DefaultFolder())),
             Check: (configuration, _) => CodexSessionSettings.ListedFolders(configuration),
             DefaultInCopy: false),
