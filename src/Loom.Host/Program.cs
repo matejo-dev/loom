@@ -91,7 +91,8 @@ builder.Services.AddSingleton(sp => new DaemonInfo(
 // The one Claude Code runner of the daemon, shared by the subscription extraction and the calendar: one call at a time,
 // since both draw on the same plan limits.
 builder.Services.AddSingleton(sp => new ClaudeCodeRunner(
-    new CliProcess(), ClaudeCodeCli.FromSetting(sp.GetRequiredService<IConfiguration>()["ClaudeCode:Cli"]), ClaudeSubscriptionExtractionSettings.CallTimeout));
+    new CliProcess(), ClaudeCodeCli.FromSetting(sp.GetRequiredService<IConfiguration>()["ClaudeCode:Cli"]), ClaudeSubscriptionExtractionSettings.CallTimeout,
+    ClaudeCodeSessionOptions.ConfigDir));
 builder.Services.AddSingleton(sp => ExtractionSettings.Read(sp.GetRequiredService<IConfiguration>()) switch
 {
     ClaudeSubscriptionExtractionSettings subscription => subscription with { Runner = sp.GetRequiredService<ClaudeCodeRunner>() },
@@ -108,15 +109,15 @@ builder.Services.AddSingleton(store);
 builder.Services.AddSingleton(settingsTable);
 builder.Services.AddSingleton(settingsOrigin);
 builder.Services.AddSingleton(sp => CalendarSettings.Read(sp.GetRequiredService<IConfiguration>()));
-// Claude Code saves a large tool result under its own projects folder: the one in the home folder, since the runner
-// removes every CLAUDE* variable, CLAUDE_CONFIG_DIR included, whatever folder the session feed is set to read.
+// Claude Code saves a large tool result under its own projects folder: CLAUDE_CONFIG_DIR's when it is set, since the runner
+// keeps that variable, whatever folder the session feed is set to read.
 builder.Services.AddSingleton(sp => sp.GetRequiredService<CalendarSettings>().CreatePort(
     sp.GetRequiredService<ClaudeCodeRunner>(),
-    ClaudeCodeSessionOptions.DefaultProjectsFolder(null, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))));
+    ClaudeCodeSessionOptions.OwnProjectsFolder()));
 builder.Services.AddSingleton(sp => ChatsSettings.Read(sp.GetRequiredService<IConfiguration>()));
 builder.Services.AddSingleton(sp => sp.GetRequiredService<ChatsSettings>().CreatePort(
     sp.GetRequiredService<ClaudeCodeRunner>(),
-    ClaudeCodeSessionOptions.DefaultProjectsFolder(null, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))));
+    ClaudeCodeSessionOptions.OwnProjectsFolder()));
 builder.Services.AddHttpClient(AdoFeedSettings.HttpClientName);
 builder.Services.AddHttpClient(GitHubSettings.HttpClientName);
 builder.Services.AddHttpClient(LinearSettings.HttpClientName)
@@ -153,7 +154,7 @@ builder.Services.AddSingleton(sp =>
     // starts from then.
     var slack = SlackSettings.Read(sp.GetRequiredService<IConfiguration>()).CreateFeed(
         sp.GetRequiredService<ClaudeCodeRunner>(),
-        ClaudeCodeSessionOptions.DefaultProjectsFolder(null, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
+        ClaudeCodeSessionOptions.OwnProjectsFolder(),
         settings.Settings.TimeZone, time, cancellationToken => sp.GetRequiredService<LoomApp>().ListPeopleAsync(null, cancellationToken));
     if (slack is not null)
     {
@@ -298,7 +299,7 @@ static List<IWorkTracker> WorkTrackers(
 
     trackers.AddRange(GitHubSettings.CreateWorkTrackers(configuration, http, time));
     if (linear.CreateWorkTracker(http, runner,
-        ClaudeCodeSessionOptions.DefaultProjectsFolder(null, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)), time) is { } tracker)
+        ClaudeCodeSessionOptions.OwnProjectsFolder(), time) is { } tracker)
     {
         trackers.Add(tracker);
     }

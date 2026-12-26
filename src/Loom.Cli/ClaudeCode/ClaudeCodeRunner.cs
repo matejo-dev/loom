@@ -80,13 +80,15 @@ public sealed record ClaudeCodeCli(string FileName, IReadOnlyList<string> Leadin
 /// <summary>
 /// The one process wrapper for every <c>claude -p</c> call: JSON output, the <c>CLAUDE*</c> and
 /// <c>MCP_CONNECTION_NONBLOCKING</c> variables removed, one call at a time, since every call draws on the
-/// same plan limits, and the envelope parsed. Callers add only their own flags.
+/// same plan limits, and the envelope parsed. Callers add only their own flags. <c>CLAUDE_CONFIG_DIR</c> alone is kept: it
+/// says where the user's login is.
 /// </summary>
 /// <param name="process">Starts the program.</param>
 /// <param name="cli">How to start Claude Code.</param>
 /// <param name="timeout">How long one call may take before its process tree is killed.</param>
+/// <param name="configDir">The value of <c>CLAUDE_CONFIG_DIR</c>, or null when it is not set.</param>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA1001", Justification = "The semaphore's wait handle is never used, so it holds nothing to dispose; the runner lives as long as the daemon.")]
-public sealed class ClaudeCodeRunner(ICliProcess process, ClaudeCodeCli cli, TimeSpan timeout)
+public sealed class ClaudeCodeRunner(ICliProcess process, ClaudeCodeCli cli, TimeSpan timeout, string? configDir = null)
 {
     // Enough of standard error to say why a call failed, without filling the excerpt's detail with a stack trace.
     private const int ErrorExcerpt = 500;
@@ -96,7 +98,14 @@ public sealed class ClaudeCodeRunner(ICliProcess process, ClaudeCodeCli cli, Tim
     private readonly TimeSpan _timeout = timeout;
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
 
-    /// <summary>The variables every call removes.</summary>
+    /// <summary>The variable that names Claude Code's own folder when it is not <c>.claude</c> in the home folder.</summary>
+    public const string ConfigDirVariable = "CLAUDE_CONFIG_DIR";
+
+    // Set again after the removals, which take it with every other CLAUDE* variable; in full, since a call runs in a folder of its own.
+    private readonly Dictionary<string, string> _kept =
+        string.IsNullOrWhiteSpace(configDir) ? [] : new() { [ConfigDirVariable] = Path.GetFullPath(configDir) };
+
+    /// <summary>The variables every call removes, <see cref="ConfigDirVariable"/> then set again.</summary>
     public static IReadOnlyList<string> AlwaysRemoved { get; } = ["CLAUDE*", "MCP_CONNECTION_NONBLOCKING"];
 
     /// <param name="flags">The caller's flags, after <c>-p --output-format json</c>.</param>
@@ -192,7 +201,7 @@ public sealed class ClaudeCodeRunner(ICliProcess process, ClaudeCodeCli cli, Tim
             [.. _cli.LeadingArguments, .. arguments],
             standardInput,
             [.. AlwaysRemoved, .. removedVariables],
-            addedVariables ?? new Dictionary<string, string>(),
+            addedVariables is null ? _kept : new Dictionary<string, string>(_kept.Concat(addedVariables)),
             _timeout,
             stopAtLine);
 

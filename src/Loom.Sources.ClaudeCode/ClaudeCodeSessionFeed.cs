@@ -741,6 +741,13 @@ public sealed partial class ClaudeCodeSessionFeed : ISourceFeed
 /// <param name="UserZone">The user's time zone, in which each turn's timestamp is written.</param>
 public sealed record ClaudeCodeSessionOptions(string ProjectsFolder, IReadOnlyList<string> LoomOwnedFolders, TimeZoneInfo UserZone)
 {
+    /// <summary>The value of <c>CLAUDE_CONFIG_DIR</c>, Claude Code's own variable, read from the environment as it reads it; null when it is not set.</summary>
+    public static string? ConfigDir => Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR");
+
+    /// <summary>The <c>projects</c> folder Claude Code uses on this machine, for this user.</summary>
+    public static string OwnProjectsFolder() =>
+        DefaultProjectsFolder(ConfigDir, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+
     /// <summary>
     /// Claude Code's <c>projects</c> folder when the configuration does not name one: under <c>CLAUDE_CONFIG_DIR</c>
     /// when that variable is set, else under <c>.claude</c> in the user's home folder.

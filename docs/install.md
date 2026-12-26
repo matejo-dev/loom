@@ -128,7 +128,7 @@ which loom reads only when it starts: after a change, restart loom (on Windows, 
 read through Claude Code, whichever provider does the extraction (Foundry, Anthropic and Cursor included). Claude Code
 must be logged in with a Claude subscription, and the connector must be among its servers: Claude Code loads the
 connectors you add at [claude.ai/customize/connectors](https://claude.ai/customize/connectors) only when it is logged
-in to claude.ai that way. loom's own calls leave out every `ANTHROPIC_*` and `CLAUDE*` variable, so an API key or a
+in to claude.ai that way. loom's own calls leave out every `ANTHROPIC_*` and `CLAUDE*` variable but `CLAUDE_CONFIG_DIR`, so an API key or a
 `CLAUDE_CODE_OAUTH_TOKEN` you set for other uses does not get in the way, and does not log loom in either: log in with
 `/login` in Claude Code. On a Team or Enterprise plan an Owner may have to add the connector for the organisation
 first. `/mcp` in Claude Code lists what it has. Without the connector, loom tells you once and keeps running without

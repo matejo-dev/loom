@@ -14,6 +14,7 @@ using Loom.Llm.Operations.AnswerRecall;
 using Loom.Llm.Operations.Extract;
 using Loom.Llm.Operations.MatchMentions;
 using Loom.Llm.Operations.RewriteQuestion;
+using Loom.Sources.ClaudeCode;
 
 namespace Loom.Host;
 
@@ -306,7 +307,7 @@ public sealed record ClaudeSubscriptionExtractionSettings(string Model, ClaudeCo
 
     public override SemanticOperations CreateOperations()
     {
-        var runner = Runner ?? new ClaudeCodeRunner(new CliProcess(), Cli, CallTimeout);
+        var runner = Runner ?? new ClaudeCodeRunner(new CliProcess(), Cli, CallTimeout, ClaudeCodeSessionOptions.ConfigDir);
         var mentions = MentionsModel ?? Model;
         var recall = RecallModel ?? Model;
         var rewrite = RewriteModel ?? Model;
