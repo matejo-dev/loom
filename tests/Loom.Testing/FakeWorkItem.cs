@@ -60,8 +60,11 @@ public sealed partial class FakeWorkItem
     /// <summary>Who it is assigned to, or null when it is unassigned (the service then leaves the field out).</summary>
     public AdoPerson? AssignedTo { get; private set; }
 
-    /// <summary>Its description as the service stores it, HTML; empty when it has none (the service then leaves the field out).</summary>
+    /// <summary>Its description as the service stores it; empty when it has none (the service then leaves the field out).</summary>
     public string Description { get; private set; }
+
+    /// <summary>The format of its description, <c>html</c> or <c>markdown</c>.</summary>
+    public string DescriptionFormat { get; private set; } = "html";
 
     /// <summary>Its state now: the state of its last revision.</summary>
     public string State => _revisions[^1].State;
@@ -94,10 +97,11 @@ public sealed partial class FakeWorkItem
     /// <summary>A new revision at <paramref name="at"/> that leaves the state as it is (a title, a tag or an area changed).</summary>
     public FakeWorkItem Touch(DateTimeOffset at) => MoveTo(State, at);
 
-    /// <summary>Its description becomes <paramref name="html"/> at <paramref name="at"/>: a new revision.</summary>
-    public FakeWorkItem Describe(string html, DateTimeOffset at)
+    /// <summary>Its description becomes <paramref name="text"/>, in <paramref name="format"/>, at <paramref name="at"/>: a new revision.</summary>
+    public FakeWorkItem Describe(string text, DateTimeOffset at, string format = "html")
     {
-        Description = html;
+        Description = text;
+        DescriptionFormat = format;
         return Touch(at);
     }
 

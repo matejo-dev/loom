@@ -450,6 +450,60 @@ public sealed class AdoWorkItemFeedTests
     }
 
     [Fact]
+    public async Task A_markdown_description_is_sent_as_written()
+    {
+        var ado = new FakeAdo();
+        ado.WorkItem(4700, "Platform", "Rotate the export keys", assignedTo: AdoPerson.Dario)
+            .Describe($"## To do\r\n\r\n- rotate <key>\r\n- tell @<{AdoPerson.Anna.Id}>\r\n", AdoWorkItemSample.At(8, 0), "markdown");
+
+        var excerpt = Assert.Single(Excerpts(
+            await Feed(ado).PollAsync(Nothing, NoReferences, Ct), AdoWorkItemFeed.SourceOf("example", "Platform", 4700)));
+
+        Assert.Equal("Description of the work item:\n## To do\n\n- rotate <key>\n- tell @Anna Ferri", excerpt.Text);
+    }
+
+    [Fact]
+    public async Task A_markdown_description_keeps_its_first_line_s_indentation_and_is_sent_again_when_only_its_lines_change()
+    {
+        var ado = new FakeAdo();
+        var item = ado.WorkItem(4700, "Platform", "Rotate the export keys", assignedTo: AdoPerson.Dario)
+            .Describe("\n    loom status one", AdoWorkItemSample.At(8, 0), "markdown");
+        var source = AdoWorkItemFeed.SourceOf("example", "Platform", 4700);
+        var feed = Feed(ado);
+        var first = await feed.PollAsync(Nothing, NoReferences, Ct);
+        item.Describe("\n    loom status\n    one", AdoWorkItemSample.At(9, 0), "markdown");
+        var changed = await feed.PollAsync(After(first), NoReferences, Ct);
+
+        Assert.Equal("Description of the work item:\n    loom status one", Assert.Single(Excerpts(first, source)).Text);
+        Assert.Equal("Description of the work item:\n    loom status\n    one", Assert.Single(Excerpts(changed, source)).Text);
+    }
+
+    [Fact]
+    public async Task A_markdown_description_an_earlier_version_read_as_html_is_not_sent_again_until_it_changes()
+    {
+        var ado = new FakeAdo();
+        var item = ado.WorkItem(4700, "Platform", "Rotate the export keys", assignedTo: AdoPerson.Dario)
+            .Describe("- one\n- two", AdoWorkItemSample.At(8, 0), "markdown");
+        var source = AdoWorkItemFeed.SourceOf("example", "Platform", 4700);
+        var feed = Feed(ado);
+
+        // The hash an earlier version kept: of the description with its white space run together.
+        var before = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("- one - two"u8));
+        Dictionary<SourceKey, Watermark> since = new()
+        {
+            [source] = new Watermark($$"""{"rev":{{item.Rev}},"descriptionHash":"{{before}}","latestComment":null,"left":false}"""),
+        };
+        item.Touch(AdoWorkItemSample.At(8, 30));
+        var touched = await feed.PollAsync(since, NoReferences, Ct);
+        var after = After(touched, since);
+        item.Describe("- one\n- two\n- three", AdoWorkItemSample.At(9, 0), "markdown");
+        var changed = await feed.PollAsync(after, NoReferences, Ct);
+
+        Assert.Empty(Excerpts(touched, source));
+        Assert.Equal("Description of the work item:\n- one\n- two\n- three", Assert.Single(Excerpts(changed, source)).Text);
+    }
+
+    [Fact]
     public async Task A_markdown_mention_of_a_person_the_work_item_knows_is_written_with_the_name_and_any_other_as_stored()
     {
         // Sara created it and never commented; the user is its assignee; Marco has nothing to do with it.

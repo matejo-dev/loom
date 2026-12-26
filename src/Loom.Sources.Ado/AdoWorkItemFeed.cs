@@ -41,6 +41,8 @@ public sealed class AdoWorkItemFeed : ISourceFeed
     // The user's part in a work item read once more as it leaves the set: neither its assignee, its creator nor referenced.
     private const string NoLongerFollowed = "the user no longer follows it";
 
+    private const string MarkdownHash = "markdown:";
+
     private static readonly JsonSerializerOptions WatermarkJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     private readonly AdoPullRequestOptions _options;
@@ -225,7 +227,7 @@ public sealed class AdoWorkItemFeed : ISourceFeed
                 // The baseline reads no comment: the latest change stands for the latest comment, since a comment moves the
                 // revision and the change time a few seconds after it is written.
                 var source = SourceOf(item);
-                answers.TryAdd(source, SourcePoll.Ok(source, new Mark(item.Rev, Hash(HtmlText.From(item.Description)), item.Changed, Left: false).ToWatermark()));
+                answers.TryAdd(source, SourcePoll.Ok(source, new Mark(item.Rev, HashOf(item), item.Changed, Left: false).ToWatermark()));
             }
             else if (referenced.TryGetValue(id, out var project))
             {
@@ -358,14 +360,15 @@ public sealed class AdoWorkItemFeed : ISourceFeed
 
         // The comments come oldest first: the new ones are those written after the latest one read before.
         var fresh = comments.Where(c => mark?.LatestComment is not { } last || c.Created > last).ToList();
-        var description = HtmlText.From(item.Description);
-        var hash = Hash(description);
+        var description = DescriptionOf(item);
+        var hash = HashOf(item);
         var next = new Mark(item.Rev, hash, fresh.Count > 0 ? fresh[^1].Created : mark?.LatestComment, leaving);
 
         // From its start, the description is sent; after a baseline that could not read the work item its hash is
         // unknown, and the first read records it without sending it.
         var sendDescription = description.Length > 0
-            && (mark is null || (mark.DescriptionHash is not null && !string.Equals(mark.DescriptionHash, hash, StringComparison.Ordinal)));
+            && (mark is null || (mark.DescriptionHash is not null && !string.Equals(mark.DescriptionHash, hash, StringComparison.Ordinal)
+                && !ReadAsHtmlBefore(item, mark.DescriptionHash)));
         if (!sendDescription && fresh.Count == 0)
         {
             return SourcePoll.Ok(source, next.ToWatermark());
@@ -459,6 +462,19 @@ public sealed class AdoWorkItemFeed : ISourceFeed
         return new Line(comment, plain, WorkItemTranscript.Comment(new WorkItemTranscriptComment(local, comment.Author.DisplayName, plain)), isNew);
     }
 
+    // The description as it is sent: HTML made plain, markdown as written with LF line ends.
+    private static string DescriptionOf(AdoWatchedWorkItem item) =>
+        item.DescriptionIsHtml ? HtmlText.From(item.Description) : item.Description.Replace("\r\n", "\n", StringComparison.Ordinal).TrimStart('\n').TrimEnd();
+
+    // The hash of a description as it is sent, marked when it is markdown: an earlier version read markdown as HTML too, and its
+    // hashes carry no mark.
+    private static string HashOf(AdoWatchedWorkItem item) => (item.DescriptionIsHtml ? "" : MarkdownHash) + Hash(DescriptionOf(item));
+
+    // Whether the hash is the one an earlier version kept of this same markdown description: the description is then the one
+    // already sent, not a new one.
+    private static bool ReadAsHtmlBefore(AdoWatchedWorkItem item, string hash) =>
+        !item.DescriptionIsHtml && string.Equals(hash, Hash(HtmlText.From(item.Description)), StringComparison.Ordinal);
+
     private static string Hash(string description) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(description)));
 
     /// <summary>Where a work item is: the name ADO gives its project, and its id.</summary>
@@ -502,7 +518,7 @@ public sealed class AdoWorkItemFeed : ISourceFeed
 
     /// <summary>
     /// A work item's watermark: the revision seen (null when a baseline could not read it), the SHA-256 of its description
-    /// as plain text (null when a baseline could not read it), when the latest comment read was written (the work item's
+    /// as it is sent, marked when it is markdown (null when a baseline could not read it), when the latest comment read was written (the work item's
     /// latest change after a baseline, which reads no comment, or the baseline's time when it could not read it; null when
     /// none was read yet), and whether it left the set and had its last read.
     /// </summary>

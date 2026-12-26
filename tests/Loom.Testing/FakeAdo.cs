@@ -521,7 +521,13 @@ public sealed class FakeAdo : HttpMessageHandler
         }
 
         w.WriteEndObject();
+        // The service says the formats only when the request names no field.
         w.WriteStartObject("multilineFieldsFormat");
+        if (asked is null && item.Description.Length > 0)
+        {
+            w.WriteString("System.Description", item.DescriptionFormat);
+        }
+
         w.WriteEndObject();
         w.WriteString("url", $"https://dev.azure.com/{Organization}/_apis/wit/workItems/{item.Id.ToString(CultureInfo.InvariantCulture)}");
         w.WriteEndObject();

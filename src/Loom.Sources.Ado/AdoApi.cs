@@ -27,10 +27,6 @@ internal sealed class AdoApi
     // The most comments one page asks for; the service may answer fewer, and names the next page with a continuation token.
     private const int CommentsPageSize = 200;
 
-    // The fields the work item feed reads of each work item of its set.
-    private const string WatchedFields =
-        "System.Id,System.TeamProject,System.Rev,System.WorkItemType,System.State,System.AssignedTo,System.CreatedBy,System.ChangedDate,System.Title,System.Description";
-
     // The work item feed's one query: the work items assigned to or created by the user, in any project and any state.
     // No state filter: WIQL has no state category, and a closed item's comment can still mention the user.
     private const string WatchedQuery = "SELECT [System.Id] FROM WorkItems WHERE [System.AssignedTo] = @Me OR [System.CreatedBy] = @Me";
@@ -264,10 +260,13 @@ internal sealed class AdoApi
     public async Task<IReadOnlyList<AdoWatchedWorkItem>> WatchedWorkItemsAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken)
     {
         var what = string.Create(CultureInfo.InvariantCulture, $"{ids.Count} work items");
+
+        // NOTE: no fields= here. With it the service answers multilineFieldsFormat empty, whatever the formats are (seen on
+        // 7.1 and 7.2-preview.3), and a markdown description could not be told from an HTML one.
         using var json = await GetAsync(
             new Uri(string.Create(
                 CultureInfo.InvariantCulture,
-                $"{_organization}/_apis/wit/workitems?ids={string.Join(',', ids.Select(i => i.ToString(CultureInfo.InvariantCulture)))}&fields={WatchedFields}&errorPolicy=omit&api-version={ApiVersion}")),
+                $"{_organization}/_apis/wit/workitems?ids={string.Join(',', ids.Select(i => i.ToString(CultureInfo.InvariantCulture)))}&errorPolicy=omit&api-version={ApiVersion}")),
             what,
             cancellationToken).ConfigureAwait(false);
         var found = new List<AdoWatchedWorkItem>();
@@ -285,6 +284,8 @@ internal sealed class AdoApi
                 Json.String(fields, "System.WorkItemType", what),
                 Json.String(fields, "System.State", what),
                 Json.OptionalString(fields, "System.Description") ?? "",
+                !(item.TryGetProperty("multilineFieldsFormat", out var formats) && formats.ValueKind == JsonValueKind.Object
+                    && string.Equals(Json.OptionalString(formats, "System.Description"), "markdown", StringComparison.OrdinalIgnoreCase)),
                 Json.OptionalObject(fields, "System.AssignedTo", what) is { } assignee ? Identity(assignee, what) : null,
                 Identity(Json.Required(fields, "System.CreatedBy", what), what)));
         }
@@ -678,7 +679,8 @@ internal sealed record AdoThread(
 internal sealed record AdoComment(int Id, AdoIdentity Author, DateTimeOffset Published, string Content);
 
 /// <summary>A work item of the work item feed's set, read by id with the fields the feed reads.</summary>
-/// <param name="Description">Its description as the service stores it, HTML; empty when it has none.</param>
+/// <param name="Description">Its description as stored: HTML when <paramref name="DescriptionIsHtml"/>, markdown otherwise; empty when it has none.</param>
+/// <param name="DescriptionIsHtml">False when the service says the description is markdown.</param>
 /// <param name="AssignedTo">Who it is assigned to; null when it is unassigned.</param>
 internal sealed record AdoWatchedWorkItem(
     int Id,
@@ -689,6 +691,7 @@ internal sealed record AdoWatchedWorkItem(
     string Type,
     string State,
     string Description,
+    bool DescriptionIsHtml,
     AdoIdentity? AssignedTo,
     AdoIdentity CreatedBy);
 
