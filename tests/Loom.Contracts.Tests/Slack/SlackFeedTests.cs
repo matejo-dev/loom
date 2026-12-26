@@ -29,6 +29,7 @@ public sealed class SlackFeedTests
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 18, 8, 0, 0, TimeSpan.Zero));
     private readonly FakeSlackReader _slack = new FakeSlackReader().Channel(General, "foo-team").Channel(Other, "bar-team");
     private readonly Dictionary<SourceKey, Watermark> _since = [];
+    private DateTimeOffset _pollStarted = new(2026, 12, 18, 8, 0, 0, TimeSpan.Zero);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -394,6 +395,280 @@ public sealed class SlackFeedTests
         Assert.Contains("Message 4.", text, StringComparison.Ordinal);
         Assert.Equal(3, _slack.Reads.Count(r => r.Thread is null));
         Assert.All(_slack.Reads, r => Assert.NotNull(r.Oldest));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_listing_longer_than_one_read_goes_on_at_the_next_reads_and_gives_every_message_once(bool oldestFirst)
+    {
+        _slack.PageSize = 1;
+        _slack.ListsOldestFirst = oldestFirst;
+        await BaselineAsync(Feed());
+        var count = (SlackFeed.MostPages * 2) + 3;
+        for (var i = 0; i < count; i++)
+        {
+            _slack.Post(General, Later(1), Bar, "Bar Example", $"Message {i:D2}.");
+        }
+
+        List<string> texts = [];
+        for (var i = 0; i < 5; i++)
+        {
+            Due();
+            var before = _slack.Reads.Count;
+            var poll = await PollAsync(Feed());
+            Assert.True(_slack.Reads.Count - before <= SlackFeed.MostPages);
+            Assert.All(poll.Sources, s => Assert.Null(s.Failure));
+            texts.AddRange(Excerpts(poll).Select(e => e.Text));
+        }
+
+        var all = string.Join('\n', texts);
+        Assert.All(Enumerable.Range(0, count), i => Assert.Equal(2, all.Split($"(new): Message {i:D2}.").Length));
+        Assert.Equal(3, texts.Count);
+    }
+
+    [Fact]
+    public async Task What_is_written_while_a_long_listing_goes_on_is_read_once_it_ends()
+    {
+        _slack.PageSize = 1;
+        await BaselineAsync(Feed());
+        for (var i = 0; i < SlackFeed.MostPages + 1; i++)
+        {
+            _slack.Post(General, Later(1), Bar, "Bar Example", $"Message {i:D2}.");
+        }
+
+        List<string> texts = [];
+        for (var i = 0; i < 4; i++)
+        {
+            Due();
+            texts.AddRange(Excerpts(await PollAsync(Feed())).Select(e => e.Text));
+            if (i == 0)
+            {
+                _slack.Post(General, _time.GetUtcNow(), Bar, "Bar Example", "Meanwhile.");
+            }
+        }
+
+        var all = string.Join('\n', texts);
+        Assert.Equal(2, all.Split("(new): Message 00.").Length);
+        Assert.Equal(2, all.Split("(new): Meanwhile.").Length);
+    }
+
+    [Fact]
+    public async Task The_rest_of_a_listing_refused_is_a_failure_that_ends_when_it_is_read()
+    {
+        _slack.PageSize = 1;
+        await BaselineAsync(Feed());
+        for (var i = 0; i < SlackFeed.MostPages + 1; i++)
+        {
+            _slack.Post(General, Later(1), Bar, "Bar Example", $"Message {i:D2}.");
+        }
+
+        Due();
+        await PollAsync(Feed());
+        _slack.RefusesCursors = true;
+        Due();
+        var refused = await PollAsync(Feed());
+        _slack.RefusesCursors = false;
+        Due();
+        var read = await PollAsync(Feed());
+
+        var failure = Assert.Single(refused.Sources, s => s.Failure is not null);
+        Assert.Equal(SlackFeed.RestOf(General), failure.Source);
+        Assert.Contains("since 2026-12-18 09:00", failure.Failure!.Detail, StringComparison.Ordinal);
+        Assert.Contains("(new): Message 00.", Assert.Single(Excerpts(read)).Text, StringComparison.Ordinal);
+        Assert.Null(Assert.Single(read.Sources, s => s.Source == SlackFeed.RestOf(General)).Failure);
+    }
+
+    [Fact]
+    public async Task The_rest_of_a_listing_refused_for_good_is_left_after_the_most_refusals_and_the_channel_goes_on()
+    {
+        _slack.PageSize = 1;
+        await BaselineAsync(Feed());
+        for (var i = 0; i < SlackFeed.MostPages + 1; i++)
+        {
+            _slack.Post(General, Later(1), Bar, "Bar Example", $"Message {i:D2}.");
+        }
+
+        Due();
+        await PollAsync(Feed());
+        _slack.RefusesCursors = true;
+        List<SourcePoll> rest = [];
+        for (var i = 0; i < SlackFeed.MostRefusals; i++)
+        {
+            Due();
+            rest.Add(Assert.Single((await PollAsync(Feed())).Sources, s => s.Source == SlackFeed.RestOf(General)));
+        }
+
+        _slack.PageSize = 100;
+        _slack.Post(General, Later(1), Bar, "Bar Example", "Afterwards.");
+        Due();
+        var next = await PollAsync(Feed());
+        var after = Assert.Single(Excerpts(next)).Text;
+        _time.Advance(SlackFeed.ReplyWindow);
+        var later = await PollAsync(Feed());
+
+        // What was left out stays among the failing sources for a while: it was never read.
+        Assert.DoesNotContain(next.Sources, s => s.Source == SlackFeed.RestOf(General));
+        Assert.Null(Assert.Single(later.Sources, s => s.Source == SlackFeed.RestOf(General)).Failure);
+        Assert.All(rest, r => Assert.NotNull(r.Failure));
+        Assert.Contains("between 2026-12-18 09:00 and 2026-12-18 09:11 was left out", rest[^1].Failure!.Detail, StringComparison.Ordinal);
+        Assert.EndsWith("Bar Example (new): Afterwards.", after, StringComparison.Ordinal);
+        Assert.DoesNotContain("Message", after.Split("outside threads")[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_listing_refused_half_way_gives_what_was_read_and_goes_on_from_there()
+    {
+        _slack.PageSize = 1;
+        await BaselineAsync(Feed());
+        for (var i = 0; i < 5; i++)
+        {
+            _slack.Post(General, Later(1), Bar, "Bar Example", $"Message {i:D2}.");
+        }
+
+        List<string> texts = [];
+        foreach (var pages in new int?[] { 3, 1, null })
+        {
+            _slack.PagesLeft = pages;
+            Due();
+            var poll = await PollAsync(Feed());
+            Assert.All(poll.Sources, s => Assert.Null(s.Failure));
+            texts.AddRange(Excerpts(poll).Select(e => e.Text));
+        }
+
+        var all = string.Join('\n', texts);
+        Assert.All(Enumerable.Range(0, 5), i => Assert.Equal(2, all.Split($"(new): Message {i:D2}.").Length));
+        Assert.Equal(3, texts.Count);
+    }
+
+    [Fact]
+    public async Task A_new_thread_refused_right_after_its_first_message_still_gives_its_replies()
+    {
+        await BaselineAsync(Feed());
+        var root = _slack.Post(General, Later(1), Bar, "Bar Example", "Who takes the release?");
+        _slack.Reply(General, root, Later(1), Baz, "Baz Example", "I do.");
+        _slack.PageSize = 1;
+
+        // The channel's page and the thread's first one.
+        _slack.PagesLeft = 2;
+        Due();
+        var first = await PollAsync(Feed());
+        _slack.PagesLeft = null;
+        Due();
+        var second = await PollAsync(Feed());
+        Due();
+        var quiet = await PollAsync(Feed());
+
+        Assert.Contains("(new): Who takes the release?", Assert.Single(Excerpts(first)).Text, StringComparison.Ordinal);
+        Assert.Contains("Baz Example (new): I do.", Assert.Single(Excerpts(second)).Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("(new): Who", Assert.Single(Excerpts(second)).Text, StringComparison.Ordinal);
+        Assert.Empty(Excerpts(quiet));
+    }
+
+    [Fact]
+    public async Task Pages_with_no_message_do_not_end_a_listing_that_names_a_next_one()
+    {
+        _slack.PageSize = 1;
+        await BaselineAsync(Feed());
+        _slack.Post(General, Later(1), Bar, "Bar Example", "First.");
+        _slack.Post(General, Later(1), Bar, "Bar Example", "Last.");
+        _slack.EmptyPages = true;
+        Due();
+        var first = await PollAsync(Feed());
+        Due();
+        var empty = await PollAsync(Feed());
+        _slack.EmptyPages = false;
+        Due();
+        var read = await PollAsync(Feed());
+
+        Assert.Contains("(new): Last.", Assert.Single(Excerpts(first)).Text, StringComparison.Ordinal);
+        Assert.Empty(Excerpts(empty));
+        Assert.Contains("(new): First.", Assert.Single(Excerpts(read)).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_thread_waiting_to_be_read_is_asked_for_while_the_rest_of_the_listing_is_refused()
+    {
+        _slack.PageSize = 1;
+        await BaselineAsync(Feed());
+        for (var i = 0; i < SlackFeed.MostPages; i++)
+        {
+            _slack.Post(General, Later(1), Bar, "Bar Example", $"Message {i:D2}.");
+        }
+
+        var root = _slack.Post(General, Later(1), Bar, "Bar Example", "Who takes the release?");
+        _slack.RefusesThread = _ => true;
+        _slack.Reply(General, root, Later(1), Baz, "Baz Example", "I do.");
+        Due();
+        await PollAsync(Feed());
+        _slack.PageSize = 100;
+        _slack.RefusesThread = null;
+        _slack.RefusesCursors = true;
+        Due();
+        var poll = await PollAsync(Feed());
+
+        var excerpt = Assert.Single(Excerpts(poll));
+        Assert.StartsWith("Slack #foo-team, thread of", excerpt.Context, StringComparison.Ordinal);
+        Assert.Contains("Baz Example (new): I do.", excerpt.Text, StringComparison.Ordinal);
+        Assert.Equal(SlackFeed.RestOf(General), Assert.Single(poll.Sources, s => s.Failure is not null).Source);
+    }
+
+    [Fact]
+    public async Task A_clock_set_back_does_not_stop_the_reads_until_it_catches_up()
+    {
+        await BaselineAsync(Feed());
+        Due();
+        await PollAsync(Feed());
+        var before = _slack.Reads.Count;
+        var back = _time.GetUtcNow().AddHours(-1);
+
+        await Feed().PollAsync(back, new Dictionary<SourceKey, Watermark>(_since), [], Ct);
+
+        Assert.Equal(1, _slack.Reads.Count - before);
+    }
+
+    [Fact]
+    public async Task A_thread_longer_than_one_read_goes_on_at_the_next_reads_with_its_first_message_new_once()
+    {
+        await BaselineAsync(Feed());
+        var root = _slack.Post(General, Later(1), Bar, "Bar Example", "Who takes the release?");
+        var count = SlackFeed.MostPages + 5;
+        for (var i = 0; i < count; i++)
+        {
+            _slack.Reply(General, root, Later(1), Baz, "Baz Example", $"Reply {i:D2}.");
+        }
+
+        _slack.PageSize = 1;
+        List<string> texts = [];
+        for (var i = 0; i < 5; i++)
+        {
+            Due();
+            texts.AddRange(Excerpts(await PollAsync(Feed())).Select(e => e.Text));
+        }
+
+        var all = string.Join('\n', texts);
+        Assert.Equal(2, all.Split("(new): Who takes the release?").Length);
+        Assert.All(Enumerable.Range(0, count), i => Assert.Equal(2, all.Split($"(new): Reply {i:D2}.").Length));
+        Assert.Equal(2, texts.Count);
+    }
+
+    [Fact]
+    public async Task With_both_intervals_the_same_a_channel_is_read_at_every_poll_however_long_the_feeds_before_it_take()
+    {
+        await BaselineAsync(Feed());
+        List<int> perPoll = [];
+        foreach (var feedsBefore in new[] { 1, 200, 40, 3, 0 })
+        {
+            // The next poll starts an interval after the last one, less a moment; the feeds before this one then take their time.
+            var started = _pollStarted + Every - TimeSpan.FromMilliseconds(5);
+            _time.SetUtcNow(started.AddSeconds(feedsBefore));
+            _pollStarted = started;
+            var before = _slack.Reads.Count;
+            Keep(await Feed().PollAsync(started, new Dictionary<SourceKey, Watermark>(_since), [], Ct));
+            perPoll.Add(_slack.Reads.Count - before);
+        }
+
+        Assert.Equal([1, 1, 1, 1, 1], perPoll);
     }
 
     [Fact]

@@ -50,6 +50,25 @@ public sealed class FeedIntakeTests : IDisposable
     }
 
     [Fact]
+    public async Task Every_feed_of_a_poll_is_told_when_the_poll_started_however_long_the_feeds_before_it_took()
+    {
+        ScriptedFeed slow = new("slow"), after = new("after");
+        using var h = new CoreHarness(feed: slow, moreFeeds: [after]);
+        var start = h.Time.GetUtcNow();
+        await h.PollAtAsync(start);
+        slow.ThenRuns(_ =>
+        {
+            h.Time.Advance(TimeSpan.FromMinutes(3));
+            return FeedPoll.Ok();
+        });
+
+        await h.PollAtAsync(start.AddMinutes(15));
+
+        Assert.Equal([start.AddMinutes(15)], slow.PollStarts);
+        Assert.Equal([start.AddMinutes(15)], after.PollStarts);
+    }
+
+    [Fact]
     public async Task The_next_poll_reads_from_the_watermark_committed_with_the_excerpts_even_after_a_restart()
     {
         _feed.Then(FeedPoll.Ok(SourcePoll.Ok(Session, new Watermark("w1"), Text("USER: I will write the ADR."))));

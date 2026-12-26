@@ -16,6 +16,7 @@ public sealed class ScriptedFeed(string name = "scripted-feed", string? displayN
     private readonly Queue<Func<CancellationToken, FeedPoll>> _answers = new();
     private readonly List<IReadOnlyDictionary<SourceKey, Watermark>> _polls = [];
     private readonly List<int> _baselines = [];
+    private readonly List<DateTimeOffset> _pollStarts = [];
     private readonly List<IReadOnlyList<ResolvedReference>> _references = [];
     private readonly Lock _lock = new();
 
@@ -72,6 +73,18 @@ public sealed class ScriptedFeed(string name = "scripted-feed", string? displayN
         }
     }
 
+    /// <summary>When the core said each poll started, in order; a baseline is told none.</summary>
+    public IReadOnlyList<DateTimeOffset> PollStarts
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return [.. _pollStarts];
+            }
+        }
+    }
+
     /// <summary>The next read answers with <paramref name="answer"/>.</summary>
     public ScriptedFeed Then(FeedPoll answer) => ThenRuns(_ => answer);
 
@@ -87,6 +100,18 @@ public sealed class ScriptedFeed(string name = "scripted-feed", string? displayN
         }
 
         return this;
+    }
+
+    public Task<FeedPoll> PollAsync(
+        DateTimeOffset pollStarted, IReadOnlyDictionary<SourceKey, Watermark> since,
+        IReadOnlyCollection<ResolvedReference> openPlanReferences, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            _pollStarts.Add(pollStarted);
+        }
+
+        return PollAsync(since, openPlanReferences, cancellationToken);
     }
 
     public Task<FeedPoll> PollAsync(

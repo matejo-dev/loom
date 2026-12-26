@@ -1601,7 +1601,7 @@ public sealed class LoomApp : IDisposable
 
         foreach (var feed in _feeds)
         {
-            await IntakeAsync(feed, cancellationToken);
+            await IntakeAsync(feed, startedAt, cancellationToken);
         }
 
         var pending = await OneAtATime(() =>
@@ -1946,7 +1946,7 @@ public sealed class LoomApp : IDisposable
     // baseline committed for it, the feed is asked for its baseline instead of a poll: reading starts from
     // the store's first poll. A baseline that found no source still counts; one that failed does not. A feed marked
     // switched off is asked for its baseline the same way, whatever it holds.
-    private async Task IntakeAsync(ISourceFeed feed, CancellationToken cancellationToken)
+    private async Task IntakeAsync(ISourceFeed feed, DateTimeOffset pollStarted, CancellationToken cancellationToken)
     {
         // The references of open plans are read with the watermarks: which plans are open is the core's to know, which work
         // items are the user's is the feed's.
@@ -1968,7 +1968,7 @@ public sealed class LoomApp : IDisposable
         try
         {
             poll = baselined
-                ? await feed.PollAsync(since, openPlanReferences, cancellationToken)
+                ? await feed.PollAsync(pollStarted, since, openPlanReferences, cancellationToken)
                 : await feed.BaselineAsync(openPlanReferences, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)

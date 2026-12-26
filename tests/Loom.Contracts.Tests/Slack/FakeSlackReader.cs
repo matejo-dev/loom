@@ -31,6 +31,18 @@ internal sealed class FakeSlackReader : ISlackReader
     /// <summary>The threads whose reads are refused, as by a rate limit, while channels are listed as usual; null for none.</summary>
     public Func<SlackTs, bool>? RefusesThread { get; set; }
 
+    /// <summary>When set, a channel is listed oldest first, against the reader's contract.</summary>
+    public bool ListsOldestFirst { get; set; }
+
+    /// <summary>When set, a page asked for by cursor is refused, as by a rate limit, while first pages are given.</summary>
+    public bool RefusesCursors { get; set; }
+
+    /// <summary>The pages still given before every page is refused; null for no limit.</summary>
+    public int? PagesLeft { get; set; }
+
+    /// <summary>When set, a page asked for by cursor holds no message, and still names the next.</summary>
+    public bool EmptyPages { get; set; }
+
     public FakeSlackReader Channel(string id, string name)
     {
         _channels[id] = (name, []);
@@ -87,12 +99,28 @@ internal sealed class FakeSlackReader : ISlackReader
             return new SlackPage(read, null, [], null, new SourceFailure(SourceFailureKind.Unreachable, "ratelimited"));
         }
 
+        if ((read.Cursor is not null && RefusesCursors) || PagesLeft-- <= 0)
+        {
+            return new SlackPage(read, null, [], null, new SourceFailure(SourceFailureKind.Unreachable, "ratelimited"));
+        }
+
         List<Message> listed = read.Thread is { } thread
             ? [.. channel.Messages.Where(m => m.Ts == thread), .. channel.Messages.Where(m => m.Thread == thread && (read.Oldest is not { } o || m.Ts > o)).OrderBy(m => m.Ts)]
             : [.. channel.Messages.Where(m => m.Thread is null && (read.Oldest is not { } o || m.Ts > o)).OrderByDescending(m => m.Ts)];
-        var offset = read.Cursor is null ? 0 : int.Parse(read.Cursor, System.Globalization.CultureInfo.InvariantCulture);
+        if (read.Thread is null && ListsOldestFirst)
+        {
+            listed.Reverse();
+        }
+
+        // The cursor names the next message, so that a message written between two pages moves none of them.
+        var offset = read.Cursor is null ? 0 : listed.FindIndex(m => m.Ts.ToString() == read.Cursor[..m.Ts.ToString().Length]);
         var page = listed.Skip(offset).Take(PageSize).ToList();
-        var next = offset + PageSize < listed.Count ? (offset + PageSize).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+        var next = offset + PageSize < listed.Count ? listed[offset + PageSize].Ts.ToString() : null;
+        if (EmptyPages && read.Cursor is not null)
+        {
+            return new SlackPage(read, channel.Name, [], read.Cursor + "0", null);
+        }
+
         return new SlackPage(read, channel.Name, [.. page.Select(m => Post(channel.Messages, m))], next, null);
     }
 
