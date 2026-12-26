@@ -107,6 +107,23 @@ public sealed class SecretsChangeScenarios : IDisposable
         Assert.Contains("LocalApiToken", change.Reason, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("another-token-000000000000000000000000000000000")]
+    [InlineData(null)]
+    public async Task A_tray_refused_because_the_file_lost_the_token_in_use_says_so_in_a_line_that_fits_the_tooltip(string? inFile)
+    {
+        using var daemon = new DaemonFactory(_root.Path);
+        using var http = daemon.CreateDefaultClient();
+        // The tray reads the token from the file at every request.
+        var tray = new TrayClient(http, () => new DaemonAddress(http.BaseAddress!, inFile));
+
+        var refused = await Assert.ThrowsAsync<HttpRequestException>(() => tray.GetSettingsSourceAsync(Ct));
+        var line = TrayFailure.Line(refused);
+
+        Assert.Contains("secrets.json does not hold the LocalApiToken in use", line, StringComparison.Ordinal);
+        Assert.True(line.Length <= 127, $"the line is {line.Length} characters long");
+    }
+
     [Fact]
     public async Task A_file_removed_is_a_change_not_offered_a_restart_since_the_next_start_would_write_a_new_token()
     {
