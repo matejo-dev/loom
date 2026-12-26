@@ -60,6 +60,20 @@ public interface ISourceFeed
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// The read as the core asks for it, with when the poll started, the same for every feed of the poll however long the
+    /// feeds before this one took. A feed that keeps an interval of its own counts it from there. The default ignores it.
+    /// </summary>
+    /// <param name="pollStarted">When the poll started.</param>
+    /// <param name="since">The watermarks, as the other overload receives them.</param>
+    /// <param name="openPlanReferences">The references of open plans, as the other overload receives them.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    Task<FeedPoll> PollAsync(
+        DateTimeOffset pollStarted,
+        IReadOnlyDictionary<SourceKey, Watermark> since,
+        IReadOnlyCollection<ResolvedReference> openPlanReferences,
+        CancellationToken cancellationToken) => PollAsync(since, openPlanReferences, cancellationToken);
+
+    /// <summary>
     /// Where every source of the feed starts. Asked on the feed's first read, and when reading is switched on again.
     /// The answer is committed as a poll's answer is. A session feed places existing sessions at their ends with
     /// no excerpts. A feed that answers with no positions reads its sources from their starts on the next poll.

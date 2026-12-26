@@ -25,7 +25,7 @@ internal sealed record SlackFeedOptions(IReadOnlyList<string> Channels, TimeSpan
 /// <remarks>
 /// <para>
 /// Each channel's record, <c>slack-channel:{id}</c>, keeps where reading started, the newest message listed and when the
-/// channel was last read; each thread's, <c>slack-thread:{id}/{ts}</c>, its newest reply read and how many replies the listing
+/// poll that last read it started; each thread's, <c>slack-thread:{id}/{ts}</c>, its newest reply read and how many replies the listing
 /// counted; each day's, <c>slack-day:{id}/{date}</c>, the newest of its messages read. A channel is read when
 /// <see cref="SlackFeedOptions.ReadEvery"/> has passed since its last read: its listing goes back to the newest message listed,
 /// or <see cref="ReplyWindow"/> when that is longer ago, and every thread whose count of replies differs from its record is
@@ -36,6 +36,14 @@ internal sealed record SlackFeedOptions(IReadOnlyList<string> Channels, TimeSpan
 /// A thread Slack refuses to give does not hold its channel back: the channel's record moves on and keeps the thread with the
 /// position it was judged against, so that the next reads ask for it again, listed or not, and still find new what was new.
 /// After <see cref="MostRefusals"/> refusals in a row loom stops asking until a reply changes the thread's count.
+/// </para>
+/// <para>
+/// A listing longer than <see cref="MostPages"/> pages goes on at the channel's next read from where it stopped: the
+/// newest message listed moves only once the last page is read, and what is written
+/// meanwhile waits until then. A thread longer than that goes on the same way from its newest reply read. A page refused stops
+/// the read at the page before it. When Slack refuses the rest of a listing, the channel's <c>slack-rest:{id}</c> fails and the
+/// rest is asked for again, as a refused thread is; left after the most refusals, the failure stays for
+/// <see cref="ReplyWindow"/>, since what it names was never read.
 /// </para>
 /// <para>
 /// Every read costs a Claude Code run; the runs are recorded under <see cref="LlmOperation.ReadSlack"/>. A message edited after
@@ -54,8 +62,12 @@ internal sealed partial class SlackFeed : ISourceFeed
     /// </summary>
     public const int MostRefusals = 20;
 
-    /// <summary>The most pages one channel or thread is read to in one poll.</summary>
+    /// <summary>The most pages one channel or thread is read to in one poll; the next read goes on from there.</summary>
     public const int MostPages = 10;
+
+    // Both intervals are whole minutes, and a poll starts a moment sooner or later than its minute: half a minute short of
+    // ReadEvery is ReadEvery.
+    private static readonly TimeSpan StartsApart = TimeSpan.FromSeconds(30);
 
     /// <summary>The feed's name.</summary>
     public static readonly SourceKey FeedKey = new("slack");
@@ -63,6 +75,7 @@ internal sealed partial class SlackFeed : ISourceFeed
     private const string ChannelPrefix = "slack-channel:";
     private const string ThreadPrefix = "slack-thread:";
     private const string DayPrefix = "slack-day:";
+    private const string RestPrefix = "slack-rest:";
 
     private readonly ISlackReader _reader;
     private readonly SlackFeedOptions _options;
@@ -116,6 +129,9 @@ internal sealed partial class SlackFeed : ISourceFeed
     public static SourceKey DayOf(string channel, DateOnly day) =>
         new(DayPrefix + channel + "/" + day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
+    /// <summary>The record of the rest of a channel's listing while Slack refuses it, <c>slack-rest:{channel}</c>.</summary>
+    public static SourceKey RestOf(string channel) => new(RestPrefix + channel);
+
     /// <summary>Every listed channel placed at now: nothing written before is read. A name is resolved first.</summary>
     public async Task<FeedPoll> BaselineAsync(IReadOnlyCollection<ResolvedReference> openPlanReferences, CancellationToken cancellationToken)
     {
@@ -130,9 +146,17 @@ internal sealed partial class SlackFeed : ISourceFeed
         return Done(FeedPoll.Ok([.. failed, .. channels.Select(channel => Place(channel, now))]), calls);
     }
 
-    public async Task<FeedPoll> PollAsync(
+    public Task<FeedPoll> PollAsync(
         IReadOnlyDictionary<SourceKey, Watermark> since, IReadOnlyCollection<ResolvedReference> openPlanReferences,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) => PollAsync(_time.GetUtcNow(), since, openPlanReferences, cancellationToken);
+
+    /// <summary>
+    /// The channels due since their last read. Their interval is counted between the starts of the polls, so that how long the
+    /// feeds before this one take never makes a channel wait for one poll more.
+    /// </summary>
+    public async Task<FeedPoll> PollAsync(
+        DateTimeOffset pollStarted, IReadOnlyDictionary<SourceKey, Watermark> since,
+        IReadOnlyCollection<ResolvedReference> openPlanReferences, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(since);
         var calls = new List<ProviderCall>();
@@ -144,7 +168,8 @@ internal sealed partial class SlackFeed : ISourceFeed
             return Done(FeedPoll.Failed(failure.Kind, failure.Detail), calls);
         }
 
-        // A channel added since the last read is placed, not read; a channel read less than ReadEvery ago waits.
+        // A channel added since the last read is placed, not read; a channel read less than ReadEvery ago waits, unless the clock
+        // was set back since: it would wait until the clock caught up.
         var due = new List<(string Channel, Mark Mark)>();
         foreach (var channel in channels)
         {
@@ -157,7 +182,7 @@ internal sealed partial class SlackFeed : ISourceFeed
                 answers.Add(SourcePoll.Failed(ChannelOf(channel), SourceFailureKind.FormatNotUnderstood,
                     "The read position of this Slack channel is not one loom writes."));
             }
-            else if (nowInstant - mark.ReadAt >= _options.ReadEvery)
+            else if (pollStarted < mark.ReadAt || pollStarted - mark.ReadAt + StartsApart >= _options.ReadEvery)
             {
                 due.Add((channel, mark));
             }
@@ -180,10 +205,12 @@ internal sealed partial class SlackFeed : ISourceFeed
             _me = me.Value;
         }
 
-        // The listings, each from the newest message listed or the reply window, whichever is older, to its last page.
+        // The listings, each from the newest message listed or the reply window, whichever is older; one left unfinished goes on.
         var window = SlackTs.Of(nowInstant - ReplyWindow);
         var listings = await ReadAllAsync(
-            [.. due.Select(d => new SlackRead(d.Channel, null, Max(d.Mark.Start, Min(d.Mark.Seen, window)), null))], calls, cancellationToken)
+            [.. due.Select(d => d.Mark.Rest is { } rest
+                ? new SlackRead(d.Channel, null, rest.Oldest, rest.Cursor)
+                : new SlackRead(d.Channel, null, Max(d.Mark.Start, Min(d.Mark.Seen, window)), null))], calls, cancellationToken)
             .ConfigureAwait(false);
         if (listings.Failure is { } listed)
         {
@@ -197,11 +224,27 @@ internal sealed partial class SlackFeed : ISourceFeed
             var pages = listings.Pages![channel];
             if (pages.FirstOrDefault(page => page.Failure is not null) is { Failure: { } refused })
             {
-                answers.Add(SourcePoll.Failed(ChannelOf(channel), refused.Kind, refused.Detail));
+                if (mark.Rest is { } rest && refused.Kind == SourceFailureKind.Unreachable)
+                {
+                    // The channel's threads are still asked for.
+                    var leftOut = rest.Refusals + 1 >= MostRefusals;
+                    answers.Add(RestFailed(channel, mark, rest, leftOut, refused));
+                    work.Add(new ChannelWork(channel, channel, mark with { LeftOut = leftOut ? nowInstant : mark.LeftOut }, [], rest.Newest,
+                        leftOut ? null : rest with { Refusals = rest.Refusals + 1 }, RestRefused: true));
+                }
+                else
+                {
+                    answers.Add(SourcePoll.Failed(ChannelOf(channel), refused.Kind, refused.Detail));
+                }
+
                 continue;
             }
 
-            work.Add(new ChannelWork(channel, pages[0].ChannelName ?? channel, mark, [.. pages.SelectMany(page => page.Posts)]));
+            // A page after the last one read: the listing goes on from it at the next read.
+            SlackPost[] posts = [.. pages.SelectMany(page => page.Posts)];
+            var newest = posts.Select(p => p.Ts).Append(mark.Rest?.Newest ?? mark.Seen).Max();
+            var left = pages[^1].Next is { } next && next != pages[^1].Read.Cursor ? new ListingRest(pages[0].Read.Oldest!.Value, next, newest, 0) : null;
+            work.Add(new ChannelWork(channel, pages[0].ChannelName ?? channel, mark, posts, newest, left));
         }
 
         // The threads with something new. A thread read before is read again when the listing counts a different number of
@@ -250,10 +293,11 @@ internal sealed partial class SlackFeed : ISourceFeed
         }
 
         var refusals = work.ToDictionary(w => w.Channel, _ => new List<RefusedThread>(), StringComparer.Ordinal);
-        foreach (var (w, thread, listedPost, seen, from) in threads)
+        foreach (var (listedIn, thread, listedPost, seen, from) in threads)
         {
-            var key = ThreadOf(w.Channel, thread);
-            var pages = threadPages.Pages![Key(w.Channel, thread)];
+            var key = ThreadOf(listedIn.Channel, thread);
+            var pages = threadPages.Pages![Key(listedIn.Channel, thread)];
+            var w = listedIn with { Name = pages[0].ChannelName ?? listedIn.Name };
             if (pages.FirstOrDefault(page => page.Failure is not null) is { Failure: { } refused })
             {
                 var refusal = new RefusedThread(thread, seen, (w.Mark.RefusalOf(thread)?.Times ?? 0) + 1);
@@ -283,6 +327,14 @@ internal sealed partial class SlackFeed : ISourceFeed
             var replies = posts.Where(p => p.Ts != thread && !p.IsMembershipEvent).ToList();
             var fresh = replies.Where(p => from is not { } f || p.Ts > f).ToList();
             var parentIsNew = first is not null && thread > seen;
+            // Replies left to read: asked for again from the newest one read, the first message given already. A read that gave no
+            // new reply counts as a refusal, so that it is not made for ever.
+            var fruitless = fresh.Count > 0 ? 0 : (w.Mark.RefusalOf(thread)?.Times ?? 0) + 1;
+            if (pages[^1].Next is not null && fruitless < MostRefusals)
+            {
+                refusals[w.Channel].Add(new RefusedThread(thread, SlackTs.Max(seen, thread), fruitless));
+            }
+
             var newest = replies.Count == 0 ? from ?? thread : SlackTs.Max(replies.Max(p => p.Ts), from ?? thread);
             var mark = new Watermark(new ThreadMark(newest, listedPost?.Replies ?? first?.Replies ?? 0).ToString());
             if (fresh.Count == 0 && !parentIsNew)
@@ -303,7 +355,8 @@ internal sealed partial class SlackFeed : ISourceFeed
                 Excerpt(w, header, ThreadName(w, thread), lines, isNew, people)));
         }
 
-        // The new messages outside threads, one text per day; the channel's record moves to the newest message listed.
+        // The new messages outside threads, one text per day; the channel's record moves to the newest message listed once the
+        // listing is read to its last page.
         foreach (var w in work)
         {
             var loose = w.Posts.Where(p => p.Ts > w.Mark.SeenFor(p.Ts) && p.Replies == 0 && !p.IsMembershipEvent).OrderBy(p => p.Ts).ToList();
@@ -316,11 +369,19 @@ internal sealed partial class SlackFeed : ISourceFeed
                         posts.Select(p => p.Ts).ToHashSet(), people)));
             }
 
-            var newestListed = w.Posts.Count == 0 ? w.Mark.Seen : SlackTs.Max(w.Mark.Seen, w.Posts.Max(p => p.Ts));
-            var moved = w.Mark with { Seen = newestListed, ReadAt = nowInstant, Refused = refusals[w.Channel] };
+            var moved = w.Mark with
+            {
+                Seen = w.Left is null ? w.Newest : w.Mark.Seen, ReadAt = pollStarted, Refused = refusals[w.Channel], Rest = w.Left,
+            };
+            if (!w.RestRefused && (w.Mark.LeftOut is { } leftOut ? nowInstant - leftOut >= ReplyWindow : w.Mark.Rest is { Refusals: > 0 }))
+            {
+                answers.Add(RestEnded(w.Channel, w.Newest));
+                moved = moved with { LeftOut = null };
+            }
+
             answers.Add(SourcePoll.Ok(ChannelOf(w.Channel), moved.Write()) with
             {
-                DisplayName = $"Slack #{w.Name}",
+                DisplayName = w.Name == w.Channel ? null : $"Slack #{w.Name}",
             });
         }
 
@@ -329,8 +390,20 @@ internal sealed partial class SlackFeed : ISourceFeed
 
     private static FeedPoll Done(FeedPoll poll, List<ProviderCall> calls) => poll with { Calls = [.. calls], Operation = LlmOperation.ReadSlack };
 
+    // Placed, not read: the channel is due at the next poll.
     private static SourcePoll Place(string channel, SlackTs now) =>
-        SourcePoll.Ok(ChannelOf(channel), new Mark(now, now, now.Instant, []).Write());
+        SourcePoll.Ok(ChannelOf(channel), new Mark(now, now, DateTimeOffset.MinValue, []).Write());
+
+    // Why the rest of a listing is not read: refused and asked for again at the next reads, or left out after the most refusals.
+    private SourcePoll RestFailed(string channel, Mark mark, ListingRest rest, bool leftOut, SourceFailure refused)
+    {
+        string At(SlackTs ts) => Local(ts).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        return SourcePoll.Failed(RestOf(channel), refused.Kind, leftOut
+            ? $"Some of what was written in {channel} between {At(mark.Seen)} and {At(rest.Newest)} was left out: Slack kept refusing the rest of a long listing. Look at it in Slack."
+            : $"Not everything written in {channel} since {At(mark.Seen)} is read: the listing stopped before its last page. {refused.Detail}");
+    }
+
+    private static SourcePoll RestEnded(string channel, SlackTs newest) => SourcePoll.Ok(RestOf(channel), new Watermark(newest.ToString()));
 
     // A thread with nothing to give: recorded as read up to a reply, or to its first message.
     private static SourcePoll ThreadRead(string channel, SlackTs thread, SlackTs? upTo, int replies) =>
@@ -387,7 +460,8 @@ internal sealed partial class SlackFeed : ISourceFeed
         return ([.. channels.Distinct(StringComparer.Ordinal)], failed, null);
     }
 
-    // Every read to its last page, or MostPages; the pages of each read by its channel, or its channel and thread.
+    // Every read to its last page, to the page before one Slack refuses, or to MostPages, the last page then naming the next; a
+    // read whose first page is refused is that page with its failure. The pages of each read by its channel, or its channel and thread.
     private async Task<(Dictionary<string, List<SlackPage>>? Pages, SourceFailure? Failure)> ReadAllAsync(
         IReadOnlyList<SlackRead> reads, List<ProviderCall> calls, CancellationToken cancellationToken)
     {
@@ -405,7 +479,12 @@ internal sealed partial class SlackFeed : ISourceFeed
             pending = [];
             foreach (var page in answer.Value)
             {
-                pages[Key(page.Read.Channel, page.Read.Thread)].Add(page);
+                var read = pages[Key(page.Read.Channel, page.Read.Thread)];
+                if (page.Failure is null || read.Count == 0)
+                {
+                    read.Add(page);
+                }
+
                 if (page.Failure is null && page.Next is { } next)
                 {
                     pending.Add(page.Read with { Cursor = next });
@@ -475,15 +554,24 @@ internal sealed partial class SlackFeed : ISourceFeed
         public override string ToString() => Newest + " " + Replies.ToString(CultureInfo.InvariantCulture);
     }
 
-    private sealed record ChannelWork(string Channel, string Name, Mark Mark, IReadOnlyList<SlackPost> Posts);
+    // One channel's read: its messages, the newest one listed since the listing started, what is left of the listing,
+    // and whether Slack refused it now.
+    private sealed record ChannelWork(
+        string Channel, string Name, Mark Mark, IReadOnlyList<SlackPost> Posts, SlackTs Newest, ListingRest? Left,
+        bool RestRefused = false);
 
-    // A thread Slack refused to give: the channel's newest message listed when it was first refused, against which it is still
-    // judged, and how many times in a row it was refused.
+    // What is left of a listing: the arguments that go on with it, the newest message it listed so far, and how many times in a
+    // row Slack refused it.
+    private sealed record ListingRest(SlackTs Oldest, string Cursor, SlackTs Newest, int Refusals);
+
+    // A thread to ask for again: one Slack refused to give, with the channel's newest message listed when it was first refused,
+    // against which it is still judged, and how many times in a row it was refused; or one with replies left to read, judged
+    // against its own first message.
     private sealed record RefusedThread(SlackTs Thread, SlackTs Seen, int Times);
 
-    // A channel's record: where reading started, the newest message listed, when it was last read, and the threads refused and
-    // still to read.
-    private sealed record Mark(SlackTs Start, SlackTs Seen, DateTimeOffset ReadAt, List<RefusedThread> Refused)
+    // A channel's record: where reading started, the newest message listed, when the poll that last read it started, the threads
+    // still to read, what is left of a listing longer than one read, and when the rest of one was last left out.
+    private sealed record Mark(SlackTs Start, SlackTs Seen, DateTimeOffset ReadAt, List<RefusedThread> Refused, ListingRest? Rest = null, DateTimeOffset? LeftOut = null)
     {
         public RefusedThread? RefusalOf(SlackTs thread) => Refused.Find(r => r.Thread == thread);
 
@@ -491,7 +579,8 @@ internal sealed partial class SlackFeed : ISourceFeed
         public SlackTs SeenFor(SlackTs post) => RefusalOf(post)?.Seen ?? Seen;
 
         public Watermark Write() => new(JsonSerializer.Serialize(new Stored(Start.ToString(), Seen.ToString(), ReadAt,
-            Refused.Count == 0 ? null : [.. Refused.Select(r => new StoredRefusal(r.Thread.ToString(), r.Seen.ToString(), r.Times))])));
+            Refused.Count == 0 ? null : [.. Refused.Select(r => new StoredRefusal(r.Thread.ToString(), r.Seen.ToString(), r.Times))],
+            Rest is null ? null : new StoredRest(Rest.Oldest.ToString(), Rest.Cursor, Rest.Newest.ToString(), Rest.Refusals), LeftOut)));
 
         public static Mark? Read(Watermark watermark)
         {
@@ -514,7 +603,14 @@ internal sealed partial class SlackFeed : ISourceFeed
                     refused.Add(new RefusedThread(thread, before, refusal.Times));
                 }
 
-                return new Mark(start, seen, stored.ReadAt, refused);
+                if (stored.Rest is not { } left)
+                {
+                    return new Mark(start, seen, stored.ReadAt, refused, LeftOut: stored.LeftOut);
+                }
+
+                return SlackTs.TryParse(left.Oldest) is { } oldest && SlackTs.TryParse(left.Newest) is { } newest && left.Cursor is { Length: > 0 }
+                    ? new Mark(start, seen, stored.ReadAt, refused, new ListingRest(oldest, left.Cursor, newest, left.Refusals), stored.LeftOut)
+                    : null;
             }
             catch (JsonException)
             {
@@ -522,7 +618,11 @@ internal sealed partial class SlackFeed : ISourceFeed
             }
         }
 
-        private sealed record Stored(string Start, string Seen, DateTimeOffset ReadAt, IReadOnlyList<StoredRefusal>? Refused = null);
+        private sealed record Stored(
+            string Start, string Seen, DateTimeOffset ReadAt, IReadOnlyList<StoredRefusal>? Refused = null, StoredRest? Rest = null,
+            DateTimeOffset? LeftOut = null);
+
+        private sealed record StoredRest(string Oldest, string Cursor, string Newest, int Refusals);
 
         private sealed record StoredRefusal(string Thread, string Seen, int Times);
     }

@@ -38,6 +38,26 @@ public class ClaudeCodeRunnerTests
     }
 
     [Fact]
+    public async Task The_folder_that_holds_the_users_login_is_the_one_claude_variable_a_call_keeps()
+    {
+        var process = FakeCliProcess.Printing(Envelope.Success());
+        var ct = TestContext.Current.CancellationToken;
+        var runner = new ClaudeCodeRunner(process, new ClaudeCodeCli("claude", []), Timeout, "claude-config");
+        // Each call runs in a folder of its own, so a relative folder is given in full.
+        var folder = Path.GetFullPath("claude-config");
+
+        await runner.RunAsync([], "p", [], ct);
+        await runner.RunStreamAsync([], "p", [], _ => true, ct, new Dictionary<string, string> { ["MCP_TIMEOUT"] = "1000" });
+        await new ClaudeCodeRunner(process, new ClaudeCodeCli("claude", []), Timeout, " ").RunAsync([], "p", [], ct);
+
+        Assert.Equal(new Dictionary<string, string> { ["CLAUDE_CONFIG_DIR"] = folder }, process.Invocations[0].AddedVariables);
+        Assert.Equal(
+            new Dictionary<string, string> { ["CLAUDE_CONFIG_DIR"] = folder, ["MCP_TIMEOUT"] = "1000" },
+            process.Invocations[1].AddedVariables);
+        Assert.Empty(process.Invocations[2].AddedVariables);
+    }
+
+    [Fact]
     public async Task Calls_run_one_at_a_time_because_they_share_the_plan_limits()
     {
         var process = FakeCliProcess.Printing(Envelope.Success());

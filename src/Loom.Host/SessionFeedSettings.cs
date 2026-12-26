@@ -101,9 +101,7 @@ public static class SessionFeedSettings
         ArgumentNullException.ThrowIfNull(configuration);
         var folder = configuration[SingleFolderKey];
         return Trimmed(string.IsNullOrWhiteSpace(folder)
-            // CLAUDE_CONFIG_DIR is Claude Code's own variable, read from the environment as Claude Code reads it.
-            ? ClaudeCodeSessionOptions.DefaultProjectsFolder(
-                Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR"), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))
+            ? ClaudeCodeSessionOptions.OwnProjectsFolder()
             : folder.Trim());
     }
 

@@ -715,10 +715,7 @@ internal sealed class TrayShell : IDisposable
     private static string NotAnswering(Exception failure) => failure switch
     {
         DaemonNotStartedException => failure.Message.Length <= 127 ? failure.Message : failure.Message[..126] + "…",
-        HttpRequestException { StatusCode: HttpStatusCode.Unauthorized } => "loom refused the tray's local API token.",
-        HttpRequestException { StatusCode: { } status } => $"loom answered {(int)status}.",
-        JsonException => "loom answered something the tray cannot read.",
-        _ => "loom is not answering.",
+        _ => TrayFailure.Line(failure),
     };
 
     // Why the daemon the tray started is not running: the tray's own reason, kept until the daemon answers.

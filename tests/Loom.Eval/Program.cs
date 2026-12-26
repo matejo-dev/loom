@@ -198,7 +198,8 @@ static Func<string, string?, IStructuredCompletionProvider> ProviderFactory(
             return (model, pin) => new CursorProvider(new CliProcess(), install, cursorKey, model, pin, TimeSpan.FromMinutes(5));
         default:
             // One runner for the whole run: calls are one at a time, as in the daemon.
-            var runner = new ClaudeCodeRunner(new CliProcess(), cli, TimeSpan.FromMinutes(5));
+            var runner = new ClaudeCodeRunner(
+                new CliProcess(), cli, TimeSpan.FromMinutes(5), Environment.GetEnvironmentVariable(ClaudeCodeRunner.ConfigDirVariable));
             return (model, pin) => new ClaudeSubscriptionProvider(runner, model, pin);
     }
 }

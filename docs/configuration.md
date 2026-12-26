@@ -205,6 +205,8 @@ loom reads `secrets.json` only as it starts: a token or key changed while it run
 used after a restart. On Windows the tray says, within 30 seconds of the save, that the file changed, and offers
 *Restart loom* in its menu when loom would start with the file; when it would not (the file is not JSON, it lost the
 `LocalApiToken` in use, or a value in it would stop the start), it says why and loom keeps the keys it started with.
+A file without the `LocalApiToken` in use also stops the tray, which reads the token from it: its tooltip then says to
+put the token back.
 Elsewhere, restart the daemon yourself.
 
 ## Folders and the local token

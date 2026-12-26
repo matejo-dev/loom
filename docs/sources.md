@@ -124,7 +124,7 @@ time of that poll. Afterwards a work item whose revision did not move costs noth
 set; one whose revision moved has its comments read, and its description is sent to the model when it changed, its new
 comments with the comments before them that fit as context; a change of its state or of any other field costs no model
 call. A description or a comment in HTML is sent as plain text (lists as `- ` lines, links as their text); one in
-markdown as written, except an Azure DevOps description, which is always read as HTML and so loses its line breaks.
+markdown as written.
 
 A work item that starts being read later (newly assigned to you, newly created, newly named by a confirmed plan) is
 read from its start. When it is assigned to someone else, or no plan names it any longer, loom reads it once more for

@@ -22,8 +22,8 @@ other source: your commitments become candidates, a change to a confirmed step i
 
 ## What is read, and what it costs
 
-- Each channel is read at the first poll at least `Sources:Slack:ReadEveryMinutes` minutes after its last read, 15 by
-  default: a value under `PollIntervalMinutes` changes nothing. A read is one Claude Code run on your plan for the
+- Each channel is read at the first poll that starts `Sources:Slack:ReadEveryMinutes` minutes or more after the poll of
+  its last read, 15 by default, and at the first poll after you add it: a value under `PollIntervalMinutes` changes nothing. A read is one Claude Code run on your plan for the
   channels' listings and one for the threads with new replies, more when there are more than 10 channels or threads or
   more than a page to read, each costing more the more was written.
 - Those runs load the Slack connector alone and wait for it to connect. Only the reading tools are allowed in them:
@@ -42,8 +42,10 @@ other source: your commitments become candidates, a change to a confirmed step i
 - Mentions of people are written as their names and links as `label (url)`. Joins and leaves are left out. A message
   edited after loom read it is not read again.
 - Authors are named as your people in loom when the address Slack shows matches one, else by their Slack name.
-- After loom was stopped, the next read reads what was written meanwhile, once, up to 1,000 messages for a channel and
-  2,000 for a thread: what is over that is not read, and nothing says so. Switched off (the channel list emptied) and
+- After loom was stopped, the next read reads what was written meanwhile, once. A read takes up to 1,000 messages of a
+  channel and 2,000 of a thread: what is over that is read by the next ones, each going on from where the last stopped,
+  and what is written in the channel meanwhile comes after it. A reply written meanwhile to a thread that is over 2 days
+  old by the end is not read. Switched off (the channel list emptied) and
   on again, loom starts from then.
 
 ## When it fails
@@ -54,6 +56,7 @@ other source: your commitments become candidates, a change to a confirmed step i
 |---|---|
 | The Slack connector is not among Claude Code's servers, or needs to be signed in again | Connect it on claude.ai (step 1). loom tries again by itself. |
 | Slack refused to read a thread | Nothing: loom asks again by itself, up to 20 times. |
+| Not everything written in a channel is read: Slack refused the rest of a long listing | Nothing: loom asks again by itself, up to 20 times, then goes on from the newest message it listed. The failure then names the span to look at in Slack, and stays for 2 days. |
 | You are not a member of a channel | Join the channel in Slack, or remove it from the list. |
 | No channel of yours has that name, or Slack does not know the id | Check the name or the id. |
 | The connector's answer is not in a format loom reads | Slack changed its connector; loom needs an update. |
