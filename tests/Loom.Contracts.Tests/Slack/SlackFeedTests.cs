@@ -653,6 +653,33 @@ public sealed class SlackFeedTests
     }
 
     [Fact]
+    public async Task A_thread_whose_next_pages_never_give_a_reply_is_left_after_the_most_refusals()
+    {
+        await BaselineAsync(Feed());
+        var root = _slack.Post(General, Later(1), Bar, "Bar Example", "Who takes the release?");
+        _slack.Reply(General, root, Later(1), Baz, "Baz Example", "I do.");
+        _slack.PageSize = 1;
+        _slack.EmptyPages = true;
+        List<int> perPoll = [];
+        for (var i = 0; i < SlackFeed.MostRefusals + 1; i++)
+        {
+            var before = ThreadReads();
+            Due();
+            await PollAsync(Feed());
+            perPoll.Add(ThreadReads() - before);
+        }
+
+        _slack.EmptyPages = false;
+        _slack.Reply(General, root, Later(1), Bar, "Bar Example", "Thanks.");
+        Due();
+        var afterReply = Assert.Single(Excerpts(await PollAsync(Feed()))).Text;
+
+        Assert.Equal([.. Enumerable.Repeat(SlackFeed.MostPages, SlackFeed.MostRefusals), 0], perPoll);
+        Assert.Contains("Baz Example (new): I do.", afterReply, StringComparison.Ordinal);
+        Assert.Contains("Bar Example (new): Thanks.", afterReply, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task With_both_intervals_the_same_a_channel_is_read_at_every_poll_however_long_the_feeds_before_it_take()
     {
         await BaselineAsync(Feed());
