@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Loom.Cli;
 
 namespace Loom.Contracts.Tests.ClaudeCode;
@@ -7,9 +8,10 @@ namespace Loom.Contracts.Tests.ClaudeCode;
 /// <summary>
 /// A process that answers its runs with canned results, in order, the last one repeating; records the invocations; can
 /// hold runs open; and stops a run at the first line of its output the invocation's <see cref="CliInvocation.StopAtLine"/>
-/// answers true for, as the real wrapper does, so that nothing after that line is ever printed.
+/// answers true for, as the real wrapper does, so that nothing after that line is ever printed. At the end of a run that keeps
+/// no session, the files of its saved tool results are gone, as Claude Code deletes them when it exits.
 /// </summary>
-internal sealed class FakeCliProcess(params CliResult[] results) : ICliProcess
+internal sealed partial class FakeCliProcess(params CliResult[] results) : ICliProcess
 {
     private readonly List<CliInvocation> _invocations = [];
     private int _running;
@@ -55,12 +57,32 @@ internal sealed class FakeCliProcess(params CliResult[] results) : ICliProcess
         }
         finally
         {
+            if (invocation.Arguments.Contains("--no-session-persistence"))
+            {
+                DeleteSaved(result.StandardOutput);
+            }
+
             lock (_invocations)
             {
                 _running--;
             }
         }
     }
+
+    // The files the output names in a call folder of loom's; the call's project folder stays, as Claude Code leaves it.
+    private static void DeleteSaved(string output)
+    {
+        foreach (var name in SavedTo().Matches(output).Select(m => m.Groups["path"].Value.Replace(@"\\", @"\", StringComparison.Ordinal)))
+        {
+            if (name.Contains("loom-cli-", StringComparison.Ordinal) && File.Exists(name))
+            {
+                File.Delete(name);
+            }
+        }
+    }
+
+    [GeneratedRegex(@"(?:Full output saved to:|Output has been saved to) *(?<path>.+?\.txt)")]
+    private static partial Regex SavedTo();
 
     // The output up to and including the first line the caller stops at, killed there; the whole result when there is none.
     private static CliResult StoppedAt(CliResult result, Func<string, bool> stop)

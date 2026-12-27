@@ -145,7 +145,7 @@ public sealed class M365Calendar(ClaudeCodeRunner runner, M365CalendarOptions op
         var accepted = tools.TakeWhile(c => !c.Result!.IsError).ToArray();
         // A run can save several pages in one folder.
         return _connector.Oversized.ReadBatch(
-            accepted.Select(c => c.Result!.Texts).ToArray(), ReadPages, NotUnderstood);
+            accepted.Select(c => c.Result!).ToArray(), ReadPages, NotUnderstood);
 
         CalendarRead NotUnderstood(string detail) =>
             CalendarRead.Failed(SourceFailureKind.FormatNotUnderstood, detail, [.. calls]);

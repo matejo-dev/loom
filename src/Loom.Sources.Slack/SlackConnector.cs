@@ -241,7 +241,7 @@ internal sealed class SlackConnector : ISlackReader
         try
         {
             return _connector.Oversized.ReadBatch(
-                used.Select(call => call.Result!.IsError ? [] : call.Result.Texts).ToArray(),
+                used.Select(call => call.Result!).ToArray(),
                 results => new Asked(
                     [.. results.Select((texts, index) => used[index].Result!.IsError
                         ? new Result(null, string.Join(" ", used[index].Result!.Texts))

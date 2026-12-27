@@ -8,8 +8,11 @@ namespace Loom.Cli.ClaudeCode;
 /// Tool results too large for the stream: Claude Code saves them under
 /// <c>&lt;projects&gt;/&lt;encoded work folder&gt;/&lt;session&gt;/tool-results/</c> and the stream carries the path. loom reads such
 /// a file only when it lies in the project folder of one of its own calls (the runner's work folder,
-/// <c>loom-cli-&lt;32 hex&gt;</c>, as Claude Code encodes it), and deletes that folder in the same read. Leftovers of a call
-/// that died are swept once, at the first call. Shared by every connector loom reads through Claude Code: the Microsoft 365 reads and the Fireflies transcripts.
+/// <c>loom-cli-&lt;32 hex&gt;</c>, as Claude Code encodes it), and deletes that folder once the result is parsed. Leftovers of a call
+/// that died are swept once, at the first call. Shared by every connector loom reads through Claude Code.
+///
+/// The file is read while the call still runs (<see cref="ReadSaved"/>): with <c>--no-session-persistence</c>, which loom's
+/// calls pass, Claude Code deletes it when it exits (seen on 2.1.347).
 /// </summary>
 /// <param name="projectsFolder">Claude Code's projects folder.</param>
 public sealed partial class OversizedResults(string projectsFolder)
@@ -41,20 +44,44 @@ public sealed partial class OversizedResults(string projectsFolder)
     }
 
     /// <summary>
+    /// The result with what the files it names hold, read now: the runner hands each result over as it is printed. A file
+    /// outside loom's own call folders is not read; one that cannot be read is left to <see cref="ReadBatch"/>, which says so.
+    /// </summary>
+    public ClaudeCodeToolResult ReadSaved(ClaudeCodeToolResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (result.IsError)
+        {
+            return result;
+        }
+
+        var saved = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var text in result.Texts)
+        {
+            if (SavedPathOf(text) is { } path && CallFolderOf(path) is not null && ReadQuietly(path) is { } content)
+            {
+                saved[path] = content;
+            }
+        }
+
+        return saved.Count == 0 ? result : result with { Saved = saved };
+    }
+
+    /// <summary>
     /// <paramref name="parse"/> over the texts from a run that made one tool call, each text that only points to a saved file replaced by
     /// what the file holds. The files are deleted, with their call's project folder, whatever the parse found. A file outside
     /// loom's own call folders is neither read nor deleted, and the result is not understood: <paramref name="notRead"/>
     /// with the reason.
     /// </summary>
-    public T Read<T>(IReadOnlyList<string> texts, Func<IReadOnlyList<string>, T> parse, Func<string, T> notRead) =>
-        ReadBatch([texts], results => parse(results[0]), notRead);
+    public T Read<T>(ClaudeCodeToolResult result, Func<IReadOnlyList<string>, T> parse, Func<string, T> notRead) =>
+        ReadBatch([result], results => parse(results[0]), notRead);
 
     /// <summary>
-    /// Reads each result from one call before cleaning up its files.
+    /// Reads each result from one call before cleaning up its files; a result that is an error is read as no text.
     /// A missing file or one outside loom's call folders fails the read, as in <see cref="Read{T}"/>.
     /// </summary>
     public T ReadBatch<T>(
-        IReadOnlyList<IReadOnlyList<string>> results,
+        IReadOnlyList<ClaudeCodeToolResult> results,
         Func<IReadOnlyList<IReadOnlyList<string>>, T> parse,
         Func<string, T> notRead)
     {
@@ -65,27 +92,31 @@ public sealed partial class OversizedResults(string projectsFolder)
             foreach (var result in results)
             {
                 var texts = new List<string>();
-                foreach (var text in result)
+                foreach (var text in result.IsError ? [] : result.Texts)
                 {
-                    if (SavedTo().Match(text) is not { Success: true } saved)
+                    if (SavedPathOf(text) is not { } path)
                     {
                         texts.Add(text);
                         continue;
                     }
 
-                    var path = saved.Groups["path"].Value.Trim();
                     if (CallFolderOf(path) is not { } folder)
                     {
                         return notRead("a tool result was saved outside loom's own call folder; it was not read");
                     }
 
                     folders.Add(folder);
-                    if (!File.Exists(path))
+                    if (!result.Saved.TryGetValue(path, out var content))
                     {
-                        return notRead("a tool result saved to a file was gone before loom read it");
+                        if (!File.Exists(path))
+                        {
+                            return notRead("a tool result saved to a file was gone before loom read it");
+                        }
+
+                        content = File.ReadAllText(path, Encoding.UTF8);
                     }
 
-                    texts.AddRange(Texts(File.ReadAllText(path, Encoding.UTF8)));
+                    texts.AddRange(Texts(content));
                 }
 
                 read.Add(texts);
@@ -99,6 +130,24 @@ public sealed partial class OversizedResults(string projectsFolder)
             {
                 DeleteQuietly(folder);
             }
+        }
+    }
+
+    // The file a text points to, null when the text is the result itself.
+    private static string? SavedPathOf(string text) =>
+        SavedTo().Match(text) is { Success: true } saved ? saved.Groups["path"].Value.Trim() : null;
+
+    // Claude Code can delete the file while it is open here.
+    private static string? ReadQuietly(string path)
+    {
+        try
+        {
+            using var file = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), Encoding.UTF8);
+            return file.ReadToEnd();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 

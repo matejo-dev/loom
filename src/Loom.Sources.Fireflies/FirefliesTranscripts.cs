@@ -103,7 +103,7 @@ public sealed partial class FirefliesTranscripts : ITranscriptSource
             return new TranscriptRead(TranscriptReadOutcome.Failed, [], readFailure, [.. calls]);
         }
 
-        var sentences = _connector.Oversized.Read<string?>(result.Texts, texts => Sentences(string.Concat(texts)), _ => null);
+        var sentences = _connector.Oversized.Read<string?>(result, texts => Sentences(string.Concat(texts)), _ => null);
         if (sentences is null)
         {
             return TranscriptRead.Failed(
@@ -155,7 +155,7 @@ public sealed partial class FirefliesTranscripts : ITranscriptSource
                 return (null, failure);
             }
 
-            var read = _connector.Oversized.Read(result.Texts, texts => Recordings(string.Concat(texts)), notRead => new Parsed(null, notRead));
+            var read = _connector.Oversized.Read(result, texts => Recordings(string.Concat(texts)), notRead => new Parsed(null, notRead));
             if (read.Items is not { } items)
             {
                 return (null, new SourceFailure(SourceFailureKind.FormatNotUnderstood, read.Failure!));

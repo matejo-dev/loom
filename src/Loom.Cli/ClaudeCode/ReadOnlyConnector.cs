@@ -123,7 +123,7 @@ public sealed class ReadOnlyConnector
     public Task<ClaudeCodeStreamCall> CallAsync(string prompt, int toolCallCount, CancellationToken cancellationToken)
     {
         Oversized.SweepOnce();
-        return _runner.RunStreamAsync(Flags(_denied, toolCallCount), prompt, RemovedVariables, ReadOnly, cancellationToken, _waitForServers);
+        return _runner.RunStreamAsync(Flags(_denied, toolCallCount), prompt, RemovedVariables, ReadOnly, cancellationToken, _waitForServers, Oversized.ReadSaved);
     }
 
     /// <summary>

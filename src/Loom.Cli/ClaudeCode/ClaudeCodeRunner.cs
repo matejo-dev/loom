@@ -144,21 +144,38 @@ public sealed class ClaudeCodeRunner(ICliProcess process, ClaudeCodeCli cli, Tim
     /// <param name="acceptInit">True to let the call go on past its init event.</param>
     /// <param name="cancellationToken">Cancels the call and kills its process tree.</param>
     /// <param name="addedVariables">Variables set for this call only, after the removals; none by default.</param>
+    /// <param name="atResult">
+    /// Handed each tool result as soon as it is printed, while Claude Code still runs; what it returns takes the result's
+    /// place in the events. It must not throw. Null leaves the results as printed.
+    /// </param>
     public async Task<ClaudeCodeStreamCall> RunStreamAsync(
         IReadOnlyList<string> flags,
         string standardInput,
         IReadOnlyList<string> removedVariables,
         Func<ClaudeCodeInit, bool> acceptInit,
         CancellationToken cancellationToken,
-        IReadOnlyDictionary<string, string>? addedVariables = null)
+        IReadOnlyDictionary<string, string>? addedVariables = null,
+        Func<ClaudeCodeToolResult, ClaudeCodeToolResult>? atResult = null)
     {
         ArgumentNullException.ThrowIfNull(flags);
         ArgumentNullException.ThrowIfNull(acceptInit);
 
         // The init the caller refused, as it was handed: the call is stopped on the line that printed it.
         ClaudeCodeInit? refused = null;
+        var results = new Dictionary<string, ClaudeCodeToolResult>(StringComparer.Ordinal);
         bool StopAt(string line)
         {
+            if (refused is null && atResult is not null)
+            {
+                foreach (var (id, printed) in ClaudeCodeEvents.ToolResultsOf(line))
+                {
+                    if (!results.ContainsKey(id))
+                    {
+                        results.Add(id, atResult(printed));
+                    }
+                }
+            }
+
             if (refused is not null || ClaudeCodeEvents.InitOf(line) is not { } init || acceptInit(init))
             {
                 return false;
@@ -181,6 +198,14 @@ public sealed class ClaudeCodeRunner(ICliProcess process, ClaudeCodeCli cli, Tim
         }
 
         var events = ClaudeCodeEvents.Parse(result.StandardOutput);
+        if (results.Count > 0)
+        {
+            events = events with
+            {
+                ToolCalls = [.. events.ToolCalls.Select(c => c.Result is not null && results.TryGetValue(c.Id, out var read) ? c with { Result = read } : c)],
+            };
+        }
+
         return events.Init is null && events.Result is null
             ? new ClaudeCodeStreamCall(null, NoAnswer(result))
             : new ClaudeCodeStreamCall(events, null);
