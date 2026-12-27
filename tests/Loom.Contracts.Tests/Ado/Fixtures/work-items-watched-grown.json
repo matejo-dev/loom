@@ -5,9 +5,7 @@
       "id": 4620,
       "rev": 6,
       "fields": {
-        "System.Id": 4620,
         "System.TeamProject": "Platform",
-        "System.Rev": 6,
         "System.WorkItemType": "Task",
         "System.State": "Active",
         "System.AssignedTo": {
@@ -41,16 +39,16 @@
         "System.Title": "Split the export job",
         "System.Description": "<div>Split the export job into a reader and a writer.</div><ul><li>The reader pages the ledger.</li><li>The writer retries on 429.</li></ul><div>See <a href=\"https://example.com/wiki/export-runbook\">the export runbook</a> &amp; the &quot;retry&quot; notes.</div>"
       },
-      "multilineFieldsFormat": {},
+      "multilineFieldsFormat": {
+        "System.Description": "html"
+      },
       "url": "https://dev.azure.com/example/_apis/wit/workItems/4620"
     },
     {
       "id": 4630,
       "rev": 2,
       "fields": {
-        "System.Id": 4630,
         "System.TeamProject": "Billing",
-        "System.Rev": 2,
         "System.WorkItemType": "Bug",
         "System.State": "Active",
         "System.AssignedTo": {
@@ -90,9 +88,7 @@
       "id": 4640,
       "rev": 3,
       "fields": {
-        "System.Id": 4640,
         "System.TeamProject": "Platform",
-        "System.Rev": 3,
         "System.WorkItemType": "User Story",
         "System.State": "Closed",
         "System.CreatedBy": {
@@ -113,16 +109,16 @@
         "System.Title": "Publish the ledger ADR",
         "System.Description": "<div>Publish ADR-021 on the wiki once it is merged.</div>"
       },
-      "multilineFieldsFormat": {},
+      "multilineFieldsFormat": {
+        "System.Description": "html"
+      },
       "url": "https://dev.azure.com/example/_apis/wit/workItems/4640"
     },
     {
       "id": 4650,
       "rev": 1,
       "fields": {
-        "System.Id": 4650,
         "System.TeamProject": "Billing",
-        "System.Rev": 1,
         "System.WorkItemType": "Task",
         "System.State": "Active",
         "System.AssignedTo": {
@@ -156,7 +152,9 @@
         "System.Title": "Tune the pricing cache",
         "System.Description": "<div>NOT-MINE tune the cache.</div>"
       },
-      "multilineFieldsFormat": {},
+      "multilineFieldsFormat": {
+        "System.Description": "html"
+      },
       "url": "https://dev.azure.com/example/_apis/wit/workItems/4650"
     }
   ]
