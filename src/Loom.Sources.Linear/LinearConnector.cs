@@ -241,7 +241,7 @@ public sealed class LinearConnector : ILinearAsker
             }
 
             return connector.Oversized.ReadBatch(
-                used.Select(call => call.Result!.IsError ? [] : call.Result.Texts).ToArray(),
+                used.Select(call => call.Result!).ToArray(),
                 results => LinearAnswer.Of(read([.. results.Select((texts, index) =>
                     used[index].Result!.IsError ? JsonSerializer.SerializeToElement<object?>(null) : ParseResult(texts))]), calls),
                 reason => LinearAnswer.Failed<T>(SourceFailureKind.FormatNotUnderstood, reason, calls));

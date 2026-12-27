@@ -82,7 +82,7 @@ public sealed class M365Transcripts(ClaudeCodeRunner runner, M365TranscriptsOpti
             return Failed(eventFailure);
         }
 
-        var url = _connector.Oversized.Read(details.Result!.Texts, TranscriptUrl, notRead => new Parsed<string>(null, notRead));
+        var url = _connector.Oversized.Read(details.Result!, TranscriptUrl, notRead => new Parsed<string>(null, notRead));
         if (url.Failure is { } notRead)
         {
             return NotUnderstood(notRead);
@@ -99,7 +99,7 @@ public sealed class M365Transcripts(ClaudeCodeRunner runner, M365TranscriptsOpti
             return Failed(transcriptsFailure);
         }
 
-        var transcripts = _connector.Oversized.Read(answer.Result!.Texts, Transcripts, reason => new Parsed<List<TeamsTranscript>>(null, reason));
+        var transcripts = _connector.Oversized.Read(answer.Result!, Transcripts, reason => new Parsed<List<TeamsTranscript>>(null, reason));
         return transcripts switch
         {
             { Failure: { } failure } => NotUnderstood(failure),

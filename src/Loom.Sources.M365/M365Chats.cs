@@ -87,7 +87,7 @@ public sealed class M365Chats(ClaudeCodeRunner runner, M365ChatsOptions options)
             return new ChatMe(null, failure, [.. calls]);
         }
 
-        var user = _me.Oversized.Read(result.Texts, User, notRead => new Parsed<ChatUser>(null, notRead));
+        var user = _me.Oversized.Read(result, User, notRead => new Parsed<ChatUser>(null, notRead));
         return user.Value is { } me
             ? new ChatMe(me, null, [.. calls])
             : new ChatMe(null, new SourceFailure(SourceFailureKind.FormatNotUnderstood, user.Failure!), [.. calls]);
@@ -129,7 +129,7 @@ public sealed class M365Chats(ClaudeCodeRunner runner, M365ChatsOptions options)
             return new ChatSearchPage([], 0, failure, [.. calls]);
         }
 
-        var page = _search.Oversized.Read(result.Texts, Hits, notRead => new Parsed<ChatSearchPage>(null, notRead));
+        var page = _search.Oversized.Read(result, Hits, notRead => new Parsed<ChatSearchPage>(null, notRead));
         return page.Value is { } hits
             ? hits with { Calls = [.. calls] }
             : ChatSearchPage.Failed(SourceFailureKind.FormatNotUnderstood, page.Failure!, [.. calls]);
@@ -185,7 +185,7 @@ public sealed class M365Chats(ClaudeCodeRunner runner, M365ChatsOptions options)
         // The listing and messages can share one saved-results folder.
         var listingRead = reads.First(r => string.Equals(Argument(r.Input, "uri"), chatUri, StringComparison.Ordinal));
         var results = reads.Where(r => !string.Equals(Argument(r.Input, "uri"), chatUri, StringComparison.Ordinal))
-            .Prepend(listingRead).Select(r => r.Result!.Texts).ToArray();
+            .Prepend(listingRead).Select(r => r.Result!).ToArray();
         return _read.Oversized.ReadBatch(results, ParseChat, NotUnderstood);
 
         ChatRead ParseChat(IReadOnlyList<IReadOnlyList<string>> texts)

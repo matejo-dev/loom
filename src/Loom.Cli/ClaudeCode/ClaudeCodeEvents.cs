@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Text.Json;
 
 namespace Loom.Cli.ClaudeCode;
@@ -79,6 +80,15 @@ public sealed record ClaudeCodeEvents(ClaudeCodeInit? Init, IReadOnlyList<Claude
         return document?.RootElement is { ValueKind: JsonValueKind.Object } root && String(root, "type") == "system" && String(root, "subtype") == "init"
             ? ReadInit(root)
             : null;
+    }
+
+    /// <summary>The tool results <paramref name="line"/> carries, each by the id of the call it answers; none when it is another event.</summary>
+    public static IReadOnlyList<(string ToolUseId, ClaudeCodeToolResult Result)> ToolResultsOf(string line)
+    {
+        using var document = TryParse(line);
+        return document?.RootElement is { ValueKind: JsonValueKind.Object } root && String(root, "type") == "user"
+            ? [.. Blocks(root, "tool_result").Select(b => (String(b, "tool_use_id") ?? "", ToolResult(b)))]
+            : [];
     }
 
     private static JsonDocument? TryParse(string line)
@@ -178,4 +188,10 @@ public sealed record ClaudeCodeToolCall(string Id, string Name, string Input, Cl
 /// <param name="Texts">
 /// Its content: the string when the content is one, otherwise the <c>text</c> of each text block, in order.
 /// </param>
-public sealed record ClaudeCodeToolResult(bool IsError, IReadOnlyList<string> Texts);
+public sealed record ClaudeCodeToolResult(bool IsError, IReadOnlyList<string> Texts)
+{
+    /// <summary>
+    /// What the files its texts name held while the call ran, by path (<see cref="OversizedResults"/>); empty when they name none.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Saved { get; init; } = ReadOnlyDictionary<string, string>.Empty;
+}
