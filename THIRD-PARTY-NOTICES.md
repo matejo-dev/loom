@@ -1,7 +1,7 @@
 # Third-party notices
 
 loom is released under the [MIT License](LICENSE). Its packages also contain the software below, each under its own
-licence. `scripts/package.sh` stops when a package it ships has no row here.
+licence. The gate and `scripts/package.sh` stop when a package loom ships has no row here.
 
 ## .NET
 

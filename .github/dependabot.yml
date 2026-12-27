@@ -28,3 +28,6 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: System.Reflection.MetadataLoadContext
         update-types: [version-update:semver-major]
+      # From 2.5.0 it brings the .NET 11 versions of those packages with it, so it moves with them too.
+      - dependency-name: ModelContextProtocol.*
+        update-types: [version-update:semver-major, version-update:semver-minor]

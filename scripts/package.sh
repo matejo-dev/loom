@@ -56,10 +56,7 @@ licences() {
         find "$pack" -maxdepth 1 -iname 'third-party-notices*' -exec cp {} "$2/$name-THIRD-PARTY-NOTICES.txt" \;
         [ -s "$2/$name-LICENSE.txt" ] || fail "no licence found in $pack"
     done < "$WORK/runtimes"
-    grep -B1 '"type": "package"' "$deps" | sed -nE 's|.*"([^"/]+)/[^"]+".*|\1|p' > "$WORK/packages"
-    while read -r name; do
-        grep -qF "| $name |" THIRD-PARTY-NOTICES.md || fail "$name is shipped but has no row in THIRD-PARTY-NOTICES.md"
-    done < "$WORK/packages"
+    sh scripts/notices.sh "$deps" || fail "THIRD-PARTY-NOTICES.md is not complete"
 }
 
 # check <folder>: the package holds exactly the files listed on standard input, and no path of this build.
