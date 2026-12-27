@@ -263,6 +263,7 @@ internal sealed class AdoApi
 
         // NOTE: no fields= here. With it the service answers multilineFieldsFormat empty, whatever the formats are (seen on
         // 7.1 and 7.2-preview.3), and a markdown description could not be told from an HTML one.
+        // Without it the id and the revision are beside the fields, not among them.
         using var json = await GetAsync(
             new Uri(string.Create(
                 CultureInfo.InvariantCulture,
@@ -278,7 +279,7 @@ internal sealed class AdoApi
             found.Add(new AdoWatchedWorkItem(
                 Json.Int(item, "id", what),
                 Json.String(fields, "System.TeamProject", what),
-                Json.Int(fields, "System.Rev", what),
+                Json.Int(item, "rev", what),
                 Json.Date(fields, "System.ChangedDate", what),
                 Json.String(fields, "System.Title", what),
                 Json.String(fields, "System.WorkItemType", what),

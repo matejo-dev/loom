@@ -506,7 +506,8 @@ public sealed class FakeAdo : HttpMessageHandler
 
     private void WriteWorkItem(Utf8JsonWriter w, FakeWorkItem item, Dictionary<string, string> query)
     {
-        // Only the fields asked for, or every field when none is named.
+        // Only the fields asked for, or every field when none is named, but for the id and the revision: the service then
+        // gives those beside the fields only.
         var asked = query.TryGetValue("fields", out var f) ? f.Split(',').Select(n => n.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase) : null;
         w.WriteStartObject();
         w.WriteNumber("id", item.Id);
@@ -514,7 +515,7 @@ public sealed class FakeAdo : HttpMessageHandler
         w.WriteStartObject("fields");
         foreach (var (name, write) in Fields(item))
         {
-            if (write is not null && (asked is null || asked.Contains(name)))
+            if (write is not null && (asked is null ? name is not ("System.Id" or "System.Rev") : asked.Contains(name)))
             {
                 write(w);
             }
